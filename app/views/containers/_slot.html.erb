@@ -9,12 +9,15 @@
     <div data-item-id="<%= slot.item.id %>"
          data-item-name="Fatigue"
          data-action="click->inventory-move#pickUp"
-         class="flex h-full min-h-[44px] cursor-pointer items-center justify-between gap-2 rounded-lg border border-stone-700/60 bg-stone-900/90 px-2.5 py-2 shadow-sm transition hover:border-stone-500">
+         class="flex h-full min-h-[44px] cursor-pointer items-center justify-between gap-2 rounded-lg border border-dashed border-rose-500/45 bg-rose-950/35 px-2.5 py-2 shadow-sm transition hover:border-rose-400/70 hover:bg-rose-950/50">
       <div class="flex min-w-0 items-center gap-2">
-        <span class="w-4 shrink-0 text-center font-mono text-[10px] font-semibold text-stone-500 select-none">
+        <span class="w-4 shrink-0 text-center font-mono text-[10px] font-semibold text-rose-400/70 select-none">
           <%= slot.position + 1 %>
         </span>
-        <span class="truncate text-sm font-medium italic text-stone-400">
+        <svg class="h-3.5 w-3.5 shrink-0 text-rose-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.28 7.22a.75.75 0 00-1.06 1.06L8.94 10l-1.72 1.72a.75.75 0 101.06 1.06L10 11.06l1.72 1.72a.75.75 0 101.06-1.06L11.06 10l1.72-1.72a.75.75 0 00-1.06-1.06L10 8.94 8.28 7.22z" clip-rule="evenodd" />
+        </svg>
+        <span class="truncate text-sm font-medium italic text-rose-200/90">
           Fatigue
         </span>
       </div>
@@ -22,7 +25,7 @@
       <%= button_to character_fatigue_path(container.owner, slot.item), method: :delete,
             title: "Remove Fatigue",
             "aria-label": "Remove Fatigue",
-            class: "shrink-0 cursor-pointer rounded p-1 text-stone-500 opacity-70 transition hover:bg-rose-500/20 hover:text-rose-300 group-hover:opacity-100" do %>
+            class: "shrink-0 cursor-pointer rounded p-1 text-rose-300/60 transition hover:bg-rose-500/20 hover:text-rose-200" do %>
         <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
           <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
         </svg>
@@ -35,19 +38,21 @@
            data-item-id="<%= slot.item.id %>"
            data-item-name="<%= slot.item.name %>"
            data-action="click->inventory-move#pickUp"
-           class="flex h-full min-h-[44px] cursor-pointer items-center justify-between gap-2 rounded-lg border px-2.5 py-2 shadow-sm transition <%= slot.item.bulky? ? 'border-amber-500/40 bg-stone-800 hover:border-amber-400/70' : 'border-stone-700/80 bg-stone-800/90 hover:border-amber-500/50 hover:bg-stone-800' %>">
+           class="flex h-full min-h-[44px] cursor-pointer items-center justify-between gap-2 rounded-lg border border-stone-700/80 bg-stone-800/90 px-2.5 py-2 shadow-sm transition hover:border-amber-500/50 hover:bg-stone-800">
         <div class="flex min-w-0 items-center gap-2">
           <span class="shrink-0 text-center font-mono text-[10px] font-semibold text-stone-500 select-none <%= slot.item.bulky? ? 'min-w-[26px]' : 'w-4' %>">
             <%= slot.item.bulky? ? "#{slot.position + 1}–#{slot.position + 2}" : slot.position + 1 %>
           </span>
+          <% if slot.item.bulky? %>
+            <span class="shrink-0 text-stone-400" title="Bulky (2 slots)" aria-label="Bulky">
+              <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path d="M8.5 4.5a1.5 1.5 0 113 0V6h2.25a1.75 1.75 0 011.71 1.37l1.22 5.5A2.75 2.75 0 0114 16.25H6a2.75 2.75 0 01-2.68-3.38l1.22-5.5A1.75 1.75 0 016.25 6H8.5V4.5zM10 4.5a.5.5 0 00-.5.5V6h1V5a.5.5 0 00-.5-.5z" />
+              </svg>
+            </span>
+          <% end %>
           <span class="truncate text-sm font-medium text-stone-100" title="<%= slot.item.name %>">
             <%= slot.item.name %>
           </span>
-          <% if slot.item.bulky? %>
-            <span class="shrink-0 rounded bg-amber-500/15 border border-amber-500/30 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-300">
-              Bulky
-            </span>
-          <% end %>
         </div>
 
         <div class="flex shrink-0 items-center gap-0.5">
