@@ -7,21 +7,40 @@ services:
       dockerfile: .devcontainer/Dockerfile
 
     volumes:
-    - ../../.:/workspaces/.:cached
+      - ../../.:/workspaces/.:cached
+      - bundle_data:/usr/local/bundle
 
     # Overrides default command so things don't shut down after the process ends.
     command: sleep infinity
 
-    # Uncomment the next line to use a non-root user for all processes.
-    # user: vscode
+    # Direct port forwarding so http://localhost:3000 and http://hardware.localhost:3000 work
+    ports:
+      - "3000:3000"
 
-    # Use "forwardPorts" in **devcontainer.json** to forward an app port locally.
-    # (Adding the "ports" property to this file will not forward from a Codespace.)
+    # Traefik reverse proxy configuration so http://hardware.localhost and http://hardwarerpg-vtt.localhost (port 80) work
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.hardwarerpg-vtt.entrypoints=http"
+      - "traefik.http.routers.hardwarerpg-vtt.rule=Host(`hardware.localhost`) || Host(`hardwarerpg-vtt.localhost`)"
+      - "traefik.http.services.hardwarerpg-vtt.loadbalancer.server.port=3000"
+
+    networks:
+      - default
+      - docker-compose-shared-network
+
     depends_on:
-    - selenium
+      - selenium
 
   selenium:
     image: selenium/standalone-chromium
     restart: unless-stopped
+    networks:
+      - default
 
-  
+networks:
+  default:
+  docker-compose-shared-network:
+    external: true
+
+volumes:
+  bundle_data:
