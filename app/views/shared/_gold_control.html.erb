@@ -4,7 +4,7 @@
     &#9679; <%= label %>
   </span>
 
-  <%= button_to "-1", url, method: :patch, params: { delta: -1 },
+  <%= button_to "-", url, method: :patch, params: { delta: -1 },
         class: "cursor-pointer rounded px-1.5 py-0.5 text-xs font-mono text-amber-300 hover:bg-amber-500/20",
         title: "Remove 1 gold" %>
 
@@ -15,7 +15,7 @@
           class: "w-14 rounded bg-stone-950/70 px-1.5 py-0.5 text-center font-mono text-sm font-bold text-amber-200 focus:outline-none focus:ring-1 focus:ring-amber-400" %>
   <% end %>
 
-  <%= button_to "+1", url, method: :patch, params: { delta: 1 },
+  <%= button_to "+", url, method: :patch, params: { delta: 1 },
         class: "cursor-pointer rounded px-1.5 py-0.5 text-xs font-mono text-amber-300 hover:bg-amber-500/20",
         title: "Add 1 gold" %>
 </div>

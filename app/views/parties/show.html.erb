@@ -33,13 +33,6 @@
         </div>
       </details>
     </div>
-
-    <div class="flex flex-wrap items-center gap-3">
-      <%= render "shared/gold_control",
-            holder: @party,
-            url: party_gold_path(@party),
-            label: "Party Gold" %>
-    </div>
   </header>
 
   <%# Section 1: Characters %>
@@ -81,16 +74,23 @@
   <%# Section 2: Party Shared Storage Containers %>
   <section class="space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <h2 class="text-sm font-bold uppercase tracking-wider text-stone-300">
-          Party Shared Storage
-          <span class="ml-1.5 rounded-full bg-stone-800 px-2 py-0.5 text-xs font-normal text-stone-400">
-            <%= @party.containers.size %> containers
-          </span>
-        </h2>
-        <p class="text-xs text-stone-500 mt-0.5">
-          Items stored in party containers aren't carried by individual characters.
-        </p>
+      <div class="flex flex-wrap items-center gap-3">
+        <div>
+          <h2 class="text-sm font-bold uppercase tracking-wider text-stone-300">
+            Party Shared Storage
+            <span class="ml-1.5 rounded-full bg-stone-800 px-2 py-0.5 text-xs font-normal text-stone-400">
+              <%= @party.containers.size %> containers
+            </span>
+          </h2>
+          <p class="text-xs text-stone-500 mt-0.5">
+            Items stored in party containers aren't carried by individual characters.
+          </p>
+        </div>
+
+        <%= render "shared/gold_control",
+              holder: @party,
+              url: party_gold_path(@party),
+              label: "GP" %>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
