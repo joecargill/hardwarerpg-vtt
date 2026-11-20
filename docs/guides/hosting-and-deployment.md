@@ -1,0 +1,78 @@
+# Hosting & Deployment Guide
+
+Production runs at **https://terminal.hardwarerpg.com**, deployed with **Kamal 2** to a single DigitalOcean Droplet. See [ADR 0005](../adrs/0005-digitalocean-kamal-cloudflare-hosting.md) for the rationale.
+
+> **No secrets live in this repo or this doc.** API tokens are supplied via environment variables / a git-ignored file. Never commit them.
+
+## Infrastructure Inventory
+
+| Component | Value |
+| :--- | :--- |
+| Provider | DigitalOcean (team "My Team", account `dev@joecargill.net`) |
+| Droplet | name `hardwarerpg-vtt`, id `621681897`, slug `s-1vcpu-1gb` (1 vCPU / 1 GB / 25 GB), region `lon1`, Ubuntu 24.04, tag `hardwarerpg` |
+| Public IP | `157.245.44.76` (plain Droplet IP — not a Reserved IP) |
+| Cost | **$6/mo** target. Backups, IPv6, load balancers, managed DBs are intentionally **off**. Do not exceed ~$10/mo. |
+| Swap | 2 GB `/swapfile` (swappiness 10), created via cloud-init at provisioning |
+| Registry | DigitalOcean Container Registry `hardwarerpg`, **Starter tier ($0)**, region `fra1` (no London DOCR), 1 repo, **500 MB hard cap, overage disabled** |
+| Image | `registry.digitalocean.com/hardwarerpg/hardwarerpg_vtt` |
+| DNS / CDN | Cloudflare (free plan), zone `hardwarerpg.com` (id `6d3caddf75fb0d55214fd541a9b93151`), `A terminal -> 157.245.44.76`, **proxied (orange cloud)**, SSL mode **Full** |
+| TLS | Let's Encrypt via `kamal-proxy` (`proxy.ssl: true`) + Cloudflare edge cert |
+| DO SSH key | name `kamal-hardwarerpg`, fingerprint `4a:ef:49:b3:e8:cd:8f:36:25:12:9e:2d:01:b8:75:4a` |
+| Local SSH key | `~/.ssh/hardwarerpg_deploy` (+ `.pub`) on the owner's Mac. Server login is `root`. |
+
+## Where Configuration Lives
+
+- [`config/deploy.yml`](../../config/deploy.yml) — Kamal config (server IP, registry, proxy host, ssh key, volume).
+- [`.kamal/secrets`](../../.kamal/secrets) — safe-for-git; reads `RAILS_MASTER_KEY` from `config/master.key` and `KAMAL_REGISTRY_PASSWORD` from the environment.
+- [`config/environments/production.rb`](../../config/environments/production.rb) — `assume_ssl`, `force_ssl` (health check `/up` excluded), `config.hosts = ["terminal.hardwarerpg.com"]`, mailer host.
+- [`bin/kamal-docker`](../../bin/kamal-docker) — runs Kamal from its Docker image (host Ruby isn't configured for this project; `bin/kamal` may fail with "No version is set for command ruby").
+
+## Credentials (what an agent needs, and where it comes from)
+
+| Secret | Purpose | How supplied |
+| :--- | :--- | :--- |
+| DigitalOcean API token (read/write) | Registry login (used as username **and** password) + `doctl`/REST API | `KAMAL_REGISTRY_PASSWORD` env var or git-ignored `.env.deploy` |
+| Cloudflare API token (Edit zone DNS for `hardwarerpg.com`) | DNS changes via REST API | Ask the owner; only needed to change DNS |
+| `config/master.key` | Rails credentials | Local file, git-ignored, must exist on the deploying machine |
+| SSH private key | Kamal -> Droplet | `~/.ssh/hardwarerpg_deploy` |
+
+If a token is missing, **ask the owner** to provide/regenerate it. Tokens were shared in chat during initial setup and should be rotated.
+
+## Deploying
+
+Kamal builds from the **committed** git state (uncommitted changes are NOT deployed). Commit first, then:
+
+```sh
+export KAMAL_REGISTRY_PASSWORD=<DO token>     # or put it in .env.deploy
+bin/kamal-docker deploy        # build (linux/amd64), push to DOCR, zero-downtime switch
+bin/kamal-docker app logs -f
+bin/kamal-docker app exec --interactive --reuse "bin/rails console"
+bin/kamal-docker details
+```
+
+Quality bar before deploying: `bin/rails test`, `bin/rubocop`, `bin/brakeman --no-pager -q` (see `AGENTS.md`).
+
+Health check: `curl -s -o /dev/null -w '%{http_code}' https://terminal.hardwarerpg.com/up` should return `200`.
+
+## Data & Persistence
+
+- SQLite DBs (`production`, `cache`, `queue`, `cable`) live in Docker volume `hardwarerpg_vtt_storage` mounted at `/rails/storage` on the Droplet.
+- Solid Queue runs inside Puma (`SOLID_QUEUE_IN_PUMA=true`).
+- **Single node only.** SQLite means never add a second web server; scale vertically by resizing the Droplet.
+- **No backups are configured yet** (known gap). Planned: Litestream to Cloudflare R2, or scheduled `sqlite3 .backup`. Avoid DO paid backups unless the owner approves the cost.
+
+## Common Operations
+
+- **DNS change:** Cloudflare REST API `https://api.cloudflare.com/client/v4/zones/<zone>/dns_records` with the Cloudflare token.
+- **Prune registry (500 MB cap):** `curl -X POST -H "Authorization: Bearer $DO_TOKEN" https://api.digitalocean.com/v2/registry/hardwarerpg/garbage-collection` after deleting old tags, or run `doctl registry garbage-collection start`.
+- **Move to GHCR (free, no cap):** change `image`, `registry.server`, `registry.username`/`password` in `config/deploy.yml`, point `KAMAL_REGISTRY_PASSWORD` at a GitHub PAT (`write:packages`), redeploy. Server/DB/DNS untouched.
+- **Upgrade registry:** DOCR Basic is $5/mo (5 GB) — would put total at ~$11/mo; needs owner approval.
+- **Resize Droplet:** via DO API/dashboard; keep within budget and ask the owner first.
+- **Server shell:** `ssh -i ~/.ssh/hardwarerpg_deploy root@157.245.44.76`.
+
+## Gotchas
+
+- Docker Desktop must be running locally; Mac builds target `linux/amd64` via emulation (first build ~5 min).
+- `config.hosts` is locked to `terminal.hardwarerpg.com`; `/up` is exempt. Update it if the domain changes.
+- Cloudflare SSL mode must stay **Full** (Flexible causes redirect loops with `force_ssl`).
+- The Docker CLI sandbox/network may require elevated permission in agent environments.

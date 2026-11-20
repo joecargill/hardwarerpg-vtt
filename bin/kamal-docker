@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Runs Kamal from its official Docker image (use when host Ruby isn't set up for this project).
+# Usage: bin/kamal-docker deploy | app logs | app exec --interactive --reuse "bin/rails console" ...
+#
+# Requires KAMAL_REGISTRY_PASSWORD (a DigitalOcean API token) in the environment, or in a
+# git-ignored `.env.deploy` file at the repo root:  KAMAL_REGISTRY_PASSWORD=dop_v1_...
+# Kamal version must match Gemfile.lock.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+KAMAL_VERSION="${KAMAL_VERSION:-2.12.0}"
+SSH_KEY="${DEPLOY_SSH_KEY:-$HOME/.ssh/hardwarerpg_deploy}"
+
+if [ -z "${KAMAL_REGISTRY_PASSWORD:-}" ] && [ -f "$ROOT/.env.deploy" ]; then
+  set -a; . "$ROOT/.env.deploy"; set +a
+fi
+: "${KAMAL_REGISTRY_PASSWORD:?Set KAMAL_REGISTRY_PASSWORD (DigitalOcean API token) or create .env.deploy}"
+
+exec docker run --rm -i \
+  -v "$ROOT:/workdir" \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  -v "$SSH_KEY:/root/.ssh/hardwarerpg_deploy:ro" \
+  -v "$HOME/.ssh/known_hosts:/root/.ssh/known_hosts:ro" \
+  -e KAMAL_REGISTRY_PASSWORD \
+  "ghcr.io/basecamp/kamal:v${KAMAL_VERSION}" "$@"

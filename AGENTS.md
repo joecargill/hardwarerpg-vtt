@@ -13,6 +13,7 @@ This file holds project invariants only. Before working on a task, read the rele
 | Models, concerns, POROs, controllers, routes | [docs/guides/vanilla-rails-architecture.md](docs/guides/vanilla-rails-architecture.md) |
 | Gems, JS/Stimulus, Hotwire, ERB, Tailwind CSS, tests | [docs/guides/stack-and-frontend.md](docs/guides/stack-and-frontend.md) |
 | Inventory rules, slots, bulky items, trash, gold | [docs/guides/domain-model.md](docs/guides/domain-model.md) |
+| Deploying, hosting, Kamal, DigitalOcean, Cloudflare DNS, production ops, costs | [docs/guides/hosting-and-deployment.md](docs/guides/hosting-and-deployment.md) (production: https://terminal.hardwarerpg.com, ~$6/mo budget) |
 | Major schema, state, or real-time design changes | [docs/adrs/](docs/adrs/) (read existing ADRs; add a new ADR for major decisions) |
 
 ---
