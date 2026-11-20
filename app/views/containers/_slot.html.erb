@@ -12,6 +12,7 @@
       <div data-inline-edit-target="display"
            draggable="true"
            data-item-id="<%= slot.item.id %>"
+           data-item-name="<%= slot.item.name %>"
            data-action="dragstart->inventory-drag#dragStart dragend->inventory-drag#dragEnd"
            class="flex h-full min-h-[44px] cursor-grab items-center justify-between gap-2 rounded-lg border px-2.5 py-2 shadow-sm transition active:cursor-grabbing <%= slot.item.bulky? ? 'border-amber-500/40 bg-stone-800 hover:border-amber-400/70' : 'border-stone-700/80 bg-stone-800/90 hover:border-amber-500/50 hover:bg-stone-800' %>">
         <div class="flex min-w-0 items-center gap-2">
@@ -29,6 +30,16 @@
         </div>
 
         <div class="flex shrink-0 items-center gap-0.5">
+          <button type="button"
+                  data-action="click->inventory-drag#pickUp"
+                  title="Move item"
+                  aria-label="Move <%= slot.item.name %>"
+                  class="cursor-pointer rounded p-1 text-stone-500 opacity-60 transition hover:bg-stone-700 hover:text-amber-300 group-hover:opacity-100">
+            <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M10 2a.75.75 0 01.53.22l2.25 2.25a.75.75 0 11-1.06 1.06l-.97-.97v4.69h4.69l-.97-.97a.75.75 0 011.06-1.06l2.25 2.25a.75.75 0 010 1.06l-2.25 2.25a.75.75 0 11-1.06-1.06l.97-.97h-4.69v4.69l.97-.97a.75.75 0 111.06 1.06l-2.25 2.25a.75.75 0 01-1.06 0l-2.25-2.25a.75.75 0 111.06-1.06l.97.97v-4.69H4.56l.97.97a.75.75 0 01-1.06 1.06L2.22 10.53a.75.75 0 010-1.06l2.25-2.25a.75.75 0 011.06 1.06l-.97.97h4.69V4.56l-.97.97a.75.75 0 01-1.06-1.06l2.25-2.25A.75.75 0 0110 2z" clip-rule="evenodd" />
+            </svg>
+          </button>
+
           <button type="button"
                   data-action="click->inline-edit#open"
                   title="Edit item"

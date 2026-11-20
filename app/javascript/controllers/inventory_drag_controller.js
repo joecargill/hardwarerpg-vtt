@@ -1,12 +1,118 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
+  static targets = ["banner", "bannerName"]
+
   connect() {
     this.draggedItemId = null
     this.draggedEl = null
+    this.selectedItemId = null
+    this.selectedEl = null
+
+    this.boundHandleTargetTap = this.handleTargetTap.bind(this)
+    this.boundHandleKeydown = this.handleKeydown.bind(this)
+    this.element.addEventListener("click", this.boundHandleTargetTap, true)
+    document.addEventListener("keydown", this.boundHandleKeydown)
   }
 
+  disconnect() {
+    this.element.removeEventListener("click", this.boundHandleTargetTap, true)
+    document.removeEventListener("keydown", this.boundHandleKeydown)
+  }
+
+  // --- Tap-to-Move (Mobile & Keyboard/Trackpad friendly) ---
+
+  pickUp(event) {
+    event.preventDefault()
+    event.stopPropagation()
+
+    const itemEl = event.currentTarget.closest("[data-item-id]")
+    if (!itemEl) return
+
+    const itemId = itemEl.dataset.itemId
+    if (this.selectedItemId === itemId) {
+      this.cancelMove()
+      return
+    }
+
+    this.clearSelectionVisuals()
+    this.selectedItemId = itemId
+    this.selectedEl = itemEl
+
+    const itemName = itemEl.dataset.itemName || "item"
+    itemEl.classList.add("ring-2", "ring-amber-400", "bg-amber-500/15")
+    this.element.dataset.moving = "true"
+
+    if (this.hasBannerNameTarget) {
+      this.bannerNameTarget.textContent = itemName
+    }
+    if (this.hasBannerTarget) {
+      this.bannerTarget.classList.remove("hidden")
+    }
+  }
+
+  cancelMove(event) {
+    if (event) {
+      event.preventDefault()
+      event.stopPropagation()
+    }
+
+    this.clearSelectionVisuals()
+    this.selectedItemId = null
+    this.selectedEl = null
+    delete this.element.dataset.moving
+
+    if (this.hasBannerTarget) {
+      this.bannerTarget.classList.add("hidden")
+    }
+  }
+
+  handleKeydown(event) {
+    if (event.key === "Escape" && this.selectedItemId) {
+      this.cancelMove()
+    }
+  }
+
+  handleTargetTap(event) {
+    if (!this.selectedItemId) return
+
+    // Let the Cancel button on the banner work normally
+    if (this.hasBannerTarget && this.bannerTarget.contains(event.target)) {
+      return
+    }
+
+    const target = event.target.closest("[data-drop-kind]")
+    if (!target) return
+
+    event.preventDefault()
+    event.stopPropagation()
+
+    const itemId = this.selectedItemId
+    const itemEl = this.selectedEl
+    const dropKind = target.dataset.dropKind
+
+    // Tapping the item's own current container/slot cancels move
+    const currentSlot = itemEl?.closest("[data-drop-kind]")
+    if (currentSlot === target) {
+      this.cancelMove()
+      return
+    }
+
+    this.cancelMove()
+    this.performMove(itemId, itemEl, target, dropKind)
+  }
+
+  clearSelectionVisuals() {
+    if (this.selectedEl) {
+      this.selectedEl.classList.remove("ring-2", "ring-amber-400", "bg-amber-500/15")
+    }
+  }
+
+  // --- HTML5 Drag-and-Drop (Desktop) ---
+
   dragStart(event) {
+    if (this.selectedItemId) this.cancelMove()
+
     const itemEl = event.currentTarget
     this.draggedItemId = itemEl.dataset.itemId
     this.draggedEl = itemEl
@@ -32,7 +138,7 @@ export default class extends Controller {
     }
   }
 
-  async drop(event) {
+  drop(event) {
     event.preventDefault()
     const target = event.currentTarget
     this.clearHighlights()
@@ -44,7 +150,12 @@ export default class extends Controller {
 
     if (!itemId) return
 
-    const dropKind = target.dataset.dropKind
+    this.performMove(itemId, draggedEl, target, target.dataset.dropKind)
+  }
+
+  // --- Shared Move + Optimistic UI + Rollback ---
+
+  async performMove(itemId, draggedEl, target, dropKind) {
     const csrfToken = document.querySelector("meta[name='csrf-token']")?.content
 
     let url
@@ -73,7 +184,6 @@ export default class extends Controller {
       return
     }
 
-    // Apply optimistic DOM update immediately (0ms perceived latency) and capture rollback fn
     const rollback = this.applyOptimisticUpdate(draggedEl, target, dropKind)
 
     try {
@@ -88,7 +198,6 @@ export default class extends Controller {
       })
 
       if (response.ok) {
-        // Reconcile slot numbers, counters, and any auto-reorganization seamlessly via Turbo morph
         window.Turbo.visit(window.location.href, { action: "replace" })
       } else {
         rollback()
@@ -122,7 +231,6 @@ export default class extends Controller {
       const sourceWasBulky = sourceSlot.classList.contains("sm:col-span-2")
       const targetWasBulky = target.classList.contains("sm:col-span-2")
 
-      // Swap DOM nodes and bulky column spans immediately
       sourceSlot.replaceChildren(targetChild)
       target.replaceChildren(sourceChild)
       sourceSlot.classList.toggle("sm:col-span-2", targetWasBulky)
@@ -148,7 +256,7 @@ export default class extends Controller {
       if (sourcePetty === target) return () => {}
 
       const wrapper = draggedEl.closest("[data-controller='inline-edit'], [data-trash-item]") || draggedEl
-      const itemName = draggedEl.querySelector("[title]")?.getAttribute("title") || draggedEl.textContent.trim()
+      const itemName = draggedEl.dataset.itemName || draggedEl.textContent.trim()
       const pillList = target.querySelector(".flex.flex-wrap")
 
       wrapper.classList.add("hidden")
@@ -170,7 +278,7 @@ export default class extends Controller {
     // Case 4: Petty or Trash -> Slot
     if ((sourcePetty || sourceTrash) && dropKind === "slot") {
       const wrapper = draggedEl.closest("[data-controller='inline-edit'], [data-trash-item]") || draggedEl
-      const itemName = draggedEl.querySelector("span")?.textContent?.trim() || draggedEl.textContent.trim()
+      const itemName = draggedEl.dataset.itemName || draggedEl.textContent.trim()
       const targetChild = target.firstElementChild
 
       wrapper.classList.add("hidden")
@@ -191,7 +299,9 @@ export default class extends Controller {
 
   clearHighlights() {
     this.element.querySelectorAll(".ring-amber-400").forEach((el) => {
-      el.classList.remove("ring-2", "ring-amber-400", "bg-amber-400/10")
+      if (el !== this.selectedEl) {
+        el.classList.remove("ring-2", "ring-amber-400", "bg-amber-400/10")
+      }
     })
   }
 
