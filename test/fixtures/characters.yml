@@ -2,8 +2,24 @@ bram:
   party: iron_lanterns
   name: Bram
   gold: 25
+  strength: 14
+  strength_max: 14
+  dexterity: 11
+  dexterity_max: 11
+  willpower: 9
+  willpower_max: 9
+  hp: 5
+  hp_max: 5
 
 lyra:
   party: iron_lanterns
   name: Lyra
   gold: 10
+  strength: 9
+  strength_max: 9
+  dexterity: 15
+  dexterity_max: 15
+  willpower: 12
+  willpower_max: 12
+  hp: 4
+  hp_max: 4

@@ -8,6 +8,6 @@ class Characters::GoldsController < ApplicationController
       @character.set_gold!(params[:gold])
     end
 
-    redirect_to @character.party
+    redirect_back_or_to @character.party
   end
 end

@@ -9,8 +9,10 @@ Rails.application.routes.draw do
     resources :containers, only: %i[ create destroy ]
   end
 
-  resources :characters, only: [] do
+  resources :characters, only: :show do
     resource :gold, only: :update, module: :characters
+    resources :stats, only: :update, module: :characters, param: :name
+    resources :fatigues, only: %i[ create destroy ], module: :characters
   end
 
   resources :containers, only: [] do

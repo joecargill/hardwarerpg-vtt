@@ -7,24 +7,24 @@ class ItemsController < ApplicationController
       petty: item_params[:petty],
       bulky: item_params[:bulky]
     )
-    redirect_to @container.party
+    redirect_back_or_to @container.party
   rescue ActiveRecord::RecordInvalid => e
-    redirect_to @container.party, alert: e.record.errors.full_messages.to_sentence
+    redirect_back_or_to @container.party, alert: e.record.errors.full_messages.to_sentence
   end
 
   def update
     @item = Item.find(params[:id])
     @item.update_details!(name: item_params[:name], bulky: item_params[:bulky])
-    redirect_to @item.party
+    redirect_back_or_to @item.party
   rescue ActiveRecord::RecordInvalid => e
-    redirect_to @item.party, alert: e.record.errors.full_messages.to_sentence
+    redirect_back_or_to @item.party, alert: e.record.errors.full_messages.to_sentence
   end
 
   def destroy
     @item = Item.find(params[:id])
     party = @item.party
     @item.destroy!
-    redirect_to party, status: :see_other
+    redirect_back_or_to party, status: :see_other
   end
 
   private

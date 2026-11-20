@@ -1,8 +1,12 @@
 class CharactersController < ApplicationController
-  before_action :set_party
+  before_action :set_party, only: %i[ create destroy ]
+
+  def show
+    @character = Character.includes(:party, pack: :items).find(params[:id])
+  end
 
   def create
-    @character = @party.characters.new(character_params)
+    @character = @party.characters.new(Character.roll_stats.merge(character_params))
     if @character.save
       redirect_to @party
     else

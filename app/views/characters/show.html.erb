@@ -1,0 +1,78 @@
+<% content_for :title, "#{@character.name} — Hardware RPG VTT" %>
+<%= turbo_stream_from @character.party %>
+
+<div data-controller="inventory-move" class="mx-auto max-w-2xl space-y-6">
+  <%# Top Navigation & Character Header %>
+  <header class="flex flex-wrap items-center justify-between gap-4 border-b border-stone-800 pb-4">
+    <div>
+      <%= link_to party_path(@character.party),
+            class: "inline-flex items-center gap-1.5 text-xs font-medium text-amber-400 transition hover:text-amber-300" do %>
+        <span aria-hidden="true">&larr;</span>
+        <span><%= @character.party.name %></span>
+      <% end %>
+      <h1 class="mt-1 text-2xl font-bold tracking-tight text-stone-100"><%= @character.name %></h1>
+    </div>
+
+    <%= render "shared/gold_control",
+          holder: @character,
+          url: character_gold_path(@character),
+          label: "GP" %>
+  </header>
+
+  <%# Attributes & HP %>
+  <section aria-label="Attributes and HP" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+    <% Character::Stats::STATS.each do |stat| %>
+      <% current = @character.effective_stat(stat) %>
+      <% maximum = @character.max_stat(stat) %>
+      <% hp_locked = stat == "hp" && @character.inventory_full? %>
+      <div id="<%= dom_id(@character, stat) %>"
+           class="flex flex-col items-center justify-between rounded-2xl border border-stone-800 bg-stone-900/75 px-3 py-3.5 shadow-lg">
+        <span class="text-xs font-bold uppercase tracking-widest <%= stat == 'hp' ? 'text-amber-400' : 'text-stone-400' %>">
+          <%= Character::Stats::STAT_LABELS[stat] %>
+        </span>
+
+        <div class="mt-2 flex items-center gap-2">
+          <%= button_to "-", character_stat_path(@character, stat),
+                method: :patch,
+                params: { delta: -1 },
+                disabled: hp_locked || current <= 0,
+                title: "Decrease #{Character::Stats::STAT_LABELS[stat]}",
+                "aria-label": "Decrease #{Character::Stats::STAT_LABELS[stat]}",
+                class: "inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-stone-700 bg-stone-800 font-mono text-sm font-bold text-stone-200 transition hover:border-amber-500/60 hover:text-amber-300 disabled:cursor-not-allowed disabled:opacity-30" %>
+
+          <div class="min-w-[3.25rem] text-center font-mono">
+            <span class="text-xl font-bold text-stone-100"><%= current %></span>
+            <span class="text-xs text-stone-500">/ <%= maximum %></span>
+          </div>
+
+          <%= button_to "+", character_stat_path(@character, stat),
+                method: :patch,
+                params: { delta: 1 },
+                disabled: hp_locked || current >= maximum,
+                title: "Increase #{Character::Stats::STAT_LABELS[stat]}",
+                "aria-label": "Increase #{Character::Stats::STAT_LABELS[stat]}",
+                class: "inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-stone-700 bg-stone-800 font-mono text-sm font-bold text-stone-200 transition hover:border-amber-500/60 hover:text-amber-300 disabled:cursor-not-allowed disabled:opacity-30" %>
+        </div>
+
+        <div class="mt-1.5 flex items-center gap-3 text-[10px] uppercase tracking-wider text-stone-500">
+          <span>Cur / Max</span>
+        </div>
+      </div>
+    <% end %>
+  </section>
+
+  <%# Character Inventory %>
+  <%= render "characters/character", character: @character, show_remove: false, show_gold: false %>
+
+  <%# Sticky Tap-to-Move Banner %>
+  <div data-inventory-move-target="banner" class="hidden">
+    <div class="fixed inset-x-4 bottom-4 z-40 mx-auto flex max-w-xl items-center justify-between gap-3 rounded-xl border border-amber-500/50 bg-stone-900/95 px-4 py-3 text-sm text-stone-100 shadow-2xl backdrop-blur">
+      <div class="min-w-0">
+        <span class="text-xs font-semibold uppercase tracking-wider text-amber-400">Moving</span>
+        <span data-inventory-move-target="bannerName" class="ml-1.5 font-semibold text-stone-100"></span>
+        <p class="text-xs text-stone-400">Click or tap any slot or petty area to place it.</p>
+      </div>
+      <%= cancel_icon_button(action: "click->inventory-move#cancelMove", title: "Cancel move") %>
+    </div>
+  </div>
+</div>

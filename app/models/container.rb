@@ -151,4 +151,28 @@ class Container < ApplicationRecord
       )
     end
   end
+
+  def add_fatigue!
+    unless character_pack?
+      invalid_item = items.build(party: party, name: "Fatigue", fatigue: true)
+      invalid_item.errors.add(:fatigue, "can only be added to a character inventory")
+      raise ActiveRecord::RecordInvalid, invalid_item
+    end
+
+    slot = first_available_slot(size: 1)
+    if slot.nil?
+      invalid_item = items.build(party: party, name: "Fatigue", fatigue: true)
+      invalid_item.errors.add(:base, "#{display_label} is full")
+      raise ActiveRecord::RecordInvalid, invalid_item
+    end
+
+    items.create!(
+      party: party,
+      name: "Fatigue",
+      slot_position: slot,
+      fatigue: true,
+      petty: false,
+      bulky: false
+    )
+  end
 end

@@ -240,4 +240,70 @@ class InventoryTest < ActiveSupport::TestCase
       greatsword.move_to!(target_container: @bram.pack, slot_position: 0)
     end
   end
+
+  test "rolling stats produces 3d6 attributes and 1d6 hp" do
+    stats = Character.roll_stats
+
+    %i[strength dexterity willpower].each do |attr|
+      assert_includes 3..18, stats[attr]
+      assert_equal stats[attr], stats[:"#{attr}_max"]
+    end
+
+    assert_includes 1..6, stats[:hp]
+    assert_equal stats[:hp], stats[:hp_max]
+  end
+
+  test "adjusting character attributes and hp clamps between 0 and max" do
+    @bram.adjust_stat!(:strength, -20)
+    assert_equal 0, @bram.reload.strength
+
+    @bram.adjust_stat!(:strength, 99)
+    assert_equal @bram.strength_max, @bram.reload.strength
+
+    @bram.adjust_stat!(:hp, -2)
+    assert_equal 3, @bram.reload.hp
+  end
+
+  test "full 10-slot inventory overrides effective_hp to 0 and restores previous hp when freed" do
+    @bram.adjust_stat!(:hp, -1)
+    assert_equal 4, @bram.reload.effective_hp
+
+    9.times { |i| @bram.pack.add_item!(name: "Gear #{i}", slot_position: i) }
+    assert_not @bram.inventory_full?
+    assert_equal 4, @bram.effective_hp
+
+    fatigue = @bram.add_fatigue!
+    assert @bram.inventory_full?
+    assert_equal 0, @bram.effective_hp
+    assert_equal 4, @bram.hp
+
+    @bram.remove_fatigue!(fatigue.id)
+    assert_not @bram.inventory_full?
+    assert_equal 4, @bram.effective_hp
+  end
+
+  test "fatigue cannot be edited, added to party containers, or moved out of character inventory" do
+    fatigue = @bram.add_fatigue!
+    assert fatigue.fatigue?
+
+    assert_raises(ActiveRecord::RecordInvalid) do
+      fatigue.update_details!(name: "Renamed", bulky: false)
+    end
+
+    assert_raises(ActiveRecord::RecordInvalid) do
+      @wagon.add_fatigue!
+    end
+
+    assert_raises(ActiveRecord::RecordInvalid) do
+      fatigue.move_to!(target_container: @wagon, slot_position: 0)
+    end
+
+    assert_raises(ActiveRecord::RecordInvalid) do
+      fatigue.move_to!(target_container: @bram.pack, petty: true)
+    end
+
+    # Fatigue can still be reordered within the character's own pack
+    fatigue.move_to!(target_container: @bram.pack, slot_position: 5)
+    assert_equal 5, fatigue.reload.slot_position
+  end
 end

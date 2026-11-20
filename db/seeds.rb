@@ -5,9 +5,9 @@ party = Party.find_or_create_by!(name: "The Iron Lanterns") do |p|
 end
 
 if party.characters.empty?
-  bram = party.characters.create!(name: "Bram", gold: 35)
-  lyra = party.characters.create!(name: "Lyra", gold: 52)
-  torin = party.characters.create!(name: "Torin", gold: 18)
+  bram = party.characters.create!(Character.roll_stats.merge(name: "Bram", gold: 35))
+  lyra = party.characters.create!(Character.roll_stats.merge(name: "Lyra", gold: 52))
+  torin = party.characters.create!(Character.roll_stats.merge(name: "Torin", gold: 18))
 
   # Bram's Pack (10 slots) + Petty items
   bram.pack.add_item!(name: "Longsword (d8)", slot_position: 0)

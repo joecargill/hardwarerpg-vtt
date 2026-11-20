@@ -9,6 +9,17 @@ module Item::Movable
 
     is_petty = ActiveModel::Type::Boolean.new.cast(petty)
 
+    if fatigue?
+      if is_petty
+        errors.add(:fatigue, "cannot be moved to petty items")
+        raise ActiveRecord::RecordInvalid, self
+      end
+      unless target_container == container
+        errors.add(:fatigue, "cannot be moved out of a character's inventory")
+        raise ActiveRecord::RecordInvalid, self
+      end
+    end
+
     if is_petty
       move_to_petty!(target_container)
     else
@@ -119,6 +130,11 @@ module Item::Movable
       source_container = container
       source_slot = slot_position
       source_petty = petty
+
+      if occupant.fatigue? && (source_container != target_container || source_petty)
+        errors.add(:base, "Fatigue cannot be swapped out of a character's inventory")
+        raise ActiveRecord::RecordInvalid, self
+      end
 
       # Verify both containers have enough space for the incoming item sizes
       unless target_container.has_space_for?(needed_size, excluding: [ self, occupant ])

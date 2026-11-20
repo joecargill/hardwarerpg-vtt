@@ -78,4 +78,32 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert item.bulky?
     assert_equal 8, item.slot_position
   end
+
+  test "viewing standalone character sheet shows stats, hp, party link, and inventory" do
+    get character_path(@bram)
+    assert_response :success
+    assert_select "h1", "Bram"
+    assert_select "a[href=?]", party_path(@party)
+    assert_select "#strength_character_#{@bram.id}"
+    assert_select "#hp_character_#{@bram.id}"
+  end
+
+  test "adjusting character stats via PATCH" do
+    patch character_stat_path(@bram, :strength), params: { delta: -1 }
+    assert_redirected_to character_path(@bram)
+    assert_equal 13, @bram.reload.strength
+  end
+
+  test "adding and removing fatigue via RESTful fatigues resource" do
+    assert_difference -> { @bram.pack.items.active.where(fatigue: true).count }, 1 do
+      post character_fatigues_path(@bram)
+    end
+    assert_redirected_to character_path(@bram)
+
+    fatigue = @bram.pack.items.active.find_by!(fatigue: true)
+    assert_difference -> { @bram.pack.items.active.where(fatigue: true).count }, -1 do
+      delete character_fatigue_path(@bram, fatigue)
+    end
+    assert_redirected_to character_path(@bram)
+  end
 end

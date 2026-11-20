@@ -14,6 +14,8 @@ class Item < ApplicationRecord
   validate :slot_within_container_capacity
   validate :no_slot_overlap_in_container
   validate :petty_only_in_character_pack
+  validate :fatigue_only_in_character_pack
+  validate :fatigue_cannot_be_petty_or_bulky
   validate :active_slotted_item_has_position
 
   def slot_size
@@ -29,6 +31,11 @@ class Item < ApplicationRecord
   end
 
   def update_details!(name:, bulky: nil)
+    if fatigue?
+      errors.add(:base, "Fatigue cannot be edited")
+      raise ActiveRecord::RecordInvalid, self
+    end
+
     new_name = name.to_s.strip
     new_bulky = petty? ? false : (bulky.nil? ? self.bulky : ActiveModel::Type::Boolean.new.cast(bulky) == true)
 
@@ -75,6 +82,18 @@ class Item < ApplicationRecord
       return unless petty? && container.present? && !container.supports_petty?
 
       errors.add(:petty, "items can only be stored in a character pack")
+    end
+
+    def fatigue_only_in_character_pack
+      return unless fatigue? && container.present? && !container.character_pack?
+
+      errors.add(:fatigue, "can only be added to a character inventory")
+    end
+
+    def fatigue_cannot_be_petty_or_bulky
+      return unless fatigue?
+
+      errors.add(:fatigue, "cannot be petty or bulky") if petty? || bulky?
     end
 
     def active_slotted_item_has_position

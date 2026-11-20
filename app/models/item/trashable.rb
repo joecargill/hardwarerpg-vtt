@@ -15,6 +15,8 @@ module Item::Trashable
   end
 
   def trash!
+    return destroy! if fatigue?
+
     update!(trashed_at: Time.current, slot_position: nil)
   end
 
