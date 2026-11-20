@@ -1,0 +1,64 @@
+<%# locals: (container:, slot:) %>
+<div class="group relative min-h-[44px] rounded-lg transition-all"
+     data-drop-kind="slot"
+     data-container-id="<%= container.id %>"
+     data-slot-position="<%= slot.position %>"
+     data-action="dragover->inventory-drag#dragOver dragleave->inventory-drag#dragLeave drop->inventory-drag#drop">
+
+  <% if slot.item.present? %>
+    <div draggable="true"
+         data-item-id="<%= slot.item.id %>"
+         data-action="dragstart->inventory-drag#dragStart dragend->inventory-drag#dragEnd"
+         class="flex h-full min-h-[44px] cursor-grab items-center justify-between gap-2 rounded-lg border border-stone-700/80 bg-stone-800/90 px-2.5 py-2 shadow-sm transition hover:border-amber-500/50 hover:bg-stone-800 active:cursor-grabbing">
+      <div class="flex min-w-0 items-center gap-2">
+        <span class="w-4 shrink-0 text-center font-mono text-[10px] font-semibold text-stone-500 select-none">
+          <%= slot.position + 1 %>
+        </span>
+        <span class="truncate text-sm font-medium text-stone-100" title="<%= slot.item.name %>">
+          <%= slot.item.name %>
+        </span>
+      </div>
+
+      <%= button_to item_trashing_path(slot.item), method: :post,
+            title: "Move to Trash",
+            "aria-label": "Trash #{slot.item.name}",
+            class: "shrink-0 cursor-pointer rounded p-1 text-stone-500 opacity-60 transition hover:bg-rose-500/20 hover:text-rose-300 group-hover:opacity-100" do %>
+        <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path fill-rule="evenodd" d="M8.75 1A2.75 2.75 0 006 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 10.23 1.482l.149-.022.841 10.518A2.75 2.75 0 007.596 19h4.807a2.75 2.75 0 002.742-2.53l.841-10.52.149.023a.75.75 0 00.23-1.482A41.03 41.03 0 0014 4.193V3.75A2.75 2.75 0 0011.25 1h-2.5zM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4zM8.58 7.72a.75.75 0 00-1.5.06l.3 7.5a.75.75 0 101.5-.06l-.3-7.5zm4.34.06a.75.75 0 10-1.5-.06l-.3 7.5a.75.75 0 101.5.06l.3-7.5z" clip-rule="evenodd" />
+        </svg>
+      <% end %>
+    </div>
+  <% else %>
+    <div data-controller="inline-slot" class="h-full min-h-[44px]">
+      <button type="button"
+              data-inline-slot-target="trigger"
+              data-action="click->inline-slot#open"
+              class="flex h-full min-h-[44px] w-full cursor-pointer items-center gap-2 rounded-lg border border-dashed border-stone-800 bg-stone-950/40 px-2.5 py-2 text-left transition hover:border-stone-600 hover:bg-stone-900/70">
+        <span class="w-4 shrink-0 text-center font-mono text-[10px] text-stone-600 select-none">
+          <%= slot.position + 1 %>
+        </span>
+        <span class="text-xs text-stone-600 group-hover:text-stone-400">
+          + Empty slot
+        </span>
+      </button>
+
+      <%= form_with url: container_items_path(container), scope: :item,
+            data: { inline_slot_target: "form" },
+            class: "hidden flex h-full min-h-[44px] items-center gap-1.5 rounded-lg border border-amber-500/60 bg-stone-900 px-2 py-1" do |f| %>
+        <%= f.hidden_field :slot_position, value: slot.position %>
+        <%= f.hidden_field :petty, value: false %>
+        <%= f.text_field :name,
+              required: true,
+              placeholder: "Item name...",
+              autocomplete: "off",
+              data: {
+                inline_slot_target: "input",
+                action: "keydown->inline-slot#keydown blur->inline-slot#blur"
+              },
+              class: "min-w-0 flex-1 bg-transparent text-sm text-stone-100 placeholder-stone-500 focus:outline-none" %>
+        <%= f.submit "Add",
+              class: "cursor-pointer rounded bg-amber-500 px-2 py-1 text-xs font-semibold text-stone-950 hover:bg-amber-400" %>
+      <% end %>
+    </div>
+  <% end %>
+</div>

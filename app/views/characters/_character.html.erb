@@ -1,0 +1,100 @@
+<%# locals: (character:) %>
+<section id="<%= dom_id(character) %>"
+         class="flex flex-col rounded-2xl border border-stone-800 bg-stone-900/75 shadow-lg">
+  <%# Character Header %>
+  <header class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-800 px-4 py-3.5">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-stone-800 font-serif text-sm font-bold text-amber-400 border border-stone-700">
+        <%= character.name.first.upcase %>
+      </div>
+      <div class="min-w-0">
+        <h3 class="truncate text-base font-bold text-stone-100"><%= character.name %></h3>
+        <p class="text-xs text-stone-400">
+          <%= character.occupied_slot_count %> / <%= character.capacity %> slots
+        </p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <%= render "shared/gold_control",
+            holder: character,
+            url: character_gold_path(character),
+            label: "GP" %>
+
+      <%= button_to party_character_path(character.party, character),
+            method: :delete,
+            data: { turbo_confirm: "Remove #{character.name} and their pack?" },
+            title: "Remove character",
+            class: "cursor-pointer rounded-lg p-1.5 text-stone-500 transition hover:bg-rose-500/15 hover:text-rose-400" do %>
+        <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
+        </svg>
+      <% end %>
+    </div>
+  </header>
+
+  <%# 10-Slot Inventory Grid %>
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 p-4">
+    <% character.slots.each do |slot| %>
+      <%= render "containers/slot", container: character.pack, slot: slot %>
+    <% end %>
+  </div>
+
+  <%# Petty Items Zone (Free to carry, 0 slots) %>
+  <div class="mt-auto border-t border-stone-800/80 bg-stone-950/40 px-4 py-3 rounded-b-2xl transition-all"
+       data-drop-kind="petty"
+       data-container-id="<%= character.pack.id %>"
+       data-action="dragover->inventory-drag#dragOver dragleave->inventory-drag#dragLeave drop->inventory-drag#drop">
+    <div class="flex items-center justify-between gap-2 mb-2">
+      <span class="text-[11px] font-semibold uppercase tracking-wider text-stone-400">
+        Petty Items <span class="font-normal text-stone-500">(0 slots)</span>
+      </span>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-1.5">
+      <% character.petty_items.each do |item| %>
+        <div draggable="true"
+             data-item-id="<%= item.id %>"
+             data-action="dragstart->inventory-drag#dragStart dragend->inventory-drag#dragEnd"
+             class="group inline-flex cursor-grab items-center gap-1.5 rounded-full border border-stone-700/80 bg-stone-800/80 pl-2.5 pr-1.5 py-1 text-xs text-stone-200 transition hover:border-amber-500/50 active:cursor-grabbing">
+          <span><%= item.name %></span>
+          <%= button_to item_trashing_path(item), method: :post,
+                title: "Move to Trash",
+                "aria-label": "Trash #{item.name}",
+                class: "cursor-pointer rounded-full p-0.5 text-stone-500 transition hover:bg-rose-500/20 hover:text-rose-300" do %>
+            <svg class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
+            </svg>
+          <% end %>
+        </div>
+      <% end %>
+
+      <%# Inline Add Petty Item %>
+      <div data-controller="inline-slot" class="inline-flex">
+        <button type="button"
+                data-inline-slot-target="trigger"
+                data-action="click->inline-slot#open"
+                class="cursor-pointer rounded-full border border-dashed border-stone-700 px-2.5 py-1 text-xs text-stone-500 transition hover:border-stone-500 hover:text-stone-300">
+          + Add petty
+        </button>
+
+        <%= form_with url: container_items_path(character.pack), scope: :item,
+              data: { inline_slot_target: "form" },
+              class: "hidden inline-flex items-center gap-1 rounded-full border border-amber-500/60 bg-stone-900 pl-2.5 pr-1 py-0.5" do |f| %>
+          <%= f.hidden_field :petty, value: true %>
+          <%= f.text_field :name,
+                required: true,
+                placeholder: "Petty item...",
+                autocomplete: "off",
+                data: {
+                  inline_slot_target: "input",
+                  action: "keydown->inline-slot#keydown blur->inline-slot#blur"
+                },
+                class: "w-28 bg-transparent text-xs text-stone-100 placeholder-stone-500 focus:outline-none" %>
+          <%= f.submit "Add",
+                class: "cursor-pointer rounded-full bg-amber-500 px-2 py-0.5 text-[11px] font-semibold text-stone-950 hover:bg-amber-400" %>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</section>

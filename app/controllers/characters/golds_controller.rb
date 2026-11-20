@@ -1,0 +1,13 @@
+class Characters::GoldsController < ApplicationController
+  def update
+    @character = Character.find(params[:character_id])
+
+    if params[:delta].present?
+      @character.adjust_gold!(params[:delta])
+    else
+      @character.set_gold!(params[:gold])
+    end
+
+    redirect_to @character.party
+  end
+end

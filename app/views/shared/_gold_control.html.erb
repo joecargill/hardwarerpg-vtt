@@ -1,0 +1,21 @@
+<%# locals: (holder:, url:, label: "Gold") %>
+<div class="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-950/30 px-2.5 py-1">
+  <span class="text-xs font-semibold uppercase tracking-wider text-amber-400/90" title="<%= label %>">
+    &#9679; <%= label %>
+  </span>
+
+  <%= button_to "-1", url, method: :patch, params: { delta: -1 },
+        class: "cursor-pointer rounded px-1.5 py-0.5 text-xs font-mono text-amber-300 hover:bg-amber-500/20",
+        title: "Remove 1 gold" %>
+
+  <%= form_with url: url, method: :patch, class: "inline-flex items-center" do |f| %>
+    <%= f.number_field :gold, value: holder.gold, min: 0,
+          onchange: "this.form.requestSubmit()",
+          "aria-label": "#{label} amount",
+          class: "w-14 rounded bg-stone-950/70 px-1.5 py-0.5 text-center font-mono text-sm font-bold text-amber-200 focus:outline-none focus:ring-1 focus:ring-amber-400" %>
+  <% end %>
+
+  <%= button_to "+1", url, method: :patch, params: { delta: 1 },
+        class: "cursor-pointer rounded px-1.5 py-0.5 text-xs font-mono text-amber-300 hover:bg-amber-500/20",
+        title: "Add 1 gold" %>
+</div>

@@ -1,0 +1,15 @@
+<div class="max-w-md mx-auto mt-20 rounded-2xl border border-stone-800 bg-stone-900/80 p-8 shadow-2xl">
+  <h1 class="text-2xl font-bold tracking-tight text-stone-100">Hardware RPG VTT</h1>
+  <p class="mt-2 text-sm text-stone-400">Create your first adventuring party to start managing inventories.</p>
+
+  <%= form_with model: @party, class: "mt-6 space-y-4" do |f| %>
+    <div>
+      <%= f.label :name, "Party Name", class: "block text-xs font-medium uppercase tracking-wider text-stone-400" %>
+      <%= f.text_field :name, required: true, autofocus: true, placeholder: "e.g. The Iron Lanterns",
+            class: "mt-1.5 w-full rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-sm text-stone-100 placeholder-stone-500 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500" %>
+    </div>
+
+    <%= f.submit "Create Party",
+          class: "w-full cursor-pointer rounded-lg bg-amber-500 px-4 py-2.5 text-sm font-semibold text-stone-950 transition hover:bg-amber-400" %>
+  <% end %>
+</div>

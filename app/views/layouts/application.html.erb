@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html class="dark">
   <head>
     <title><%= content_for(:title) || "Hardware RPG VTT" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -8,23 +8,26 @@
     <meta name="mobile-web-app-capable" content="yes">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
+    <%= turbo_refreshes_with method: :morph, scroll: :preserve %>
 
     <%= yield :head %>
-
-    <%# Enable PWA manifest for installable apps (make sure to enable in config/routes.rb too!) %>
-    <%#= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>
 
     <link rel="icon" href="/icon.png" type="image/png">
     <link rel="icon" href="/icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/icon.png">
 
-    <%# Includes all stylesheet files in app/assets/stylesheets %>
     <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
     <%= javascript_importmap_tags %>
   </head>
 
-  <body>
-    <main class="container mx-auto mt-28 px-5 flex">
+  <body class="bg-stone-950 text-stone-100 antialiased min-h-screen selection:bg-amber-500/30 selection:text-amber-200">
+    <% if flash[:alert].present? %>
+      <div class="bg-rose-950/90 border-b border-rose-500/40 px-4 py-2.5 text-center text-sm text-rose-200">
+        <%= flash[:alert] %>
+      </div>
+    <% end %>
+
+    <main class="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
       <%= yield %>
     </main>
   </body>
