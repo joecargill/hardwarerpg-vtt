@@ -92,19 +92,14 @@
 
           <div data-inline-edit-target="form" class="hidden">
             <%= form_with model: item,
-                  class: "inline-flex items-center gap-1 rounded-full border border-amber-500/60 bg-stone-900 pl-2.5 pr-1 py-0.5" do |f| %>
+                  class: "inline-flex items-center gap-1 rounded-lg border border-amber-500/60 bg-stone-900 pl-2.5 pr-1 py-0.5" do |f| %>
               <%= f.text_field :name,
                     required: true,
                     autocomplete: "off",
                     data: { inline_edit_target: "input", action: "keydown->inline-edit#keydown" },
                     class: "w-28 bg-transparent text-xs text-stone-100 focus:outline-none" %>
-              <%= f.submit "Save",
-                    class: "cursor-pointer rounded-full bg-amber-500 px-2 py-0.5 text-[11px] font-semibold text-stone-950 hover:bg-amber-400" %>
-              <button type="button"
-                      data-action="click->inline-edit#close"
-                      class="cursor-pointer rounded-full px-1.5 py-0.5 text-[11px] text-stone-400 hover:text-stone-200">
-                &times;
-              </button>
+              <%= save_icon_button(title: "Save petty item") %>
+              <%= cancel_icon_button(action: "click->inline-edit#close", title: "Cancel") %>
             <% end %>
           </div>
         </div>
@@ -121,7 +116,7 @@
 
         <div data-inline-slot-target="form" data-action="focusout->inline-slot#focusOut" class="hidden">
           <%= form_with url: container_items_path(character.pack), scope: :item,
-                class: "inline-flex items-center gap-1 rounded-full border border-amber-500/60 bg-stone-900 pl-2.5 pr-1 py-0.5" do |f| %>
+                class: "inline-flex items-center gap-1 rounded-lg border border-amber-500/60 bg-stone-900 pl-2.5 pr-1 py-0.5" do |f| %>
             <%= f.hidden_field :petty, value: true %>
             <%= f.text_field :name,
                   required: true,
@@ -132,8 +127,8 @@
                     action: "keydown->inline-slot#keydown"
                   },
                   class: "w-28 bg-transparent text-xs text-stone-100 placeholder-stone-500 focus:outline-none" %>
-            <%= f.submit "Add",
-                  class: "cursor-pointer rounded-full bg-amber-500 px-2 py-0.5 text-[11px] font-semibold text-stone-950 hover:bg-amber-400" %>
+            <%= save_icon_button(title: "Add petty item") %>
+            <%= cancel_icon_button(action: "click->inline-slot#close", title: "Cancel") %>
           <% end %>
         </div>
       </div>

@@ -77,13 +77,8 @@
           </label>
 
           <div class="flex items-center gap-1">
-            <%= f.submit "Save",
-                  class: "cursor-pointer rounded bg-amber-500 px-2 py-0.5 text-xs font-semibold text-stone-950 hover:bg-amber-400" %>
-            <button type="button"
-                    data-action="click->inline-edit#close"
-                    class="cursor-pointer rounded px-1.5 py-0.5 text-xs text-stone-400 hover:bg-stone-800 hover:text-stone-200">
-              Cancel
-            </button>
+            <%= save_icon_button(title: "Save item") %>
+            <%= cancel_icon_button(action: "click->inline-edit#close", title: "Cancel") %>
           </div>
         <% end %>
       </div>
@@ -120,8 +115,10 @@
             <%= f.check_box :bulky, class: "h-3 w-3 rounded border-stone-600 bg-stone-950 text-amber-500 focus:ring-amber-500" %>
             <span>Bulky</span>
           </label>
-          <%= f.submit "Add",
-                class: "cursor-pointer rounded bg-amber-500 px-2 py-1 text-xs font-semibold text-stone-950 hover:bg-amber-400" %>
+          <div class="flex items-center gap-1">
+            <%= save_icon_button(title: "Add item") %>
+            <%= cancel_icon_button(action: "click->inline-slot#close", title: "Cancel") %>
+          </div>
         <% end %>
       </div>
     </div>
