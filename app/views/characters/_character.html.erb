@@ -52,7 +52,7 @@
 
     <div class="flex flex-wrap items-center gap-1.5">
       <% character.petty_items.each do |item| %>
-        <div data-controller="inline-edit">
+        <div id="<%= dom_id(item, :edit) %>" data-controller="inline-edit">
           <div data-inline-edit-target="display">
             <div data-item-id="<%= item.id %>"
                  data-item-name="<%= item.name %>"

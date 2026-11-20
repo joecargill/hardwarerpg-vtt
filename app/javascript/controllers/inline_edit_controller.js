@@ -3,11 +3,21 @@ import { Controller } from "@hotwired/stimulus"
 export default class extends Controller {
   static targets = ["display", "form", "input"]
 
+  connect() {
+    this.boundReleasePermanent = this.releasePermanent.bind(this)
+    this.element.addEventListener("turbo:submit-start", this.boundReleasePermanent)
+  }
+
+  disconnect() {
+    this.element.removeEventListener("turbo:submit-start", this.boundReleasePermanent)
+  }
+
   open(event) {
     event.preventDefault()
     event.stopPropagation()
 
     this.originalValue = this.inputTarget.value
+    this.element.setAttribute("data-turbo-permanent", "")
     this.displayTarget.classList.add("hidden")
     this.formTarget.classList.remove("hidden")
     this.inputTarget.focus()
@@ -27,8 +37,13 @@ export default class extends Controller {
     if (this.originalValue !== undefined) {
       this.inputTarget.value = this.originalValue
     }
+    this.releasePermanent()
     this.formTarget.classList.add("hidden")
     this.displayTarget.classList.remove("hidden")
+  }
+
+  releasePermanent() {
+    this.element.removeAttribute("data-turbo-permanent")
   }
 
   increment(event) {

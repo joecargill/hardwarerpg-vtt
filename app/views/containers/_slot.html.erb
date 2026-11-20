@@ -6,7 +6,7 @@
      data-slot-position="<%= slot.position %>">
 
   <% if slot.item.present? %>
-    <div data-controller="inline-edit" class="h-full min-h-[44px]">
+    <div id="<%= dom_id(slot.item, :edit) %>" data-controller="inline-edit" class="h-full min-h-[44px]">
       <%# Display Mode %>
       <div data-inline-edit-target="display"
            data-item-id="<%= slot.item.id %>"
