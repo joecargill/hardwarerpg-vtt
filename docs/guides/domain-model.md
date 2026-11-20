@@ -1,0 +1,45 @@
+# Domain Model & Invariants
+
+Quick reference for the core domain models and rules in **Hardware RPG VTT**.
+
+---
+
+## Core Models
+
+- **`Party`** (`app/models/party.rb`)
+  - Includes `GoldHolder` (`gold >= 0`, does not consume slots).
+  - `broadcasts_refreshes` for real-time Turbo 8 morphing across players.
+  - Owns `characters`, shared storage `containers` (`as: :owner`), `all_containers`, and `items`.
+  - Exposes `trashed_items` and `create_container_from_preset!(kind)`.
+
+- **`Character`** (`app/models/character.rb`)
+  - Includes `GoldHolder`.
+  - `belongs_to :party, touch: true`.
+  - `has_one :pack, as: :owner, class_name: "Container"` — automatically created with `capacity: 10` (`kind: "pack"`) via `after_create :create_default_pack!`.
+  - Supports free-to-carry **petty items** (`petty: true`, `slot_position: nil`, `bulky: false`).
+
+- **`Container`** (`app/models/container.rb`)
+  - `belongs_to :party, touch: true` and `belongs_to :owner, polymorphic: true` (`Character` or `Party`).
+  - Presets (`Container::PRESETS`): `wagon` (6 slots), `mule` (4 slots), `vault` (30 slots), plus custom containers (`1..100` slots).
+  - Only `character_pack?` containers support petty items (`supports_petty?`).
+  - Exposes `slots` (array of `Container::Slot` structs with `position`, `span`, `item`), `occupied_slot_count`, `available_slot_count`, `resolve_bulky_slot!`, `compact_slots!`, and `add_item!`.
+
+- **`Item`** (`app/models/item.rb`)
+  - `belongs_to :party, touch: true`, `belongs_to :container, touch: true`.
+  - Includes `Item::Movable` (`move_to!`) and `Item::Trashable` (`trash!`, `restore!`).
+  - Uses optimistic locking (`lock_version`).
+  - Slot sizing (`slot_size`):
+    - Petty: `0` slots (`petty: true, slot_position: nil, bulky: false`)
+    - Standard: `1` slot (`slot_position: N`)
+    - Bulky: `2` consecutive slots (`bulky: true`, occupies `[N, N + 1]`)
+
+---
+
+## Key Invariants
+
+1. **Active Slot Uniqueness:** Enforced in SQLite via partial unique index on `(container_id, slot_position) WHERE trashed_at IS NULL AND slot_position IS NOT NULL`, plus model-level overlap validation for 2-slot bulky items.
+2. **Same-Party Boundary:** Items can only move between containers belonging to the same `Party`.
+3. **Bulky Last-Slot Shift:** Placing or toggling a bulky item in the last slot (`capacity - 1`) automatically shifts it up to `capacity - 2` if free.
+4. **Bulky Auto-Reorganization:** When a container has `>= 2` free slots total but no two are adjacent, `compact_slots!` packs existing items from slot `0` in order to create a contiguous 2-slot block.
+5. **Soft-Delete Trash:** `trash!` sets `trashed_at` and clears `slot_position` while preserving `container_id`, `petty`, and `bulky` for restoration. `restore!` returns the item to its original container or falls back to the first party container with enough space.
+6. **Gold:** Stored as non-negative integers on `Party` and `Character`; never occupies inventory slots.
