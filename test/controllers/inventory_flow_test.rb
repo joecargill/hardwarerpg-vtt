@@ -2,9 +2,9 @@ require "test_helper"
 
 class InventoryFlowTest < ActionDispatch::IntegrationTest
   setup do
-    @party = Party.create!(name: "The Iron Lanterns", gold: 100)
-    @bram = @party.characters.create!(name: "Bram", gold: 20)
-    @wagon = @party.create_container_from_preset!("wagon")
+    @party = parties(:iron_lanterns)
+    @bram = characters(:bram)
+    @wagon = containers(:wagon)
   end
 
   test "viewing party inventory shows characters, containers, gold, and trash" do
@@ -51,7 +51,7 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
 
   test "updating character and party gold" do
     patch character_gold_path(@bram), params: { delta: 5 }
-    assert_equal 25, @bram.reload.gold
+    assert_equal 30, @bram.reload.gold
 
     patch party_gold_path(@party), params: { gold: 350 }
     assert_equal 350, @party.reload.gold

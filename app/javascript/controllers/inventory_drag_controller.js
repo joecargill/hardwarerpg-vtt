@@ -138,7 +138,7 @@ export default class extends Controller {
 
     // Case 2: Any item -> Trash
     if (dropKind === "trash") {
-      const wrapper = draggedEl.closest("[data-controller='inline-edit']") || draggedEl
+      const wrapper = draggedEl.closest("[data-controller='inline-edit'], [data-trash-item]") || draggedEl
       wrapper.classList.add("hidden")
       return () => wrapper.classList.remove("hidden")
     }
@@ -147,7 +147,7 @@ export default class extends Controller {
     if (dropKind === "petty") {
       if (sourcePetty === target) return () => {}
 
-      const wrapper = draggedEl.closest("[data-controller='inline-edit']") || draggedEl
+      const wrapper = draggedEl.closest("[data-controller='inline-edit'], [data-trash-item]") || draggedEl
       const itemName = draggedEl.querySelector("[title]")?.getAttribute("title") || draggedEl.textContent.trim()
       const pillList = target.querySelector(".flex.flex-wrap")
 
@@ -169,7 +169,7 @@ export default class extends Controller {
 
     // Case 4: Petty or Trash -> Slot
     if ((sourcePetty || sourceTrash) && dropKind === "slot") {
-      const wrapper = draggedEl.closest("[data-controller='inline-edit']") || draggedEl
+      const wrapper = draggedEl.closest("[data-controller='inline-edit'], [data-trash-item]") || draggedEl
       const itemName = draggedEl.querySelector("span")?.textContent?.trim() || draggedEl.textContent.trim()
       const targetChild = target.firstElementChild
 

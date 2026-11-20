@@ -2,19 +2,20 @@ require "test_helper"
 
 class InventoryTest < ActiveSupport::TestCase
   setup do
-    @party = Party.create!(name: "Test Party", gold: 100)
-    @bram = @party.characters.create!(name: "Bram", gold: 25)
-    @lyra = @party.characters.create!(name: "Lyra", gold: 10)
-    @wagon = @party.create_container_from_preset!("wagon")
-    @vault = @party.create_container_from_preset!("vault")
-    @mule = @party.create_container_from_preset!("mule")
+    @party = parties(:iron_lanterns)
+    @bram = characters(:bram)
+    @lyra = characters(:lyra)
+    @wagon = containers(:wagon)
+    @vault = containers(:vault)
+    @mule = containers(:mule)
   end
 
   test "character automatically gets a 10-slot pack" do
-    assert_not_nil @bram.pack
-    assert_equal 10, @bram.capacity
-    assert_equal 10, @bram.slots.size
-    assert @bram.pack.character_pack?
+    torin = @party.characters.create!(name: "Torin")
+    assert_not_nil torin.pack
+    assert_equal 10, torin.capacity
+    assert_equal 10, torin.slots.size
+    assert torin.pack.character_pack?
   end
 
   test "party container presets have expected capacities" do
@@ -111,8 +112,8 @@ class InventoryTest < ActiveSupport::TestCase
   end
 
   test "dragging trashed item directly onto an empty slot restores it there" do
-    vial = @bram.pack.add_item!(name: "Vial", slot_position: 0)
-    vial.trash!
+    vial = items(:trashed_vial)
+    assert vial.trashed?
 
     vial.move_to!(target_container: @vault, slot_position: 15)
     assert vial.reload.active?

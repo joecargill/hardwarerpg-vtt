@@ -1,0 +1,8 @@
+trashed_vial:
+  party: iron_lanterns
+  container: bram_pack
+  name: Cracked Vial
+  slot_position:
+  petty: false
+  bulky: false
+  trashed_at: <%= 1.hour.ago.to_fs(:db) %>

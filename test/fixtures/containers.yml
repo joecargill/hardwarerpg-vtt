@@ -1,0 +1,39 @@
+bram_pack:
+  party: iron_lanterns
+  owner: bram (Character)
+  name: Pack
+  capacity: 10
+  kind: pack
+  position: 0
+
+lyra_pack:
+  party: iron_lanterns
+  owner: lyra (Character)
+  name: Pack
+  capacity: 10
+  kind: pack
+  position: 0
+
+wagon:
+  party: iron_lanterns
+  owner: iron_lanterns (Party)
+  name: Wagon
+  capacity: 6
+  kind: wagon
+  position: 0
+
+vault:
+  party: iron_lanterns
+  owner: iron_lanterns (Party)
+  name: Vault
+  capacity: 30
+  kind: vault
+  position: 1
+
+mule:
+  party: iron_lanterns
+  owner: iron_lanterns (Party)
+  name: Mule
+  capacity: 4
+  kind: mule
+  position: 2

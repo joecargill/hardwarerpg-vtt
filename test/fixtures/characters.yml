@@ -1,0 +1,9 @@
+bram:
+  party: iron_lanterns
+  name: Bram
+  gold: 25
+
+lyra:
+  party: iron_lanterns
+  name: Lyra
+  gold: 10
