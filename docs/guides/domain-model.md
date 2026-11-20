@@ -40,6 +40,6 @@ Quick reference for the core domain models and rules in **Hardware RPG VTT**.
 1. **Active Slot Uniqueness:** Enforced in SQLite via partial unique index on `(container_id, slot_position) WHERE trashed_at IS NULL AND slot_position IS NOT NULL`, plus model-level overlap validation for 2-slot bulky items.
 2. **Same-Party Boundary:** Items can only move between containers belonging to the same `Party`.
 3. **Bulky Last-Slot Shift:** Placing or toggling a bulky item in the last slot (`capacity - 1`) automatically shifts it up to `capacity - 2` if free.
-4. **Bulky Auto-Reorganization:** When a container has `>= 2` free slots total but no two are adjacent, `compact_slots!` packs existing items from slot `0` in order to create a contiguous 2-slot block.
+4. **Bulky Auto-Reorganization (`Container::BulkySlotPlanner`):** When placing or toggling a bulky item, `Container#resolve_bulky_slot!` delegates to the internal PORO `Container::BulkySlotPlanner`, which uses order-preserving minimum-displacement planning to place the bulky item at (or as close as possible to) the target slot while keeping existing items as close to their original slots as possible.
 5. **Soft-Delete Trash:** `trash!` sets `trashed_at` and clears `slot_position` while preserving `container_id`, `petty`, and `bulky` for restoration. `restore!` returns the item to its original container or falls back to the first party container with enough space.
 6. **Gold:** Stored as non-negative integers on `Party` and `Character`; never occupies inventory slots.

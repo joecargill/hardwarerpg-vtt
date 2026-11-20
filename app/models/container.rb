@@ -105,50 +105,20 @@ class Container < ApplicationRecord
   end
 
   def resolve_bulky_slot!(desired_slot: nil, excluding: nil)
-    return nil unless has_space_for?(2, excluding: excluding)
+    plan = BulkySlotPlanner.new(self, desired_slot: desired_slot, excluding: excluding).call
+    return nil if plan.nil?
 
-    occupied = occupied_slot_positions(excluding: excluding)
-
-    if desired_slot.present?
-      pos = desired_slot.to_i
-
-      # Attempting to place a bulky item in the last slot shifts up to take the slot above
-      if pos == capacity - 1
-        candidate = capacity - 2
-        return candidate if candidate >= 0 && !occupied.include?(candidate) && !occupied.include?(candidate + 1)
-      elsif pos >= 0 && pos <= capacity - 2 && !occupied.include?(pos) && !occupied.include?(pos + 1)
-        return pos
-      elsif pos > 0 && pos < capacity && !occupied.include?(pos - 1) && !occupied.include?(pos)
-        return pos - 1
+    if plan.reassignments.any?
+      transaction do
+        Item.where(id: plan.reassignments.keys.map(&:id)).update_all(slot_position: nil)
+        plan.reassignments.each do |item, new_slot|
+          Item.where(id: item.id).update_all(slot_position: new_slot)
+        end
+        party.touch
       end
     end
 
-    if (open = first_available_slot(size: 2, excluding: excluding))
-      return open
-    end
-
-    # Inventory has >= 2 free slots, but they are fragmented; compact to make contiguous room
-    compact_slots!(excluding: excluding)
-    first_available_slot(size: 2, excluding: excluding)
-  end
-
-  def compact_slots!(excluding: nil)
-    excluded_ids = Array(excluding).compact.map(&:id)
-    scope = items.active.slotted.order(:slot_position)
-    scope = scope.where.not(id: excluded_ids) if excluded_ids.any?
-    ordered_items = scope.to_a
-
-    transaction do
-      Item.where(id: ordered_items.map(&:id)).update_all(slot_position: nil)
-
-      cursor = 0
-      ordered_items.each do |item|
-        Item.where(id: item.id).update_all(slot_position: cursor)
-        cursor += item.slot_size
-      end
-
-      party.touch
-    end
+    plan.bulky_slot
   end
 
   def add_item!(name:, slot_position: nil, petty: false, bulky: false)

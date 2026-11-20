@@ -150,7 +150,7 @@ class InventoryTest < ActiveSupport::TestCase
     assert_equal [ 8, 9 ], halberd.occupied_slots
   end
 
-  test "adding a bulky item to a fragmented container automatically reorganizes to make space" do
+  test "adding a bulky item to a fragmented container places it at the target slot with minimal item movement" do
     # 6-slot wagon with items at 0, 2, 4 -> 3 free slots (1, 3, 5), none adjacent
     a = @wagon.add_item!(name: "Crate A", slot_position: 0)
     b = @wagon.add_item!(name: "Crate B", slot_position: 2)
@@ -159,11 +159,36 @@ class InventoryTest < ActiveSupport::TestCase
     barrel = @wagon.add_item!(name: "Heavy Barrel", slot_position: 1, bulky: true)
 
     assert_equal 0, a.reload.slot_position
-    assert_equal 1, b.reload.slot_position
-    assert_equal 2, c.reload.slot_position
-    assert_equal 3, barrel.reload.slot_position
-    assert_equal [ 3, 4 ], barrel.occupied_slots
+    assert_equal [ 1, 2 ], barrel.reload.occupied_slots
+    assert_equal 3, b.reload.slot_position
+    assert_equal 4, c.reload.slot_position
     assert_equal 5, @wagon.occupied_slot_count
+  end
+
+  test "dragging a bulky item to the last slot shifts only nearby items and leaves distant items untouched" do
+    a = @bram.pack.add_item!(name: "Torch", slot_position: 0)
+    b = @bram.pack.add_item!(name: "Rope", slot_position: 7)
+    c = @bram.pack.add_item!(name: "Rations", slot_position: 8)
+    halberd = @wagon.add_item!(name: "Halberd", slot_position: 0, bulky: true)
+
+    # Drop Halberd on empty slot 9 (last slot) -> ideal start is 8..9
+    halberd.move_to!(target_container: @bram.pack, slot_position: 9)
+
+    assert_equal 0, a.reload.slot_position
+    assert_equal 6, b.reload.slot_position
+    assert_equal 7, c.reload.slot_position
+    assert_equal [ 8, 9 ], halberd.reload.occupied_slots
+  end
+
+  test "bulky item lands as close as possible when exact target slot cannot fit another bulky item" do
+    # 4-slot mule with bulky Crate at 0..1; empty slots 2..3
+    crate = @mule.add_item!(name: "Heavy Crate", slot_position: 0, bulky: true)
+    barrel = @wagon.add_item!(name: "Heavy Barrel", slot_position: 0, bulky: true)
+
+    # Dropping on slot 2 fits directly at 2..3 without moving Crate
+    barrel.move_to!(target_container: @mule, slot_position: 2)
+    assert_equal [ 0, 1 ], crate.reload.occupied_slots
+    assert_equal [ 2, 3 ], barrel.reload.occupied_slots
   end
 
   test "editing an item updates name and bulky status with auto-reorganization" do
