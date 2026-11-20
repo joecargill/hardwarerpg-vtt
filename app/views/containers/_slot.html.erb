@@ -51,30 +51,31 @@
       </div>
 
       <%# Edit Mode (Name + Bulky checkbox) %>
-      <%= form_with model: slot.item,
-            data: { inline_edit_target: "form" },
-            class: "hidden flex flex-wrap items-center gap-2 rounded-lg border border-amber-500/70 bg-stone-900 px-2.5 py-2 shadow-md" do |f| %>
-        <%= f.text_field :name,
-              required: true,
-              autocomplete: "off",
-              data: { inline_edit_target: "input", action: "keydown->inline-edit#keydown" },
-              class: "min-w-[100px] flex-1 bg-transparent text-sm text-stone-100 placeholder-stone-500 focus:outline-none" %>
+      <div data-inline-edit-target="form" class="hidden">
+        <%= form_with model: slot.item,
+              class: "flex flex-wrap items-center gap-2 rounded-lg border border-amber-500/70 bg-stone-900 px-2.5 py-2 shadow-md" do |f| %>
+          <%= f.text_field :name,
+                required: true,
+                autocomplete: "off",
+                data: { inline_edit_target: "input", action: "keydown->inline-edit#keydown" },
+                class: "min-w-[100px] flex-1 bg-transparent text-sm text-stone-100 placeholder-stone-500 focus:outline-none" %>
 
-        <label class="inline-flex cursor-pointer items-center gap-1 text-[11px] text-stone-300 select-none">
-          <%= f.check_box :bulky, class: "h-3.5 w-3.5 rounded border-stone-600 bg-stone-950 text-amber-500 focus:ring-amber-500" %>
-          <span>Bulky</span>
-        </label>
+          <label class="inline-flex cursor-pointer items-center gap-1 text-[11px] text-stone-300 select-none">
+            <%= f.check_box :bulky, class: "h-3.5 w-3.5 rounded border-stone-600 bg-stone-950 text-amber-500 focus:ring-amber-500" %>
+            <span>Bulky</span>
+          </label>
 
-        <div class="flex items-center gap-1">
-          <%= f.submit "Save",
-                class: "cursor-pointer rounded bg-amber-500 px-2 py-0.5 text-xs font-semibold text-stone-950 hover:bg-amber-400" %>
-          <button type="button"
-                  data-action="click->inline-edit#close"
-                  class="cursor-pointer rounded px-1.5 py-0.5 text-xs text-stone-400 hover:bg-stone-800 hover:text-stone-200">
-            Cancel
-          </button>
-        </div>
-      <% end %>
+          <div class="flex items-center gap-1">
+            <%= f.submit "Save",
+                  class: "cursor-pointer rounded bg-amber-500 px-2 py-0.5 text-xs font-semibold text-stone-950 hover:bg-amber-400" %>
+            <button type="button"
+                    data-action="click->inline-edit#close"
+                    class="cursor-pointer rounded px-1.5 py-0.5 text-xs text-stone-400 hover:bg-stone-800 hover:text-stone-200">
+              Cancel
+            </button>
+          </div>
+        <% end %>
+      </div>
     </div>
   <% else %>
     <div data-controller="inline-slot" class="h-full min-h-[44px]">
@@ -90,27 +91,28 @@
         </span>
       </button>
 
-      <%= form_with url: container_items_path(container), scope: :item,
-            data: { inline_slot_target: "form", action: "focusout->inline-slot#focusOut" },
-            class: "hidden flex flex-wrap h-full min-h-[44px] items-center gap-1.5 rounded-lg border border-amber-500/60 bg-stone-900 px-2 py-1" do |f| %>
-        <%= f.hidden_field :slot_position, value: slot.position %>
-        <%= f.hidden_field :petty, value: false %>
-        <%= f.text_field :name,
-              required: true,
-              placeholder: "Item name...",
-              autocomplete: "off",
-              data: {
-                inline_slot_target: "input",
-                action: "keydown->inline-slot#keydown"
-              },
-              class: "min-w-[80px] flex-1 bg-transparent text-sm text-stone-100 placeholder-stone-500 focus:outline-none" %>
-        <label class="inline-flex cursor-pointer items-center gap-1 text-[11px] text-stone-400 select-none" title="Takes 2 slots">
-          <%= f.check_box :bulky, class: "h-3 w-3 rounded border-stone-600 bg-stone-950 text-amber-500 focus:ring-amber-500" %>
-          <span>Bulky</span>
-        </label>
-        <%= f.submit "Add",
-              class: "cursor-pointer rounded bg-amber-500 px-2 py-1 text-xs font-semibold text-stone-950 hover:bg-amber-400" %>
-      <% end %>
+      <div data-inline-slot-target="form" data-action="focusout->inline-slot#focusOut" class="hidden h-full min-h-[44px]">
+        <%= form_with url: container_items_path(container), scope: :item,
+              class: "flex flex-wrap h-full min-h-[44px] items-center gap-1.5 rounded-lg border border-amber-500/60 bg-stone-900 px-2 py-1" do |f| %>
+          <%= f.hidden_field :slot_position, value: slot.position %>
+          <%= f.hidden_field :petty, value: false %>
+          <%= f.text_field :name,
+                required: true,
+                placeholder: "Item name...",
+                autocomplete: "off",
+                data: {
+                  inline_slot_target: "input",
+                  action: "keydown->inline-slot#keydown"
+                },
+                class: "min-w-[80px] flex-1 bg-transparent text-sm text-stone-100 placeholder-stone-500 focus:outline-none" %>
+          <label class="inline-flex cursor-pointer items-center gap-1 text-[11px] text-stone-400 select-none" title="Takes 2 slots">
+            <%= f.check_box :bulky, class: "h-3 w-3 rounded border-stone-600 bg-stone-950 text-amber-500 focus:ring-amber-500" %>
+            <span>Bulky</span>
+          </label>
+          <%= f.submit "Add",
+                class: "cursor-pointer rounded bg-amber-500 px-2 py-1 text-xs font-semibold text-stone-950 hover:bg-amber-400" %>
+        <% end %>
+      </div>
     </div>
   <% end %>
 </div>
