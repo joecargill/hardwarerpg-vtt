@@ -9,7 +9,8 @@ export default class extends Controller {
     this.displayTarget.classList.add("hidden")
     this.formTarget.classList.remove("hidden")
     this.inputTarget.focus()
-    this.inputTarget.select()
+    const length = this.inputTarget.value.length
+    this.inputTarget.setSelectionRange(length, length)
   }
 
   close(event) {
