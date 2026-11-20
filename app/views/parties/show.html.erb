@@ -1,7 +1,7 @@
 <% content_for :title, "#{@party.name} — Hardware RPG VTT" %>
 <%= turbo_stream_from @party %>
 
-<div data-controller="inventory-drag" class="space-y-8">
+<div data-controller="inventory-move" class="space-y-8">
   <%# Top Header Bar %>
   <header class="flex flex-wrap items-center justify-between gap-4 border-b border-stone-800 pb-5">
     <div class="flex flex-wrap items-center gap-4">
@@ -46,7 +46,7 @@
           </span>
         </h2>
         <p class="text-xs text-stone-500 mt-0.5">
-          Click any empty slot to add an item. Drag items to reorder, swap, or pass between characters and party storage.
+          Click any empty slot to add an item. Click any item to move or swap it between characters and party storage.
         </p>
       </div>
 
@@ -142,14 +142,14 @@
   <%= render "parties/trash", party: @party, trashed_items: @trashed_items %>
 
   <%# Sticky Tap-to-Move Banner %>
-  <div data-inventory-drag-target="banner" class="hidden">
+  <div data-inventory-move-target="banner" class="hidden">
     <div class="fixed inset-x-4 bottom-4 z-40 mx-auto flex max-w-xl items-center justify-between gap-3 rounded-xl border border-amber-500/50 bg-stone-900/95 px-4 py-3 text-sm text-stone-100 shadow-2xl backdrop-blur">
       <div class="min-w-0">
         <span class="text-xs font-semibold uppercase tracking-wider text-amber-400">Moving</span>
-        <span data-inventory-drag-target="bannerName" class="ml-1.5 font-semibold text-stone-100"></span>
-        <p class="text-xs text-stone-400">Tap any slot, petty area, or Trash to place it.</p>
+        <span data-inventory-move-target="bannerName" class="ml-1.5 font-semibold text-stone-100"></span>
+        <p class="text-xs text-stone-400">Click or tap any slot, petty area, or Trash to place it.</p>
       </div>
-      <%= cancel_icon_button(action: "click->inventory-drag#cancelMove", title: "Cancel move") %>
+      <%= cancel_icon_button(action: "click->inventory-move#cancelMove", title: "Cancel move") %>
     </div>
   </div>
 </div>

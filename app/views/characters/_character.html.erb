@@ -40,14 +40,13 @@
     <% end %>
   </div>
 
-  <%# Petty Items Zone (Free to carry, 0 slots) %>
+  <%# Petty Items Zone %>
   <div class="mt-auto border-t border-stone-800/80 bg-stone-950/40 px-4 py-3 rounded-b-2xl transition-all"
        data-drop-kind="petty"
-       data-container-id="<%= character.pack.id %>"
-       data-action="dragover->inventory-drag#dragOver dragleave->inventory-drag#dragLeave drop->inventory-drag#drop">
+       data-container-id="<%= character.pack.id %>">
     <div class="flex items-center justify-between gap-2 mb-2">
       <span class="text-[11px] font-semibold uppercase tracking-wider text-stone-400">
-        Petty Items <span class="font-normal text-stone-500">(0 slots)</span>
+        Petty Items
       </span>
     </div>
 
@@ -55,21 +54,11 @@
       <% character.petty_items.each do |item| %>
         <div data-controller="inline-edit">
           <div data-inline-edit-target="display">
-            <div draggable="true"
-                 data-item-id="<%= item.id %>"
+            <div data-item-id="<%= item.id %>"
                  data-item-name="<%= item.name %>"
-                 data-action="dragstart->inventory-drag#dragStart dragend->inventory-drag#dragEnd"
-                 class="group inline-flex cursor-grab items-center gap-1 rounded-full border border-stone-700/80 bg-stone-800/80 pl-2.5 pr-1.5 py-1 text-xs text-stone-200 transition hover:border-amber-500/50 active:cursor-grabbing">
+                 data-action="click->inventory-move#pickUp"
+                 class="group inline-flex cursor-pointer items-center gap-1 rounded-full border border-stone-700/80 bg-stone-800/80 pl-2.5 pr-1.5 py-1 text-xs text-stone-200 transition hover:border-amber-500/50">
               <span><%= item.name %></span>
-              <button type="button"
-                      data-action="click->inventory-drag#pickUp"
-                      title="Move petty item"
-                      aria-label="Move <%= item.name %>"
-                      class="cursor-pointer rounded-full p-0.5 text-stone-500 transition hover:bg-stone-700 hover:text-amber-300">
-                <svg class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                  <path fill-rule="evenodd" d="M10 2a.75.75 0 01.53.22l2.25 2.25a.75.75 0 11-1.06 1.06l-.97-.97v4.69h4.69l-.97-.97a.75.75 0 011.06-1.06l2.25 2.25a.75.75 0 010 1.06l-2.25 2.25a.75.75 0 11-1.06-1.06l.97-.97h-4.69v4.69l.97-.97a.75.75 0 111.06 1.06l-2.25 2.25a.75.75 0 01-1.06 0l-2.25-2.25a.75.75 0 111.06-1.06l.97.97v-4.69H4.56l.97.97a.75.75 0 01-1.06 1.06L2.22 10.53a.75.75 0 010-1.06l2.25-2.25a.75.75 0 011.06 1.06l-.97.97h4.69V4.56l-.97.97a.75.75 0 01-1.06-1.06l2.25-2.25A.75.75 0 0110 2z" clip-rule="evenodd" />
-                </svg>
-              </button>
               <button type="button"
                       data-action="click->inline-edit#open"
                       title="Edit petty item"

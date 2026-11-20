@@ -22,8 +22,8 @@ This guide distills 37signals' [A vanilla Rails stack is plenty](https://dev.37s
   - `Party` declares `broadcasts_refreshes`; child models declare `belongs_to :party, touch: true`.
   - Prefer page refreshes with morphing over brittle manual Turbo Stream DOM replacements.
 - **Stimulus for targeted client-side polish:**
-  - Use native browser APIs (`draggable`, HTML5 Drag-and-Drop, `<details>`, `<dialog>`).
-  - For high-frequency interactions like drag-and-drop, apply **Optimistic UI updates** immediately on drop and capture a `rollback()` function to revert the DOM + show an error toast if the server rejects the mutation (see `app/javascript/controllers/inventory_drag_controller.js`).
+  - Use native browser APIs (`<details>`, `<dialog>`, click/keyboard interactions).
+  - For item movement across both desktop and mobile touch screens, we use **Tap-to-Move** (`app/javascript/controllers/inventory_move_controller.js`) with **Optimistic UI updates** and automatic `rollback()` + error toast on failure.
 
 ---
 

@@ -4,8 +4,6 @@ export default class extends Controller {
   static targets = ["banner", "bannerName"]
 
   connect() {
-    this.draggedItemId = null
-    this.draggedEl = null
     this.selectedItemId = null
     this.selectedEl = null
 
@@ -20,22 +18,18 @@ export default class extends Controller {
     document.removeEventListener("keydown", this.boundHandleKeydown)
   }
 
-  // --- Tap-to-Move (Mobile & Keyboard/Trackpad friendly) ---
-
   pickUp(event) {
+    // Ignore clicks on buttons, forms, inputs, or links inside the item
+    if (event.target.closest("button, a, form, input, label")) return
+    if (this.selectedItemId) return
+
+    const itemEl = event.currentTarget
+    const itemId = itemEl.dataset.itemId
+    if (!itemId) return
+
     event.preventDefault()
     event.stopPropagation()
 
-    const itemEl = event.currentTarget.closest("[data-item-id]")
-    if (!itemEl) return
-
-    const itemId = itemEl.dataset.itemId
-    if (this.selectedItemId === itemId) {
-      this.cancelMove()
-      return
-    }
-
-    this.clearSelectionVisuals()
     this.selectedItemId = itemId
     this.selectedEl = itemEl
 
@@ -57,7 +51,9 @@ export default class extends Controller {
       event.stopPropagation()
     }
 
-    this.clearSelectionVisuals()
+    if (this.selectedEl) {
+      this.selectedEl.classList.remove("ring-2", "ring-amber-400", "bg-amber-500/15")
+    }
     this.selectedItemId = null
     this.selectedEl = null
     delete this.element.dataset.moving
@@ -91,9 +87,9 @@ export default class extends Controller {
     const itemEl = this.selectedEl
     const dropKind = target.dataset.dropKind
 
-    // Tapping the item's own current container/slot cancels move
-    const currentSlot = itemEl?.closest("[data-drop-kind]")
-    if (currentSlot === target) {
+    // Tapping the item's own current slot/zone cancels move
+    const currentZone = itemEl?.closest("[data-drop-kind]")
+    if (currentZone === target) {
       this.cancelMove()
       return
     }
@@ -102,60 +98,7 @@ export default class extends Controller {
     this.performMove(itemId, itemEl, target, dropKind)
   }
 
-  clearSelectionVisuals() {
-    if (this.selectedEl) {
-      this.selectedEl.classList.remove("ring-2", "ring-amber-400", "bg-amber-500/15")
-    }
-  }
-
-  // --- HTML5 Drag-and-Drop (Desktop) ---
-
-  dragStart(event) {
-    if (this.selectedItemId) this.cancelMove()
-
-    const itemEl = event.currentTarget
-    this.draggedItemId = itemEl.dataset.itemId
-    this.draggedEl = itemEl
-    event.dataTransfer.effectAllowed = "move"
-    event.dataTransfer.setData("text/plain", this.draggedItemId)
-    requestAnimationFrame(() => itemEl.classList.add("opacity-40"))
-  }
-
-  dragEnd(event) {
-    event.currentTarget.classList.remove("opacity-40")
-    this.clearHighlights()
-  }
-
-  dragOver(event) {
-    event.preventDefault()
-    event.dataTransfer.dropEffect = "move"
-    event.currentTarget.classList.add("ring-2", "ring-amber-400", "bg-amber-400/10")
-  }
-
-  dragLeave(event) {
-    if (!event.currentTarget.contains(event.relatedTarget)) {
-      event.currentTarget.classList.remove("ring-2", "ring-amber-400", "bg-amber-400/10")
-    }
-  }
-
-  drop(event) {
-    event.preventDefault()
-    const target = event.currentTarget
-    this.clearHighlights()
-
-    const itemId = event.dataTransfer.getData("text/plain") || this.draggedItemId
-    const draggedEl = this.draggedEl
-    this.draggedItemId = null
-    this.draggedEl = null
-
-    if (!itemId) return
-
-    this.performMove(itemId, draggedEl, target, target.dataset.dropKind)
-  }
-
-  // --- Shared Move + Optimistic UI + Rollback ---
-
-  async performMove(itemId, draggedEl, target, dropKind) {
+  async performMove(itemId, itemEl, target, dropKind) {
     const csrfToken = document.querySelector("meta[name='csrf-token']")?.content
 
     let url
@@ -184,7 +127,7 @@ export default class extends Controller {
       return
     }
 
-    const rollback = this.applyOptimisticUpdate(draggedEl, target, dropKind)
+    const rollback = this.applyOptimisticUpdate(itemEl, target, dropKind)
 
     try {
       const response = await fetch(url, {
@@ -211,14 +154,12 @@ export default class extends Controller {
     }
   }
 
-  applyOptimisticUpdate(draggedEl, target, dropKind) {
-    if (!draggedEl) return () => {}
+  applyOptimisticUpdate(itemEl, target, dropKind) {
+    if (!itemEl) return () => {}
 
-    draggedEl.classList.remove("opacity-40")
-
-    const sourceSlot = draggedEl.closest("[data-drop-kind='slot']")
-    const sourcePetty = draggedEl.closest("[data-drop-kind='petty']")
-    const sourceTrash = draggedEl.closest("[data-drop-kind='trash']")
+    const sourceSlot = itemEl.closest("[data-drop-kind='slot']")
+    const sourcePetty = itemEl.closest("[data-drop-kind='petty']")
+    const sourceTrash = itemEl.closest("[data-drop-kind='trash']")
 
     // Case 1: Slot -> Slot (move to empty slot OR swap with occupied slot)
     if (sourceSlot && dropKind === "slot") {
@@ -246,7 +187,7 @@ export default class extends Controller {
 
     // Case 2: Any item -> Trash
     if (dropKind === "trash") {
-      const wrapper = draggedEl.closest("[data-controller='inline-edit'], [data-trash-item]") || draggedEl
+      const wrapper = itemEl.closest("[data-controller='inline-edit'], [data-trash-item]") || itemEl
       wrapper.classList.add("hidden")
       return () => wrapper.classList.remove("hidden")
     }
@@ -255,8 +196,8 @@ export default class extends Controller {
     if (dropKind === "petty") {
       if (sourcePetty === target) return () => {}
 
-      const wrapper = draggedEl.closest("[data-controller='inline-edit'], [data-trash-item]") || draggedEl
-      const itemName = draggedEl.dataset.itemName || draggedEl.textContent.trim()
+      const wrapper = itemEl.closest("[data-controller='inline-edit'], [data-trash-item]") || itemEl
+      const itemName = itemEl.dataset.itemName || itemEl.textContent.trim()
       const pillList = target.querySelector(".flex.flex-wrap")
 
       wrapper.classList.add("hidden")
@@ -277,8 +218,8 @@ export default class extends Controller {
 
     // Case 4: Petty or Trash -> Slot
     if ((sourcePetty || sourceTrash) && dropKind === "slot") {
-      const wrapper = draggedEl.closest("[data-controller='inline-edit'], [data-trash-item]") || draggedEl
-      const itemName = draggedEl.dataset.itemName || draggedEl.textContent.trim()
+      const wrapper = itemEl.closest("[data-controller='inline-edit'], [data-trash-item]") || itemEl
+      const itemName = itemEl.dataset.itemName || itemEl.textContent.trim()
       const targetChild = target.firstElementChild
 
       wrapper.classList.add("hidden")
@@ -295,14 +236,6 @@ export default class extends Controller {
     }
 
     return () => {}
-  }
-
-  clearHighlights() {
-    this.element.querySelectorAll(".ring-amber-400").forEach((el) => {
-      if (el !== this.selectedEl) {
-        el.classList.remove("ring-2", "ring-amber-400", "bg-amber-400/10")
-      }
-    })
   }
 
   showToast(message) {

@@ -1,7 +1,6 @@
 <%# locals: (party:, trashed_items:) %>
 <section id="party_trash"
          data-drop-kind="trash"
-         data-action="dragover->inventory-drag#dragOver dragleave->inventory-drag#dragLeave drop->inventory-drag#drop"
          class="rounded-2xl border border-dashed border-stone-700 bg-stone-900/50 p-4 transition-all">
   <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
     <div class="flex items-center gap-2">
@@ -16,7 +15,7 @@
       </span>
     </div>
     <p class="text-xs text-stone-500">
-      Drag items here to discard, or click Restore / drag items back into any slot.
+      Click an item then click here to discard, or click Restore / click a trashed item to place it into any slot.
     </p>
   </div>
 
@@ -24,11 +23,10 @@
     <div class="flex flex-wrap gap-2">
       <% trashed_items.each do |item| %>
         <div data-trash-item>
-          <div draggable="true"
-               data-item-id="<%= item.id %>"
+          <div data-item-id="<%= item.id %>"
                data-item-name="<%= item.name %>"
-               data-action="dragstart->inventory-drag#dragStart dragend->inventory-drag#dragEnd"
-               class="inline-flex cursor-grab items-center gap-2 rounded-lg border border-stone-800 bg-stone-950/80 px-3 py-1.5 text-sm text-stone-300 transition hover:border-amber-500/40 active:cursor-grabbing">
+               data-action="click->inventory-move#pickUp"
+               class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-stone-800 bg-stone-950/80 px-3 py-1.5 text-sm text-stone-300 transition hover:border-amber-500/40">
             <div class="flex flex-col">
               <span class="font-medium text-stone-200"><%= item.name %></span>
               <span class="text-[10px] text-stone-500">
@@ -37,16 +35,6 @@
             </div>
 
             <div class="flex items-center gap-1 ml-2">
-              <button type="button"
-                      data-action="click->inventory-drag#pickUp"
-                      title="Place into a specific slot"
-                      aria-label="Move <%= item.name %>"
-                      class="cursor-pointer rounded p-1 text-stone-400 transition hover:bg-stone-800 hover:text-amber-300">
-                <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                  <path fill-rule="evenodd" d="M10 2a.75.75 0 01.53.22l2.25 2.25a.75.75 0 11-1.06 1.06l-.97-.97v4.69h4.69l-.97-.97a.75.75 0 011.06-1.06l2.25 2.25a.75.75 0 010 1.06l-2.25 2.25a.75.75 0 11-1.06-1.06l.97-.97h-4.69v4.69l.97-.97a.75.75 0 111.06 1.06l-2.25 2.25a.75.75 0 01-1.06 0l-2.25-2.25a.75.75 0 111.06-1.06l.97.97v-4.69H4.56l.97.97a.75.75 0 01-1.06 1.06L2.22 10.53a.75.75 0 010-1.06l2.25-2.25a.75.75 0 011.06 1.06l-.97.97h4.69V4.56l-.97.97a.75.75 0 01-1.06-1.06l2.25-2.25A.75.75 0 0110 2z" clip-rule="evenodd" />
-                </svg>
-              </button>
-
               <%= button_to "Restore", item_trashing_path(item), method: :delete,
                     class: "cursor-pointer rounded bg-emerald-500/15 border border-emerald-500/30 px-2 py-1 text-xs font-medium text-emerald-300 transition hover:bg-emerald-500/25" %>
 
@@ -65,7 +53,7 @@
     </div>
   <% else %>
     <p class="py-3 text-center text-xs text-stone-600">
-      Trash is empty. Drop items here to remove them from an inventory.
+      Trash is empty. Click an item and click here to remove it from an inventory.
     </p>
   <% end %>
 </section>
