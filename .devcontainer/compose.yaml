@@ -13,15 +13,15 @@ services:
     # Overrides default command so things don't shut down after the process ends.
     command: sleep infinity
 
-    # Direct port forwarding so http://localhost:3000 and http://hardware.localhost:3000 work
+    # Direct port forwarding so http://localhost:3000 and http://hardwarerpg-vtt.localhost:3000 work
     ports:
       - "3000:3000"
 
-    # Traefik reverse proxy configuration so http://hardware.localhost and http://hardwarerpg-vtt.localhost (port 80) work
+    # Traefik reverse proxy configuration so http://hardwarerpg-vtt.localhost (port 80) works
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.hardwarerpg-vtt.entrypoints=http"
-      - "traefik.http.routers.hardwarerpg-vtt.rule=Host(`hardware.localhost`) || Host(`hardwarerpg-vtt.localhost`)"
+      - "traefik.http.routers.hardwarerpg-vtt.rule=Host(`hardwarerpg-vtt.localhost`)"
       - "traefik.http.services.hardwarerpg-vtt.loadbalancer.server.port=3000"
 
     networks:

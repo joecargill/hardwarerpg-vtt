@@ -64,7 +64,7 @@ Rails.application.configure do
   # Raises error for missing translations.
   # config.i18n.raise_on_missing_translations = true
 
-  # Allow requests from *.localhost (e.g. hardware.localhost) as well as localhost.
+  # Allow requests from hardwarerpg-vtt.localhost as well as localhost.
   config.hosts << ".localhost"
 
   # Annotate rendered view with file names.
