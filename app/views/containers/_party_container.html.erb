@@ -24,7 +24,7 @@
     <% end %>
   </header>
 
-  <div class="grid <%= grid_cols %> gap-2 p-4">
+  <div class="grid <%= grid_cols %> grid-flow-dense gap-2 p-4">
     <% container.slots.each do |slot| %>
       <%= render "containers/slot", container: container, slot: slot %>
     <% end %>

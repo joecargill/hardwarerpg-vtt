@@ -22,19 +22,34 @@ module Item::Trashable
     return true if active?
 
     if petty? && container.supports_petty?
-      update!(trashed_at: nil, slot_position: nil)
-    elsif (open_slot = container.first_available_slot)
-      update!(trashed_at: nil, slot_position: open_slot, petty: false)
-    elsif (fallback_container = party.all_containers.order(:id).detect { |c| !c.full? })
-      update!(
-        container: fallback_container,
-        trashed_at: nil,
-        slot_position: fallback_container.first_available_slot,
-        petty: false
-      )
+      return update!(trashed_at: nil, slot_position: nil)
+    end
+
+    needed_size = bulky? ? 2 : 1
+    target_container = if container.has_space_for?(needed_size)
+      container
     else
+      party.all_containers.order(:id).detect { |c| c.has_space_for?(needed_size) }
+    end
+
+    if target_container.nil?
       errors.add(:base, "No empty slots available in any container to restore this item.")
       raise ActiveRecord::RecordInvalid, self
+    end
+
+    transaction do
+      resolved_slot = if bulky?
+        target_container.resolve_bulky_slot!
+      else
+        target_container.first_available_slot(size: 1)
+      end
+
+      update!(
+        container: target_container,
+        trashed_at: nil,
+        slot_position: resolved_slot,
+        petty: false
+      )
     end
   end
 end

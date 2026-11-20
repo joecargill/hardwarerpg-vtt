@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_20_142403) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_20_144551) do
   create_table "characters", force: :cascade do |t|
     t.integer "party_id", null: false
     t.string "name", null: false
@@ -44,6 +44,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_20_142403) do
     t.integer "lock_version", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "bulky", default: false, null: false
     t.index ["container_id", "slot_position"], name: "index_items_on_active_container_slot", unique: true, where: "trashed_at IS NULL AND slot_position IS NOT NULL"
     t.index ["container_id"], name: "index_items_on_container_id"
     t.index ["party_id"], name: "index_items_on_party_id"

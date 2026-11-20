@@ -22,8 +22,8 @@ export default class extends Controller {
     }
   }
 
-  blur() {
-    if (this.inputTarget.value.trim() === "") {
+  focusOut(event) {
+    if (!this.formTarget.contains(event.relatedTarget) && this.inputTarget.value.trim() === "") {
       this.close()
     }
   }

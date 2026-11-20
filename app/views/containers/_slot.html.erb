@@ -1,31 +1,79 @@
 <%# locals: (container:, slot:) %>
-<div class="group relative min-h-[44px] rounded-lg transition-all"
+<% span_class = slot.span == 2 ? "sm:col-span-2" : "" %>
+<div class="group relative min-h-[44px] rounded-lg transition-all <%= span_class %>"
      data-drop-kind="slot"
      data-container-id="<%= container.id %>"
      data-slot-position="<%= slot.position %>"
      data-action="dragover->inventory-drag#dragOver dragleave->inventory-drag#dragLeave drop->inventory-drag#drop">
 
   <% if slot.item.present? %>
-    <div draggable="true"
-         data-item-id="<%= slot.item.id %>"
-         data-action="dragstart->inventory-drag#dragStart dragend->inventory-drag#dragEnd"
-         class="flex h-full min-h-[44px] cursor-grab items-center justify-between gap-2 rounded-lg border border-stone-700/80 bg-stone-800/90 px-2.5 py-2 shadow-sm transition hover:border-amber-500/50 hover:bg-stone-800 active:cursor-grabbing">
-      <div class="flex min-w-0 items-center gap-2">
-        <span class="w-4 shrink-0 text-center font-mono text-[10px] font-semibold text-stone-500 select-none">
-          <%= slot.position + 1 %>
-        </span>
-        <span class="truncate text-sm font-medium text-stone-100" title="<%= slot.item.name %>">
-          <%= slot.item.name %>
-        </span>
+    <div data-controller="inline-edit" class="h-full min-h-[44px]">
+      <%# Display Mode %>
+      <div data-inline-edit-target="display"
+           draggable="true"
+           data-item-id="<%= slot.item.id %>"
+           data-action="dragstart->inventory-drag#dragStart dragend->inventory-drag#dragEnd"
+           class="flex h-full min-h-[44px] cursor-grab items-center justify-between gap-2 rounded-lg border px-2.5 py-2 shadow-sm transition active:cursor-grabbing <%= slot.item.bulky? ? 'border-amber-500/40 bg-stone-800 hover:border-amber-400/70' : 'border-stone-700/80 bg-stone-800/90 hover:border-amber-500/50 hover:bg-stone-800' %>">
+        <div class="flex min-w-0 items-center gap-2">
+          <span class="shrink-0 text-center font-mono text-[10px] font-semibold text-stone-500 select-none <%= slot.item.bulky? ? 'min-w-[26px]' : 'w-4' %>">
+            <%= slot.item.bulky? ? "#{slot.position + 1}–#{slot.position + 2}" : slot.position + 1 %>
+          </span>
+          <span class="truncate text-sm font-medium text-stone-100" title="<%= slot.item.name %>">
+            <%= slot.item.name %>
+          </span>
+          <% if slot.item.bulky? %>
+            <span class="shrink-0 rounded bg-amber-500/15 border border-amber-500/30 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-300">
+              Bulky
+            </span>
+          <% end %>
+        </div>
+
+        <div class="flex shrink-0 items-center gap-0.5">
+          <button type="button"
+                  data-action="click->inline-edit#open"
+                  title="Edit item"
+                  aria-label="Edit <%= slot.item.name %>"
+                  class="cursor-pointer rounded p-1 text-stone-500 opacity-60 transition hover:bg-stone-700 hover:text-amber-300 group-hover:opacity-100">
+            <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path d="M2.695 14.763l-1.262 3.154a.5.5 0 00.65.65l3.155-1.262a4 4 0 001.343-.885L17.5 5.5a2.121 2.121 0 00-3-3L3.58 13.42a4 4 0 00-.885 1.343z" />
+            </svg>
+          </button>
+
+          <%= button_to item_trashing_path(slot.item), method: :post,
+                title: "Move to Trash",
+                "aria-label": "Trash #{slot.item.name}",
+                class: "cursor-pointer rounded p-1 text-stone-500 opacity-60 transition hover:bg-rose-500/20 hover:text-rose-300 group-hover:opacity-100" do %>
+            <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M8.75 1A2.75 2.75 0 006 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 10.23 1.482l.149-.022.841 10.518A2.75 2.75 0 007.596 19h4.807a2.75 2.75 0 002.742-2.53l.841-10.52.149.023a.75.75 0 00.23-1.482A41.03 41.03 0 0014 4.193V3.75A2.75 2.75 0 0011.25 1h-2.5zM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4zM8.58 7.72a.75.75 0 00-1.5.06l.3 7.5a.75.75 0 101.5-.06l-.3-7.5zm4.34.06a.75.75 0 10-1.5-.06l-.3 7.5a.75.75 0 101.5.06l.3-7.5z" clip-rule="evenodd" />
+            </svg>
+          <% end %>
+        </div>
       </div>
 
-      <%= button_to item_trashing_path(slot.item), method: :post,
-            title: "Move to Trash",
-            "aria-label": "Trash #{slot.item.name}",
-            class: "shrink-0 cursor-pointer rounded p-1 text-stone-500 opacity-60 transition hover:bg-rose-500/20 hover:text-rose-300 group-hover:opacity-100" do %>
-        <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-          <path fill-rule="evenodd" d="M8.75 1A2.75 2.75 0 006 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 10.23 1.482l.149-.022.841 10.518A2.75 2.75 0 007.596 19h4.807a2.75 2.75 0 002.742-2.53l.841-10.52.149.023a.75.75 0 00.23-1.482A41.03 41.03 0 0014 4.193V3.75A2.75 2.75 0 0011.25 1h-2.5zM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4zM8.58 7.72a.75.75 0 00-1.5.06l.3 7.5a.75.75 0 101.5-.06l-.3-7.5zm4.34.06a.75.75 0 10-1.5-.06l-.3 7.5a.75.75 0 101.5.06l.3-7.5z" clip-rule="evenodd" />
-        </svg>
+      <%# Edit Mode (Name + Bulky checkbox) %>
+      <%= form_with model: slot.item,
+            data: { inline_edit_target: "form" },
+            class: "hidden flex flex-wrap items-center gap-2 rounded-lg border border-amber-500/70 bg-stone-900 px-2.5 py-2 shadow-md" do |f| %>
+        <%= f.text_field :name,
+              required: true,
+              autocomplete: "off",
+              data: { inline_edit_target: "input", action: "keydown->inline-edit#keydown" },
+              class: "min-w-[100px] flex-1 bg-transparent text-sm text-stone-100 placeholder-stone-500 focus:outline-none" %>
+
+        <label class="inline-flex cursor-pointer items-center gap-1 text-[11px] text-stone-300 select-none">
+          <%= f.check_box :bulky, class: "h-3.5 w-3.5 rounded border-stone-600 bg-stone-950 text-amber-500 focus:ring-amber-500" %>
+          <span>Bulky</span>
+        </label>
+
+        <div class="flex items-center gap-1">
+          <%= f.submit "Save",
+                class: "cursor-pointer rounded bg-amber-500 px-2 py-0.5 text-xs font-semibold text-stone-950 hover:bg-amber-400" %>
+          <button type="button"
+                  data-action="click->inline-edit#close"
+                  class="cursor-pointer rounded px-1.5 py-0.5 text-xs text-stone-400 hover:bg-stone-800 hover:text-stone-200">
+            Cancel
+          </button>
+        </div>
       <% end %>
     </div>
   <% else %>
@@ -43,8 +91,8 @@
       </button>
 
       <%= form_with url: container_items_path(container), scope: :item,
-            data: { inline_slot_target: "form" },
-            class: "hidden flex h-full min-h-[44px] items-center gap-1.5 rounded-lg border border-amber-500/60 bg-stone-900 px-2 py-1" do |f| %>
+            data: { inline_slot_target: "form", action: "focusout->inline-slot#focusOut" },
+            class: "hidden flex flex-wrap h-full min-h-[44px] items-center gap-1.5 rounded-lg border border-amber-500/60 bg-stone-900 px-2 py-1" do |f| %>
         <%= f.hidden_field :slot_position, value: slot.position %>
         <%= f.hidden_field :petty, value: false %>
         <%= f.text_field :name,
@@ -53,9 +101,13 @@
               autocomplete: "off",
               data: {
                 inline_slot_target: "input",
-                action: "keydown->inline-slot#keydown blur->inline-slot#blur"
+                action: "keydown->inline-slot#keydown"
               },
-              class: "min-w-0 flex-1 bg-transparent text-sm text-stone-100 placeholder-stone-500 focus:outline-none" %>
+              class: "min-w-[80px] flex-1 bg-transparent text-sm text-stone-100 placeholder-stone-500 focus:outline-none" %>
+        <label class="inline-flex cursor-pointer items-center gap-1 text-[11px] text-stone-400 select-none" title="Takes 2 slots">
+          <%= f.check_box :bulky, class: "h-3 w-3 rounded border-stone-600 bg-stone-950 text-amber-500 focus:ring-amber-500" %>
+          <span>Bulky</span>
+        </label>
         <%= f.submit "Add",
               class: "cursor-pointer rounded bg-amber-500 px-2 py-1 text-xs font-semibold text-stone-950 hover:bg-amber-400" %>
       <% end %>

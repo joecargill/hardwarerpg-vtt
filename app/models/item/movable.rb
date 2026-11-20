@@ -27,20 +27,22 @@ module Item::Movable
         container: target_container,
         slot_position: nil,
         petty: true,
+        bulky: false,
         trashed_at: nil
       )
     end
 
     def move_to_slot!(target_container, slot_position)
-      target_slot = slot_position.present? ? slot_position.to_i : target_container.first_available_slot
+      needed_size = bulky? ? 2 : 1
+      requested_slot = slot_position.present? ? slot_position.to_i : nil
 
-      if target_slot.nil? || target_slot.negative? || target_slot >= target_container.capacity
+      if requested_slot.present? && (requested_slot.negative? || requested_slot >= target_container.capacity)
         errors.add(:slot_position, "is not available in #{target_container.display_label}")
         raise ActiveRecord::RecordInvalid, self
       end
 
       transaction do
-        occupant = target_container.items.active.find_by(slot_position: target_slot)
+        occupant = requested_slot.present? ? target_container.item_at(requested_slot) : nil
 
         if occupant == self
           update!(trashed_at: nil) if trashed?
@@ -48,53 +50,115 @@ module Item::Movable
         end
 
         if occupant.present?
-          swap_with!(occupant, target_container, target_slot)
+          swap_with!(occupant, target_container, requested_slot)
         else
-          update!(
-            container: target_container,
-            slot_position: target_slot,
-            petty: false,
-            trashed_at: nil
-          )
+          place_in_open_slot!(target_container, requested_slot, needed_size)
         end
       end
     end
 
-    def swap_with!(occupant, target_container, target_slot)
+    def place_in_open_slot!(target_container, requested_slot, needed_size)
+      unless target_container.has_space_for?(needed_size, excluding: self)
+        errors.add(:base, "Not enough space in #{target_container.display_label}")
+        raise ActiveRecord::RecordInvalid, self
+      end
+
+      update_columns(slot_position: nil) if container_id == target_container.id && !trashed?
+
+      resolved_slot = if needed_size == 2
+        target_container.resolve_bulky_slot!(desired_slot: requested_slot, excluding: self)
+      else
+        requested_slot || target_container.first_available_slot(size: 1, excluding: self)
+      end
+
+      if resolved_slot.nil?
+        errors.add(:slot_position, "is not available in #{target_container.display_label}")
+        raise ActiveRecord::RecordInvalid, self
+      end
+
+      update!(
+        container: target_container,
+        slot_position: resolved_slot,
+        petty: false,
+        trashed_at: nil
+      )
+    end
+
+    def swap_with!(occupant, target_container, requested_slot)
+      needed_size = bulky? ? 2 : 1
+
       if trashed?
-        fallback = target_container.first_available_slot
-        if fallback.nil?
-          errors.add(:slot_position, "is occupied and #{target_container.display_label} is full")
+        unless target_container.has_space_for?(needed_size)
+          errors.add(:base, "That slot is occupied and #{target_container.display_label} does not have enough space")
           raise ActiveRecord::RecordInvalid, self
         end
 
+        occupant.update_columns(slot_position: nil)
+        fallback = if occupant.bulky?
+          target_container.resolve_bulky_slot!(excluding: [ self, occupant ])
+        else
+          target_container.first_available_slot(size: 1, excluding: [ self, occupant ])
+        end
         occupant.update!(slot_position: fallback)
-        update!(
-          container: target_container,
-          slot_position: target_slot,
-          petty: false,
-          trashed_at: nil
-        )
-      else
-        source_container = container
-        source_slot = slot_position
-        source_petty = petty
 
-        # Temporarily clear our slot so the partial unique index allows swapping
-        update_columns(slot_position: nil)
-
-        occupant.update!(
-          container: source_container,
-          slot_position: source_petty ? nil : source_slot,
-          petty: source_petty
-        )
+        resolved_slot = if needed_size == 2
+          target_container.resolve_bulky_slot!(desired_slot: requested_slot, excluding: self)
+        else
+          requested_slot
+        end
 
         update!(
           container: target_container,
-          slot_position: target_slot,
+          slot_position: resolved_slot,
           petty: false,
           trashed_at: nil
         )
+        return
       end
+
+      source_container = container
+      source_slot = slot_position
+      source_petty = petty
+
+      # Verify both containers have enough space for the incoming item sizes
+      unless target_container.has_space_for?(needed_size, excluding: [ self, occupant ])
+        errors.add(:base, "Not enough space in #{target_container.display_label} to swap")
+        raise ActiveRecord::RecordInvalid, self
+      end
+
+      unless source_petty || source_container.has_space_for?(occupant.slot_size, excluding: [ self, occupant ])
+        errors.add(:base, "Not enough space in #{source_container.display_label} to swap with a bulky item")
+        raise ActiveRecord::RecordInvalid, self
+      end
+
+      # Clear both slots temporarily to prevent partial unique index collisions
+      update_columns(slot_position: nil)
+      occupant.update_columns(slot_position: nil)
+
+      # Place occupant into source container
+      if source_petty
+        occupant.update!(container: source_container, slot_position: nil, petty: true, bulky: false)
+      else
+        occupant_slot = if occupant.bulky?
+          source_container.resolve_bulky_slot!(desired_slot: source_slot, excluding: [ self, occupant ])
+        else
+          source_slot
+        end
+        occupant.update!(container: source_container, slot_position: occupant_slot, petty: false)
+      end
+
+      # Place self into target container
+      self_slot = if needed_size == 2
+        target_container.resolve_bulky_slot!(desired_slot: requested_slot, excluding: self)
+      else
+        requested_slot
+      end
+
+      update!(
+        container: target_container,
+        slot_position: self_slot,
+        petty: false,
+        trashed_at: nil
+      )
     end
 end

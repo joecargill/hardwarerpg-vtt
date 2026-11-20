@@ -128,4 +128,90 @@ class InventoryTest < ActiveSupport::TestCase
     assert_equal 500, @party.reload.gold
     assert_equal 0, @bram.occupied_slot_count
   end
+
+  test "bulky items occupy 2 slots in data and render with span 2" do
+    armor = @bram.pack.add_item!(name: "Plate Armor", slot_position: 2, bulky: true)
+
+    assert armor.bulky?
+    assert_equal 2, armor.slot_size
+    assert_equal [ 2, 3 ], armor.occupied_slots
+    assert_equal 2, @bram.occupied_slot_count
+    assert_equal 9, @bram.slots.size
+
+    bulky_slot = @bram.slots.find { |s| s.item == armor }
+    assert_equal 2, bulky_slot.position
+    assert_equal 2, bulky_slot.span
+  end
+
+  test "adding a bulky item to the last slot shifts up to take the slot above" do
+    halberd = @bram.pack.add_item!(name: "Halberd", slot_position: 9, bulky: true)
+
+    assert_equal 8, halberd.slot_position
+    assert_equal [ 8, 9 ], halberd.occupied_slots
+  end
+
+  test "adding a bulky item to a fragmented container automatically reorganizes to make space" do
+    # 6-slot wagon with items at 0, 2, 4 -> 3 free slots (1, 3, 5), none adjacent
+    a = @wagon.add_item!(name: "Crate A", slot_position: 0)
+    b = @wagon.add_item!(name: "Crate B", slot_position: 2)
+    c = @wagon.add_item!(name: "Crate C", slot_position: 4)
+
+    barrel = @wagon.add_item!(name: "Heavy Barrel", slot_position: 1, bulky: true)
+
+    assert_equal 0, a.reload.slot_position
+    assert_equal 1, b.reload.slot_position
+    assert_equal 2, c.reload.slot_position
+    assert_equal 3, barrel.reload.slot_position
+    assert_equal [ 3, 4 ], barrel.occupied_slots
+    assert_equal 5, @wagon.occupied_slot_count
+  end
+
+  test "editing an item updates name and bulky status with auto-reorganization" do
+    a = @mule.add_item!(name: "Rope", slot_position: 0)
+    b = @mule.add_item!(name: "Lantern", slot_position: 2)
+
+    # Mule has 4 slots: 0 (Rope), 1 (empty), 2 (Lantern), 3 (empty)
+    # Making Lantern bulky at slot 2 takes slots 2..3
+    b.update_details!(name: "Heavy Lantern", bulky: true)
+    assert_equal "Heavy Lantern", b.reload.name
+    assert b.bulky?
+    assert_equal [ 2, 3 ], b.occupied_slots
+    assert_equal 3, @mule.occupied_slot_count
+
+    # Making Rope bulky now fails because only 1 free slot remains (needs 2 total, only 1 extra)
+    # Wait: Rope already holds 1 slot, and slot 1 is free -> total 2 slots available for Rope!
+    a.update_details!(name: "Huge Rope", bulky: true)
+    assert a.reload.bulky?
+    assert_equal [ 0, 1 ], a.occupied_slots
+    assert_equal 4, @mule.occupied_slot_count
+
+    # Unchecking bulky frees the second slot
+    a.update_details!(name: "Normal Rope", bulky: false)
+    assert_not a.reload.bulky?
+    assert_equal 3, @mule.occupied_slot_count
+  end
+
+  test "swapping a 1-slot item with a bulky item succeeds when space allows and fails when full" do
+    greatsword = @bram.pack.add_item!(name: "Greatsword", slot_position: 0, bulky: true)
+    dagger = @mule.add_item!(name: "Dagger", slot_position: 0)
+
+    # Mule has 4 slots (1 occupied by Dagger, 3 free) -> can hold Greatsword
+    greatsword.move_to!(target_container: @mule, slot_position: 0)
+    assert_equal @mule, greatsword.reload.container
+    assert_equal @bram.pack, dagger.reload.container
+
+    # Fill remaining 2 slots of Mule (Greatsword takes 2, + 2 items = 4/4 full)
+    @mule.add_item!(name: "Sack 1", slot_position: 2)
+    @mule.add_item!(name: "Sack 2", slot_position: 3)
+    assert_equal 4, @mule.occupied_slot_count
+
+    # Now fill Bram's pack completely (10/10)
+    9.times { |i| @bram.pack.add_item!(name: "Gear #{i}", slot_position: i + 1) }
+    assert_equal 10, @bram.occupied_slot_count
+
+    # Swapping Greatsword (2 slots) into full Bram's pack (only 1 slot freed by Dagger) must fail
+    assert_raises(ActiveRecord::RecordInvalid) do
+      greatsword.move_to!(target_container: @bram.pack, slot_position: 0)
+    end
+  end
 end

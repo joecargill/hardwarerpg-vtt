@@ -66,4 +66,16 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_equal 30, @party.containers.find_by!(name: "Vault").capacity
     assert_equal 12, @party.containers.find_by!(name: "Rowboat").capacity
   end
+
+  test "editing an item name and bulky status via PATCH" do
+    item = @bram.pack.add_item!(name: "Spear", slot_position: 9)
+
+    patch item_path(item), params: { item: { name: "Pike", bulky: "1" } }
+    assert_redirected_to party_path(@party)
+
+    item.reload
+    assert_equal "Pike", item.name
+    assert item.bulky?
+    assert_equal 8, item.slot_position
+  end
 end

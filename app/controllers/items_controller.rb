@@ -4,7 +4,8 @@ class ItemsController < ApplicationController
     @container.add_item!(
       name: item_params[:name],
       slot_position: item_params[:slot_position],
-      petty: item_params[:petty]
+      petty: item_params[:petty],
+      bulky: item_params[:bulky]
     )
     redirect_to @container.party
   rescue ActiveRecord::RecordInvalid => e
@@ -13,11 +14,10 @@ class ItemsController < ApplicationController
 
   def update
     @item = Item.find(params[:id])
-    if @item.update(item_params.slice(:name))
-      redirect_to @item.party
-    else
-      redirect_to @item.party, alert: @item.errors.full_messages.to_sentence
-    end
+    @item.update_details!(name: item_params[:name], bulky: item_params[:bulky])
+    redirect_to @item.party
+  rescue ActiveRecord::RecordInvalid => e
+    redirect_to @item.party, alert: e.record.errors.full_messages.to_sentence
   end
 
   def destroy
@@ -29,6 +29,6 @@ class ItemsController < ApplicationController
 
   private
     def item_params
-      params.require(:item).permit(:name, :slot_position, :petty)
+      params.require(:item).permit(:name, :slot_position, :petty, :bulky)
     end
 end

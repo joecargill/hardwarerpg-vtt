@@ -34,7 +34,7 @@
   </header>
 
   <%# 10-Slot Inventory Grid %>
-  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 p-4">
+  <div class="grid grid-cols-1 sm:grid-cols-2 grid-flow-dense gap-2 p-4">
     <% character.slots.each do |slot| %>
       <%= render "containers/slot", container: character.pack, slot: slot %>
     <% end %>
@@ -53,18 +53,47 @@
 
     <div class="flex flex-wrap items-center gap-1.5">
       <% character.petty_items.each do |item| %>
-        <div draggable="true"
-             data-item-id="<%= item.id %>"
-             data-action="dragstart->inventory-drag#dragStart dragend->inventory-drag#dragEnd"
-             class="group inline-flex cursor-grab items-center gap-1.5 rounded-full border border-stone-700/80 bg-stone-800/80 pl-2.5 pr-1.5 py-1 text-xs text-stone-200 transition hover:border-amber-500/50 active:cursor-grabbing">
-          <span><%= item.name %></span>
-          <%= button_to item_trashing_path(item), method: :post,
-                title: "Move to Trash",
-                "aria-label": "Trash #{item.name}",
-                class: "cursor-pointer rounded-full p-0.5 text-stone-500 transition hover:bg-rose-500/20 hover:text-rose-300" do %>
-            <svg class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-              <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
-            </svg>
+        <div data-controller="inline-edit" class="inline-flex">
+          <div data-inline-edit-target="display"
+               draggable="true"
+               data-item-id="<%= item.id %>"
+               data-action="dragstart->inventory-drag#dragStart dragend->inventory-drag#dragEnd"
+               class="group inline-flex cursor-grab items-center gap-1 rounded-full border border-stone-700/80 bg-stone-800/80 pl-2.5 pr-1.5 py-1 text-xs text-stone-200 transition hover:border-amber-500/50 active:cursor-grabbing">
+            <span><%= item.name %></span>
+            <button type="button"
+                    data-action="click->inline-edit#open"
+                    title="Edit petty item"
+                    aria-label="Edit <%= item.name %>"
+                    class="cursor-pointer rounded-full p-0.5 text-stone-500 transition hover:bg-stone-700 hover:text-amber-300">
+              <svg class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path d="M2.695 14.763l-1.262 3.154a.5.5 0 00.65.65l3.155-1.262a4 4 0 001.343-.885L17.5 5.5a2.121 2.121 0 00-3-3L3.58 13.42a4 4 0 00-.885 1.343z" />
+              </svg>
+            </button>
+            <%= button_to item_trashing_path(item), method: :post,
+                  title: "Move to Trash",
+                  "aria-label": "Trash #{item.name}",
+                  class: "cursor-pointer rounded-full p-0.5 text-stone-500 transition hover:bg-rose-500/20 hover:text-rose-300" do %>
+              <svg class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
+              </svg>
+            <% end %>
+          </div>
+
+          <%= form_with model: item,
+                data: { inline_edit_target: "form" },
+                class: "hidden inline-flex items-center gap-1 rounded-full border border-amber-500/60 bg-stone-900 pl-2.5 pr-1 py-0.5" do |f| %>
+            <%= f.text_field :name,
+                  required: true,
+                  autocomplete: "off",
+                  data: { inline_edit_target: "input", action: "keydown->inline-edit#keydown" },
+                  class: "w-28 bg-transparent text-xs text-stone-100 focus:outline-none" %>
+            <%= f.submit "Save",
+                  class: "cursor-pointer rounded-full bg-amber-500 px-2 py-0.5 text-[11px] font-semibold text-stone-950 hover:bg-amber-400" %>
+            <button type="button"
+                    data-action="click->inline-edit#close"
+                    class="cursor-pointer rounded-full px-1.5 py-0.5 text-[11px] text-stone-400 hover:text-stone-200">
+              &times;
+            </button>
           <% end %>
         </div>
       <% end %>
@@ -79,7 +108,7 @@
         </button>
 
         <%= form_with url: container_items_path(character.pack), scope: :item,
-              data: { inline_slot_target: "form" },
+              data: { inline_slot_target: "form", action: "focusout->inline-slot#focusOut" },
               class: "hidden inline-flex items-center gap-1 rounded-full border border-amber-500/60 bg-stone-900 pl-2.5 pr-1 py-0.5" do |f| %>
           <%= f.hidden_field :petty, value: true %>
           <%= f.text_field :name,
@@ -88,7 +117,7 @@
                 autocomplete: "off",
                 data: {
                   inline_slot_target: "input",
-                  action: "keydown->inline-slot#keydown blur->inline-slot#blur"
+                  action: "keydown->inline-slot#keydown"
                 },
                 class: "w-28 bg-transparent text-xs text-stone-100 placeholder-stone-500 focus:outline-none" %>
           <%= f.submit "Add",

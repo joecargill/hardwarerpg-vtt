@@ -11,10 +11,10 @@ if party.characters.empty?
 
   # Bram's Pack (10 slots) + Petty items
   bram.pack.add_item!(name: "Longsword (d8)", slot_position: 0)
-  bram.pack.add_item!(name: "Chainmail (2 Armor)", slot_position: 1)
-  bram.pack.add_item!(name: "Torch (3 uses)", slot_position: 2)
-  bram.pack.add_item!(name: "Rations (3 days)", slot_position: 3)
-  bram.pack.add_item!(name: "Iron Spikes (6)", slot_position: 4)
+  bram.pack.add_item!(name: "Chainmail (2 Armor)", slot_position: 2, bulky: true)
+  bram.pack.add_item!(name: "Torch (3 uses)", slot_position: 4)
+  bram.pack.add_item!(name: "Rations (3 days)", slot_position: 5)
+  bram.pack.add_item!(name: "Iron Spikes (6)", slot_position: 6)
   bram.pack.add_item!(name: "Flint & Steel", petty: true)
   bram.pack.add_item!(name: "Lucky Brass Coin", petty: true)
 
@@ -40,8 +40,8 @@ if party.characters.empty?
   vault = party.create_container_from_preset!("vault")
 
   wagon.add_item!(name: "Camping Tent", slot_position: 0)
-  wagon.add_item!(name: "Barrel of Salted Pork", slot_position: 1)
-  wagon.add_item!(name: "Spare Wheel", slot_position: 2)
+  wagon.add_item!(name: "Barrel of Salted Pork", slot_position: 2, bulky: true)
+  wagon.add_item!(name: "Spare Wheel", slot_position: 4)
 
   mule.add_item!(name: "Saddlebags of Rations", slot_position: 0)
   mule.add_item!(name: "Crowbar", slot_position: 1)
