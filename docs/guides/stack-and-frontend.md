@@ -23,7 +23,7 @@ This guide distills 37signals' [A vanilla Rails stack is plenty](https://dev.37s
   - Prefer page refreshes with morphing over brittle manual Turbo Stream DOM replacements.
 - **Stimulus for targeted client-side polish:**
   - Use native browser APIs (`<details>`, `<dialog>`, click/keyboard interactions).
-  - For item movement across both desktop and mobile touch screens, we use **Tap-to-Move** (`app/javascript/controllers/inventory_move_controller.js`) with **Optimistic UI updates** and automatic `rollback()` + error toast on failure.
+  - For item movement across both desktop and mobile touch screens, we use unified **Tap-to-Move + Pointer-Events Drag-and-Drop** on each item's move handle (`app/javascript/controllers/inventory_move_controller.js`) with **Optimistic UI updates** and automatic `rollback()` + error toast on failure.
 
 ---
 
