@@ -1,6 +1,6 @@
 class Items::MovesController < ApplicationController
   def update
-    @item = Item.find(params[:item_id])
+    @item = Current.user.accessible_items.find(params[:item_id])
     target_container = @item.party.all_containers.find(params[:container_id])
 
     @item.move_to!(

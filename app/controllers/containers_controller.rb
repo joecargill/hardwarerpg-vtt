@@ -22,12 +22,12 @@ class ContainersController < ApplicationController
   def destroy
     @container = @party.containers.find(params[:id])
     @container.destroy!
-    redirect_to @party
+    redirect_to @party, status: :see_other
   end
 
   private
     def set_party
-      @party = Party.find(params[:party_id])
+      @party = Current.user.parties.find(params[:party_id])
     end
 
     def container_params

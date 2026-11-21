@@ -14,6 +14,22 @@ lyra_pack:
   kind: pack
   position: 0
 
+pip_pack:
+  party: iron_lanterns
+  owner: pip (Character)
+  name: Pack
+  capacity: 10
+  kind: pack
+  position: 0
+
+vex_pack:
+  party: rust_syndicate
+  owner: vex (Character)
+  name: Pack
+  capacity: 10
+  kind: pack
+  position: 0
+
 wagon:
   party: iron_lanterns
   owner: iron_lanterns (Party)

@@ -6,17 +6,31 @@ Quick reference for the core domain models and rules in **Hardware RPG VTT**.
 
 ## Core Models
 
+- **`User`** (`app/models/user.rb`)
+  - Rails 8 built-in authentication (`has_secure_password`, normalized lowercase `email_address`, `password >= 8` chars, `has_many :sessions`, expiring signed password reset tokens).
+  - Connected to parties through `party_memberships` and owns `characters` (`dependent: :nullify`).
+  - Exposes `player_characters` (characters assigned to this user in parties where they hold the `player` role) plus `accessible_characters`, `accessible_containers`, and `accessible_items` scoped to joined parties.
+
+- **`PartyMembership`** (`app/models/party_membership.rb`)
+  - Join model linking `User` and `Party` with `role` (`"game_master"` or `"player"`).
+  - Uniqueness constraint on `[party_id, user_id]` ensures one role per user per party while allowing different roles across different parties.
+
+- **`PartyInvite`** (`app/models/party_invite.rb`)
+  - `belongs_to :party, touch: true` and `belongs_to :created_by, class_name: "User"`.
+  - Uses `has_secure_token :token` and soft revocation via `revoked_at`.
+  - `accept!(user)` adds non-members as `player` (or leaves an existing member's role untouched).
+
 - **`Party`** (`app/models/party.rb`)
   - Includes `GoldHolder` (`gold >= 0`, does not consume slots).
-  - `broadcasts_refreshes` for real-time Turbo 8 morphing across players.
-  - Owns `characters`, shared storage `containers` (`as: :owner`), `all_containers`, and `items`.
-  - Exposes `trashed_items` and `create_container_from_preset!(kind)`.
+  - `broadcasts_refreshes` for real-time Turbo 8 morphing across party members.
+  - Owns `party_memberships`, `party_invites`, `characters`, shared storage `containers` (`as: :owner`), `all_containers`, and `items`.
+  - Exposes `Party.create_with_game_master`, role helpers (`member?`, `game_master?`, `player?`), `build_character_for`, `generate_invite!`, `revoke_active_invite!`, `trashed_items`, and `create_container_from_preset!`.
 
 - **`Character`** (`app/models/character.rb`)
   - Includes `GoldHolder` and `Character::Stats` (`strength`, `dexterity`, `willpower`, `hp`, each with `*_max`; rolled as `3d6` for attributes and `1d6` for HP via `Character.roll_stats`).
-  - `belongs_to :party, touch: true`.
+  - `belongs_to :party, touch: true` and optional `belongs_to :user`.
   - `has_one :pack, as: :owner, class_name: "Container"` — automatically created with `capacity: 10` (`kind: "pack"`) via `after_create :create_default_pack!`.
-  - Supports free-to-carry **petty items** (`petty: true`, `slot_position: nil`, `bulky: false`) and non-editable **Fatigue** (`add_fatigue!` / `remove_fatigue!`).
+  - Supports free-to-carry **petty items** (`petty: true`, `slot_position: nil`, `bulky: false`), non-editable **Fatigue** (`add_fatigue!` / `remove_fatigue!`), and player adoption/unassignment (`adopt_by!`, `unassign!`).
   - `effective_hp` returns `0` when all 10 pack slots are full (`inventory_full?`) and restores the underlying `hp` once a slot is freed.
 
 - **`Container`** (`app/models/container.rb`)
@@ -38,9 +52,11 @@ Quick reference for the core domain models and rules in **Hardware RPG VTT**.
 
 ## Key Invariants
 
-1. **Active Slot Uniqueness:** Enforced in SQLite via partial unique index on `(container_id, slot_position) WHERE trashed_at IS NULL AND slot_position IS NOT NULL`, plus model-level overlap validation for 2-slot bulky items.
-2. **Same-Party Boundary:** Items can only move between containers belonging to the same `Party`.
-3. **Bulky Last-Slot Shift:** Placing or toggling a bulky item in the last slot (`capacity - 1`) automatically shifts it up to `capacity - 2` if free.
-4. **Bulky Auto-Reorganization (`Container::BulkySlotPlanner`):** When placing or toggling a bulky item, `Container#resolve_bulky_slot!` delegates to the internal PORO `Container::BulkySlotPlanner`, which uses order-preserving minimum-displacement planning to place the bulky item at (or as close as possible to) the target slot while keeping existing items as close to their original slots as possible.
-5. **Soft-Delete Trash:** `trash!` sets `trashed_at` and clears `slot_position` while preserving `container_id`, `petty`, and `bulky` for restoration. `restore!` returns the item to its original container or falls back to the first party container with enough space.
-6. **Gold:** Stored as non-negative integers on `Party` and `Character`; never occupies inventory slots.
+1. **Per-Party Roles & Unassigned GM Characters:** Every `Party` created assigns its creator as `game_master`. Only `player` members can be assigned to `Character` rows; Game Masters always create unassigned characters (`user_id: nil`), while Players create characters assigned to themselves and can adopt unassigned characters (`adopt_by!`).
+2. **Collaborative Intra-Party Access:** Controller queries scope records strictly to parties the signed-in `User` belongs to, but impose no ownership locks on interacting with other characters within the same party.
+3. **Single Active Invite Per Party:** Enforced in SQLite via partial unique index on `party_invites.party_id WHERE revoked_at IS NULL`.
+4. **Active Slot Uniqueness:** Enforced in SQLite via partial unique index on `(container_id, slot_position) WHERE trashed_at IS NULL AND slot_position IS NOT NULL`, plus model-level overlap validation for 2-slot bulky items.
+5. **Same-Party Boundary:** Items can only move between containers belonging to the same `Party`.
+6. **Bulky Last-Slot Shift & Auto-Reorganization (`Container::BulkySlotPlanner`):** Placing or toggling a bulky item in the last slot shifts up to `capacity - 2`, and `Container#resolve_bulky_slot!` delegates to `Container::BulkySlotPlanner` for minimum-displacement reorganization.
+7. **Soft-Delete Trash:** `trash!` sets `trashed_at` and clears `slot_position` while preserving `container_id`, `petty`, and `bulky` for restoration.
+8. **Gold:** Stored as non-negative integers on `Party` and `Character`; never occupies inventory slots.

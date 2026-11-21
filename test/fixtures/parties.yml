@@ -1,3 +1,7 @@
 iron_lanterns:
   name: The Iron Lanterns
   gold: 100
+
+rust_syndicate:
+  name: The Rust Syndicate
+  gold: 50

@@ -3,12 +3,73 @@ class Party < ApplicationRecord
 
   broadcasts_refreshes
 
+  has_many :party_memberships, dependent: :destroy, inverse_of: :party
+  has_many :users, through: :party_memberships
+  has_many :party_invites, dependent: :destroy
   has_many :characters, -> { order(:created_at, :id) }, dependent: :destroy
   has_many :containers, -> { order(:position, :id) }, as: :owner, dependent: :destroy
   has_many :all_containers, class_name: "Container", dependent: :destroy
   has_many :items, dependent: :destroy
 
   validates :name, presence: true
+
+  def self.create_with_game_master(user:, **attributes)
+    party = new(attributes)
+    party.party_memberships.build(user: user, role: :game_master)
+    party.save
+    party
+  end
+
+  def membership_for(user)
+    return nil if user.nil?
+
+    if party_memberships.loaded?
+      party_memberships.detect { |membership| membership.user_id == user.id }
+    else
+      party_memberships.find_by(user_id: user.id)
+    end
+  end
+
+  def role_for(user)
+    membership_for(user)&.role
+  end
+
+  def member?(user)
+    membership_for(user).present?
+  end
+
+  def game_master?(user)
+    membership_for(user)&.game_master? || false
+  end
+
+  def player?(user)
+    membership_for(user)&.player? || false
+  end
+
+  def build_character_for(user:, **attributes)
+    raise ArgumentError, "User is not a member of this party" unless member?(user)
+
+    assigned_user = player?(user) ? user : nil
+    characters.new(Character.roll_stats.merge(attributes).merge(user: assigned_user))
+  end
+
+  def active_invite
+    party_invites.active.order(created_at: :desc).first
+  end
+
+  def generate_invite!(created_by:)
+    raise ArgumentError, "Only the Game Master can generate party invites" unless game_master?(created_by)
+
+    transaction do
+      party_invites.active.update_all(revoked_at: Time.current, updated_at: Time.current)
+      party_invites.create!(created_by: created_by)
+    end
+  end
+
+  def revoke_active_invite!
+    party_invites.active.update_all(revoked_at: Time.current, updated_at: Time.current)
+    touch
+  end
 
   def trashed_items
     items.trashed.includes(container: :owner).order(trashed_at: :desc)

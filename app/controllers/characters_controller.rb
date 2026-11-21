@@ -1,12 +1,19 @@
 class CharactersController < ApplicationController
   before_action :set_party, only: %i[ create destroy ]
 
+  def index
+    @characters = Current.user.player_characters
+                         .includes(:party, pack: :items)
+                         .order("parties.name ASC, characters.name ASC")
+  end
+
   def show
-    @character = Character.includes(:party, pack: :items).find(params[:id])
+    @character = Current.user.accessible_characters.includes(:user, party: :party_memberships, pack: :items).find(params[:id])
+    @membership = @character.party.membership_for(Current.user)
   end
 
   def create
-    @character = @party.characters.new(Character.roll_stats.merge(character_params))
+    @character = @party.build_character_for(user: Current.user, **character_params.to_h.symbolize_keys)
     if @character.save
       redirect_to @party
     else
@@ -17,12 +24,12 @@ class CharactersController < ApplicationController
   def destroy
     @character = @party.characters.find(params[:id])
     @character.destroy!
-    redirect_to @party
+    redirect_to @party, status: :see_other
   end
 
   private
     def set_party
-      @party = Party.find(params[:party_id])
+      @party = Current.user.parties.find(params[:party_id])
     end
 
     def character_params

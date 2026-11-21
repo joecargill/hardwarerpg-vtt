@@ -1,6 +1,6 @@
 class ItemsController < ApplicationController
   def create
-    @container = Container.find(params[:container_id])
+    @container = Current.user.accessible_containers.find(params[:container_id])
     @container.add_item!(
       name: item_params[:name],
       slot_position: item_params[:slot_position],
@@ -13,7 +13,7 @@ class ItemsController < ApplicationController
   end
 
   def update
-    @item = Item.find(params[:id])
+    @item = Current.user.accessible_items.find(params[:id])
     @item.update_details!(name: item_params[:name], bulky: item_params[:bulky])
     redirect_back_or_to @item.party
   rescue ActiveRecord::RecordInvalid => e
@@ -21,7 +21,7 @@ class ItemsController < ApplicationController
   end
 
   def destroy
-    @item = Item.find(params[:id])
+    @item = Current.user.accessible_items.find(params[:id])
     party = @item.party
     @item.destroy!
     redirect_back_or_to party, status: :see_other

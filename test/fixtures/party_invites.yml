@@ -1,0 +1,11 @@
+iron_lanterns_active:
+  party: iron_lanterns
+  created_by: gm
+  token: active-iron-lanterns-token
+  revoked_at:
+
+iron_lanterns_revoked:
+  party: iron_lanterns
+  created_by: gm
+  token: revoked-iron-lanterns-token
+  revoked_at: <%= 1.day.ago.to_fs(:db) %>

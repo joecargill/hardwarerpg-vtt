@@ -10,7 +10,33 @@
         <span aria-hidden="true">&larr;</span>
         <span><%= @character.party.name %></span>
       <% end %>
-      <h1 class="mt-1 text-2xl font-bold tracking-tight text-stone-100"><%= @character.name %></h1>
+      <div class="mt-1 flex flex-wrap items-center gap-2.5">
+        <h1 class="text-2xl font-bold tracking-tight text-stone-100"><%= @character.name %></h1>
+
+        <% if @character.assigned_to?(Current.user) %>
+          <span class="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+            Yours
+          </span>
+          <%= button_to "Unassign", character_assignment_path(@character), method: :delete,
+                class: "cursor-pointer rounded-lg border border-stone-700 bg-stone-900 px-2 py-0.5 text-[11px] font-medium text-stone-400 transition hover:border-stone-500 hover:text-stone-200" %>
+        <% elsif @character.user.present? %>
+          <span class="rounded-full border border-stone-700 bg-stone-800/80 px-2.5 py-0.5 text-[11px] text-stone-300">
+            Played by <%= @character.user.email_address %>
+          </span>
+          <% if @membership&.game_master? %>
+            <%= button_to "Unassign", character_assignment_path(@character), method: :delete,
+                  class: "cursor-pointer rounded-lg border border-stone-700 bg-stone-900 px-2 py-0.5 text-[11px] font-medium text-stone-400 transition hover:border-stone-500 hover:text-stone-200" %>
+          <% end %>
+        <% else %>
+          <span class="rounded-full border border-stone-700 bg-stone-800/80 px-2.5 py-0.5 text-[11px] font-medium text-stone-400">
+            Unassigned
+          </span>
+          <% if @membership&.player? %>
+            <%= button_to "Adopt Character", character_assignment_path(@character), method: :post,
+                  class: "cursor-pointer rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-300 transition hover:bg-amber-500/25" %>
+          <% end %>
+        <% end %>
+      </div>
     </div>
 
     <%= render "shared/gold_control",
@@ -62,7 +88,7 @@
   </section>
 
   <%# Character Inventory %>
-  <%= render "characters/character", character: @character, show_remove: false, show_gold: false %>
+  <%= render "characters/character", character: @character, show_remove: false, show_gold: false, viewer_membership: @membership %>
 
   <%# Sticky Tap-to-Move Banner %>
   <div data-inventory-move-target="banner" class="hidden">

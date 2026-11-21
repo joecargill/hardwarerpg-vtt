@@ -21,9 +21,41 @@
   </head>
 
   <body class="bg-stone-950 text-stone-100 antialiased min-h-screen selection:bg-amber-500/30 selection:text-amber-200">
+    <% if authenticated? %>
+      <header class="border-b border-stone-800/80 bg-stone-950/90 backdrop-blur">
+        <div class="mx-auto flex w-full max-w-[1600px] flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+          <div class="flex items-center gap-6">
+            <%= link_to "Hardware RPG VTT", root_path,
+                  class: "text-sm font-bold tracking-wider uppercase text-amber-400 transition hover:text-amber-300" %>
+
+            <nav aria-label="Primary" class="flex items-center gap-1.5">
+              <% parties_active = controller_name == "parties" %>
+              <% characters_active = controller_name == "characters" && action_name == "index" %>
+              <%= link_to "Parties", parties_path,
+                    class: "rounded-lg px-3 py-1.5 text-xs font-semibold transition #{parties_active ? 'bg-stone-800 text-amber-300' : 'text-stone-400 hover:bg-stone-900 hover:text-stone-200'}" %>
+              <%= link_to "My Characters", characters_path,
+                    class: "rounded-lg px-3 py-1.5 text-xs font-semibold transition #{characters_active ? 'bg-stone-800 text-amber-300' : 'text-stone-400 hover:bg-stone-900 hover:text-stone-200'}" %>
+            </nav>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <span class="text-xs text-stone-400"><%= Current.user.email_address %></span>
+            <%= button_to "Sign out", session_path, method: :delete,
+                  class: "cursor-pointer rounded-lg border border-stone-700 bg-stone-900 px-2.5 py-1 text-xs font-medium text-stone-300 transition hover:border-stone-500 hover:text-stone-100" %>
+          </div>
+        </div>
+      </header>
+    <% end %>
+
     <% if flash[:alert].present? %>
       <div class="bg-rose-950/90 border-b border-rose-500/40 px-4 py-2.5 text-center text-sm text-rose-200">
         <%= flash[:alert] %>
+      </div>
+    <% end %>
+
+    <% if flash[:notice].present? %>
+      <div class="bg-emerald-950/90 border-b border-emerald-500/40 px-4 py-2.5 text-center text-sm text-emerald-200">
+        <%= flash[:notice] %>
       </div>
     <% end %>
 

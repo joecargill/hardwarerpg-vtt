@@ -1,0 +1,24 @@
+gm_iron_lanterns:
+  party: iron_lanterns
+  user: gm
+  role: game_master
+
+alice_iron_lanterns:
+  party: iron_lanterns
+  user: alice
+  role: player
+
+bob_iron_lanterns:
+  party: iron_lanterns
+  user: bob
+  role: player
+
+alice_rust_syndicate:
+  party: rust_syndicate
+  user: alice
+  role: game_master
+
+gm_rust_syndicate:
+  party: rust_syndicate
+  user: gm
+  role: player

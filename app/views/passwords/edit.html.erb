@@ -1,0 +1,35 @@
+<% content_for :title, "Update password — Hardware RPG VTT" %>
+
+<div class="mx-auto mt-12 max-w-md rounded-2xl border border-stone-800 bg-stone-900/80 p-8 shadow-2xl">
+  <p class="text-[11px] font-semibold uppercase tracking-widest text-amber-500">Account Recovery</p>
+  <h1 class="mt-1 text-2xl font-bold tracking-tight text-stone-100">Update your password</h1>
+  <p class="mt-1.5 text-sm text-stone-400">Choose a new password for your account.</p>
+
+  <%= form_with url: password_path(params[:token]), method: :put, class: "mt-6 space-y-4" do |form| %>
+    <div>
+      <%= form.label :password, "New password", class: "block text-xs font-medium uppercase tracking-wider text-stone-400" %>
+      <%= form.password_field :password,
+            required: true,
+            autofocus: true,
+            minlength: 8,
+            maxlength: 72,
+            autocomplete: "new-password",
+            placeholder: "At least 8 characters",
+            class: "mt-1.5 w-full rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-sm text-stone-100 placeholder-stone-500 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500" %>
+    </div>
+
+    <div>
+      <%= form.label :password_confirmation, "Confirm new password", class: "block text-xs font-medium uppercase tracking-wider text-stone-400" %>
+      <%= form.password_field :password_confirmation,
+            required: true,
+            minlength: 8,
+            maxlength: 72,
+            autocomplete: "new-password",
+            placeholder: "Repeat new password",
+            class: "mt-1.5 w-full rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-sm text-stone-100 placeholder-stone-500 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500" %>
+    </div>
+
+    <%= form.submit "Reset password",
+          class: "w-full cursor-pointer rounded-lg bg-amber-500 px-4 py-2.5 text-sm font-semibold text-stone-950 transition hover:bg-amber-400" %>
+  <% end %>
+</div>

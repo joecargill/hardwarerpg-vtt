@@ -1,0 +1,48 @@
+<% content_for :title, "Party Invite — Hardware RPG VTT" %>
+
+<div class="mx-auto mt-12 max-w-md rounded-2xl border border-stone-800 bg-stone-900/80 p-8 shadow-2xl">
+  <p class="text-[11px] font-semibold uppercase tracking-widest text-amber-500">Party Invitation</p>
+
+  <% if @invite.nil? %>
+    <h1 class="mt-1 text-2xl font-bold tracking-tight text-stone-100">Invite link invalid or revoked</h1>
+    <p class="mt-2 text-sm text-stone-400">
+      This party invite link is no longer active. Ask the Game Master to generate a new invite link.
+    </p>
+    <div class="mt-6">
+      <%= link_to authenticated? ? "Back to Your Parties" : "Sign in",
+            authenticated? ? parties_path : new_session_path,
+            class: "inline-flex w-full items-center justify-center rounded-lg bg-amber-500 px-4 py-2.5 text-sm font-semibold text-stone-950 transition hover:bg-amber-400" %>
+    </div>
+  <% elsif authenticated? %>
+    <h1 class="mt-1 text-2xl font-bold tracking-tight text-stone-100"><%= @invite.party.name %></h1>
+
+    <% if @existing_membership %>
+      <p class="mt-2 text-sm text-stone-400">
+        You are already a <span class="font-semibold text-stone-200"><%= @existing_membership.game_master? ? "Game Master" : "Player" %></span> in this party.
+      </p>
+      <div class="mt-6">
+        <%= link_to "Go to Party", party_path(@invite.party),
+              class: "inline-flex w-full items-center justify-center rounded-lg bg-amber-500 px-4 py-2.5 text-sm font-semibold text-stone-950 transition hover:bg-amber-400" %>
+      </div>
+    <% else %>
+      <p class="mt-2 text-sm text-stone-400">
+        You've been invited to join <span class="font-semibold text-stone-200"><%= @invite.party.name %></span> as a Player. Once inside, you can create a character or adopt an unassigned one.
+      </p>
+      <div class="mt-6">
+        <%= button_to "Join Party as Player", invite_acceptance_path(@invite.token), method: :post,
+              class: "w-full cursor-pointer rounded-lg bg-amber-500 px-4 py-2.5 text-sm font-semibold text-stone-950 transition hover:bg-amber-400" %>
+      </div>
+    <% end %>
+  <% else %>
+    <h1 class="mt-1 text-2xl font-bold tracking-tight text-stone-100">Join <%= @invite.party.name %></h1>
+    <p class="mt-2 text-sm text-stone-400">
+      Sign in or create an account to accept this invite and join <span class="font-semibold text-stone-200"><%= @invite.party.name %></span> as a Player.
+    </p>
+    <div class="mt-6 space-y-3">
+      <%= link_to "Sign in to join", new_session_path,
+            class: "inline-flex w-full items-center justify-center rounded-lg bg-amber-500 px-4 py-2.5 text-sm font-semibold text-stone-950 transition hover:bg-amber-400" %>
+      <%= link_to "Create account to join", new_registration_path,
+            class: "inline-flex w-full items-center justify-center rounded-lg border border-stone-700 bg-stone-800 px-4 py-2.5 text-sm font-semibold text-stone-200 transition hover:border-amber-500/60 hover:text-amber-300" %>
+    </div>
+  <% end %>
+</div>

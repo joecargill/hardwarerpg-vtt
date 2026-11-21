@@ -1,6 +1,6 @@
 class Items::TrashingsController < ApplicationController
   def create
-    @item = Item.find(params[:item_id])
+    @item = Current.user.accessible_items.find(params[:item_id])
     @item.trash!
 
     respond_to do |format|
@@ -10,7 +10,7 @@ class Items::TrashingsController < ApplicationController
   end
 
   def destroy
-    @item = Item.find(params[:item_id])
+    @item = Current.user.accessible_items.find(params[:item_id])
     @item.restore!
     redirect_back_or_to @item.party, status: :see_other
   rescue ActiveRecord::RecordInvalid => e

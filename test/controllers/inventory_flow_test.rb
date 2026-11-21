@@ -2,6 +2,7 @@ require "test_helper"
 
 class InventoryFlowTest < ActionDispatch::IntegrationTest
   setup do
+    sign_in_as(users(:alice))
     @party = parties(:iron_lanterns)
     @bram = characters(:bram)
     @wagon = containers(:wagon)

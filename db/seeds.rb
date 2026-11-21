@@ -1,12 +1,32 @@
-# Seed a sample Party with Characters, Party Containers, Items, Petty Items, Gold, and Trash.
+# Seed sample Users, Parties, per-Party roles, Characters, Containers, Items, Gold, and Trash.
 
+gm = User.find_or_create_by!(email_address: "gm@hardwarerpg.test") do |u|
+  u.password = "password123"
+  u.password_confirmation = "password123"
+end
+
+alice = User.find_or_create_by!(email_address: "alice@hardwarerpg.test") do |u|
+  u.password = "password123"
+  u.password_confirmation = "password123"
+end
+
+bob = User.find_or_create_by!(email_address: "bob@hardwarerpg.test") do |u|
+  u.password = "password123"
+  u.password_confirmation = "password123"
+end
+
+# Party 1: gm is Game Master; alice and bob are Players
 party = Party.find_or_create_by!(name: "The Iron Lanterns") do |p|
   p.gold = 240
 end
 
+party.party_memberships.find_or_create_by!(user: gm) { |m| m.role = :game_master }
+party.party_memberships.find_or_create_by!(user: alice) { |m| m.role = :player }
+party.party_memberships.find_or_create_by!(user: bob) { |m| m.role = :player }
+
 if party.characters.empty?
-  bram = party.characters.create!(Character.roll_stats.merge(name: "Bram", gold: 35))
-  lyra = party.characters.create!(Character.roll_stats.merge(name: "Lyra", gold: 52))
+  bram = party.characters.create!(Character.roll_stats.merge(name: "Bram", gold: 35, user: alice))
+  lyra = party.characters.create!(Character.roll_stats.merge(name: "Lyra", gold: 52, user: bob))
   torin = party.characters.create!(Character.roll_stats.merge(name: "Torin", gold: 18))
 
   # Bram's Pack (10 slots) + Petty items
@@ -26,7 +46,7 @@ if party.characters.empty?
   lyra.pack.add_item!(name: "Chalk Stub", petty: true)
   lyra.pack.add_item!(name: "Silver Signet Ring", petty: true)
 
-  # Torin's Pack (10 slots) + Petty items
+  # Torin's Pack (10 slots, unassigned for adoption) + Petty items
   torin.pack.add_item!(name: "Warhammer (d8)", slot_position: 0)
   torin.pack.add_item!(name: "Shield (+1 Armor)", slot_position: 1)
   torin.pack.add_item!(name: "Spellbook: Ward", slot_position: 2)
@@ -53,4 +73,24 @@ if party.characters.empty?
   # Sample trashed item so Trash restore is immediately visible
   discarded = bram.pack.add_item!(name: "Cracked Vial", slot_position: 9)
   discarded.trash!
+else
+  party.characters.find_by(name: "Bram")&.then { |c| c.update!(user: alice) if c.unassigned? }
+  party.characters.find_by(name: "Lyra")&.then { |c| c.update!(user: bob) if c.unassigned? }
+end
+
+# Party 2: alice is Game Master; gm is Player (demonstrating cross-party roles)
+syndicate = Party.find_or_create_by!(name: "The Rust Syndicate") do |p|
+  p.gold = 120
+end
+
+syndicate.party_memberships.find_or_create_by!(user: alice) { |m| m.role = :game_master }
+syndicate.party_memberships.find_or_create_by!(user: gm) { |m| m.role = :player }
+
+if syndicate.characters.empty?
+  vex = syndicate.characters.create!(Character.roll_stats.merge(name: "Vex", gold: 40, user: gm))
+  vex.pack.add_item!(name: "Hand Crossbow", slot_position: 0)
+  vex.pack.add_item!(name: "Grappling Hook", slot_position: 1)
+  vex.pack.add_item!(name: "Skeleton Key", petty: true)
+
+  syndicate.create_container_from_preset!("mule")
 end

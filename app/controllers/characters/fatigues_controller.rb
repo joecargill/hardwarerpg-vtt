@@ -15,6 +15,6 @@ class Characters::FatiguesController < ApplicationController
 
   private
     def set_character
-      @character = Character.find(params[:character_id])
+      @character = Current.user.accessible_characters.find(params[:character_id])
     end
 end

@@ -1,0 +1,43 @@
+<% content_for :title, "Sign in — Hardware RPG VTT" %>
+
+<div class="mx-auto mt-12 max-w-md rounded-2xl border border-stone-800 bg-stone-900/80 p-8 shadow-2xl">
+  <p class="text-[11px] font-semibold uppercase tracking-widest text-amber-500">Hardware RPG VTT</p>
+  <h1 class="mt-1 text-2xl font-bold tracking-tight text-stone-100">Sign in</h1>
+  <p class="mt-1.5 text-sm text-stone-400">Access your parties and character sheets.</p>
+
+  <%= form_with url: session_path, class: "mt-6 space-y-4" do |form| %>
+    <div>
+      <%= form.label :email_address, "Email", class: "block text-xs font-medium uppercase tracking-wider text-stone-400" %>
+      <%= form.email_field :email_address,
+            required: true,
+            autofocus: true,
+            autocomplete: "username",
+            placeholder: "you@example.com",
+            value: params[:email_address],
+            class: "mt-1.5 w-full rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-sm text-stone-100 placeholder-stone-500 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500" %>
+    </div>
+
+    <div>
+      <div class="flex items-center justify-between">
+        <%= form.label :password, class: "block text-xs font-medium uppercase tracking-wider text-stone-400" %>
+        <%= link_to "Forgot password?", new_password_path,
+              class: "text-xs font-medium text-amber-400 transition hover:text-amber-300" %>
+      </div>
+      <%= form.password_field :password,
+            required: true,
+            autocomplete: "current-password",
+            placeholder: "Enter your password",
+            maxlength: 72,
+            class: "mt-1.5 w-full rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-sm text-stone-100 placeholder-stone-500 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500" %>
+    </div>
+
+    <%= form.submit "Sign in",
+          class: "w-full cursor-pointer rounded-lg bg-amber-500 px-4 py-2.5 text-sm font-semibold text-stone-950 transition hover:bg-amber-400" %>
+  <% end %>
+
+  <p class="mt-6 border-t border-stone-800 pt-4 text-center text-xs text-stone-400">
+    New to Hardware RPG VTT?
+    <%= link_to "Create an account", new_registration_path,
+          class: "font-semibold text-amber-400 transition hover:text-amber-300" %>
+  </p>
+</div>

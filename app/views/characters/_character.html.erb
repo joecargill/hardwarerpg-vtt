@@ -1,4 +1,4 @@
-<%# locals: (character:, show_remove: true, show_gold: true) %>
+<%# locals: (character:, show_remove: true, show_gold: true, viewer_membership: nil) %>
 <section id="<%= dom_id(character) %>"
          class="flex flex-col rounded-2xl border border-stone-800 bg-stone-900/75 shadow-lg">
   <%# Character Header %>
@@ -9,10 +9,31 @@
         <%= character.name.first.upcase %>
       <% end %>
       <div class="min-w-0">
-        <h3 class="truncate text-base font-bold text-stone-100">
-          <%= link_to character.name, character_path(character), class: "transition hover:text-amber-300" %>
-        </h3>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <h3 class="truncate text-base font-bold text-stone-100">
+            <%= link_to character.name, character_path(character), class: "transition hover:text-amber-300" %>
+          </h3>
+
+          <% if character.assigned_to?(Current.user) %>
+            <span class="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">
+              Yours
+            </span>
+          <% elsif character.user.present? %>
+            <span class="max-w-[9rem] truncate text-[11px] text-stone-400" title="Played by <%= character.user.email_address %>">
+              <%= character.user.email_address %>
+            </span>
+          <% else %>
+            <span class="rounded-full border border-stone-700 bg-stone-800/80 px-1.5 py-0.5 text-[10px] font-medium text-stone-400">
+              Unassigned
+            </span>
+            <% if viewer_membership&.player? %>
+              <%= button_to "Adopt", character_assignment_path(character), method: :post,
+                    class: "cursor-pointer rounded border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300 transition hover:bg-amber-500/25" %>
+            <% end %>
+          <% end %>
+        </div>
+
+        <div class="mt-0.5 flex items-center gap-2">
           <p class="text-xs text-stone-400">
             <%= character.occupied_slot_count %> / <%= character.capacity %> slots
           </p>

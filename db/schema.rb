@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_20_154641) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_21_122333) do
   create_table "characters", force: :cascade do |t|
     t.integer "party_id", null: false
     t.string "name", null: false
@@ -25,7 +25,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_20_154641) do
     t.integer "willpower_max", default: 10, null: false
     t.integer "hp", default: 4, null: false
     t.integer "hp_max", default: 4, null: false
+    t.integer "user_id"
     t.index ["party_id"], name: "index_characters_on_party_id"
+    t.index ["user_id"], name: "index_characters_on_user_id"
   end
 
   create_table "containers", force: :cascade do |t|
@@ -66,8 +68,55 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_20_154641) do
     t.datetime "updated_at", null: false
   end
 
+  create_table "party_invites", force: :cascade do |t|
+    t.integer "party_id", null: false
+    t.integer "created_by_id", null: false
+    t.string "token", null: false
+    t.datetime "revoked_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_by_id"], name: "index_party_invites_on_created_by_id"
+    t.index ["party_id"], name: "index_party_invites_on_active_party", unique: true, where: "revoked_at IS NULL"
+    t.index ["party_id"], name: "index_party_invites_on_party_id"
+    t.index ["token"], name: "index_party_invites_on_token", unique: true
+  end
+
+  create_table "party_memberships", force: :cascade do |t|
+    t.integer "party_id", null: false
+    t.integer "user_id", null: false
+    t.string "role", default: "player", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["party_id", "user_id"], name: "index_party_memberships_on_party_id_and_user_id", unique: true
+    t.index ["party_id"], name: "index_party_memberships_on_party_id"
+    t.index ["user_id"], name: "index_party_memberships_on_user_id"
+  end
+
+  create_table "sessions", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.string "ip_address"
+    t.string "user_agent"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_sessions_on_user_id"
+  end
+
+  create_table "users", force: :cascade do |t|
+    t.string "email_address", null: false
+    t.string "password_digest", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["email_address"], name: "index_users_on_email_address", unique: true
+  end
+
   add_foreign_key "characters", "parties"
+  add_foreign_key "characters", "users", on_delete: :nullify
   add_foreign_key "containers", "parties"
   add_foreign_key "items", "containers"
   add_foreign_key "items", "parties"
+  add_foreign_key "party_invites", "parties"
+  add_foreign_key "party_invites", "users", column: "created_by_id"
+  add_foreign_key "party_memberships", "parties"
+  add_foreign_key "party_memberships", "users"
+  add_foreign_key "sessions", "users"
 end
