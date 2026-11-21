@@ -70,6 +70,22 @@ Health check: `curl -s -o /dev/null -w '%{http_code}' https://terminal.hardwarer
   2. Create a Cloudflare API token with **Email Sending: Edit** permission.
   3. Supply `SMTP_PASSWORD` via Kamal secrets / env (and optionally `MAILER_FROM_ADDRESS`, defaulting to `noreply@hardwarerpg.com`) and redeploy.
 
+## Production Data Status (Test Data Only)
+
+**All production data is disposable test data** (owner confirmed 2026-11-21). Do not spend effort on backups or data-preserving migrations until the owner says real data exists; update this section when that changes.
+
+**Plan for the first deploy that includes authentication/party roles (not yet deployed as of this writing):** rebuild production with fresh seed data rather than migrating old rows.
+
+```sh
+bin/kamal-docker deploy
+# Wipe all four SQLite DBs, reload the schema, then seed fresh test accounts:
+bin/kamal-docker app exec --reuse "env DISABLE_DATABASE_ENVIRONMENT_CHECK=1 bin/rails db:schema:load db:seed"
+```
+
+`db/seeds.rb` is idempotent and creates test users `gm@hardwarerpg.test`, `alice@hardwarerpg.test`, `bob@hardwarerpg.test` (all password `Password123!`), two parties ("The Iron Lanterns", "The Rust Syndicate"), characters, containers, items and a trashed item.
+
+> These accounts have a publicly known password on an internet-facing site. Remove them (or change passwords) before inviting real players or storing real data.
+
 ## Common Operations
 
 - **DNS change:** Cloudflare REST API `https://api.cloudflare.com/client/v4/zones/<zone>/dns_records` with the Cloudflare token.
