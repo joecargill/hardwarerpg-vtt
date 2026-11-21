@@ -15,6 +15,7 @@ This file holds project invariants only. Before working on a task, read the rele
 | Users, party roles, invites, inventory rules, slots, bulky items, trash, gold | [docs/guides/domain-model.md](docs/guides/domain-model.md) |
 | Deploying, hosting, Kamal, DigitalOcean, Cloudflare DNS, production ops, costs | [docs/guides/hosting-and-deployment.md](docs/guides/hosting-and-deployment.md) (production: https://terminal.hardwarerpg.com, ~$6/mo budget) |
 | Major schema, state, or real-time design changes | [docs/adrs/](docs/adrs/) (read existing ADRs; add a new ADR for major decisions) |
+| Commit messages, git hooks, contributing | [CONTRIBUTING.md](CONTRIBUTING.md) |
 
 ---
 
@@ -25,6 +26,7 @@ This file holds project invariants only. Before working on a task, read the rele
 3. **RESTful CRUD Everything:** Model state transitions as thin nested RESTful controllers (e.g., `Items::MovesController#update`, `Items::TrashingsController#create`), not custom verbs on monolithic controllers.
 4. **Real-Time via Turbo 8 Morphing:** Keep `Party` using `broadcasts_refreshes` and child models using `belongs_to :party, touch: true`. Use native browser APIs + Stimulus (with optimistic UI + rollback where appropriate).
 5. **Tailwind v4 `hidden` Rule:** Never put `hidden` on the same element as `flex`, `inline-flex`, `grid`, or `block` — wrap the flex element in a dedicated `<div class="hidden">`.
+6. **Conventional Commits v1.0.0:** Every commit message MUST follow the [Conventional Commits v1.0.0 specification](https://www.conventionalcommits.org/en/v1.0.0/#specification) (`<type>[optional scope][!]: <description>`), enforced locally by `.githooks/commit-msg` (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
 ---
 
@@ -59,5 +61,5 @@ docker compose -f .devcontainer/compose.yaml exec rails-app bash -c "cd /workspa
 - `bin/rubocop` reports 0 offenses.
 - `bin/brakeman --no-pager -q` reports 0 security warnings.
 - Significant architectural changes include a new numbered ADR in `docs/adrs/NNNN-short-title.md`.
-- Use [Conventional Commits](https://www.conventionalcommits.org/) (`<type>(<scope>): <summary>`, e.g., `feat(auth): ...`, `fix(inventory): ...`, `docs(adr): ...`, `chore(mail): ...`).
+- Format all commit messages per [Conventional Commits v1.0.0](https://www.conventionalcommits.org/en/v1.0.0/#specification) (`<type>[optional scope][!]: <description>`, enforced by `.githooks/commit-msg`; see [CONTRIBUTING.md](CONTRIBUTING.md)): allowed types `feat`, `fix`, `build`, `chore`, `ci`, `docs`, `perf`, `refactor`, `revert`, `style`, `test`; optional lowercase `(scope)`; `!` and/or `BREAKING CHANGE:` footer for breaking changes; and one blank line before any body/footers.
 - Commit logical, self-contained chunks as features progress rather than letting large multi-feature diffs accumulate.
