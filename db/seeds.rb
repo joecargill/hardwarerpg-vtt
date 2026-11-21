@@ -1,18 +1,20 @@
 # Seed sample Users, Parties, per-Party roles, Characters, Containers, Items, Gold, and Trash.
 
+seed_password = "Password123!"
+
 gm = User.find_or_create_by!(email_address: "gm@hardwarerpg.test") do |u|
-  u.password = "password123"
-  u.password_confirmation = "password123"
+  u.password = seed_password
+  u.password_confirmation = seed_password
 end
 
 alice = User.find_or_create_by!(email_address: "alice@hardwarerpg.test") do |u|
-  u.password = "password123"
-  u.password_confirmation = "password123"
+  u.password = seed_password
+  u.password_confirmation = seed_password
 end
 
 bob = User.find_or_create_by!(email_address: "bob@hardwarerpg.test") do |u|
-  u.password = "password123"
-  u.password_confirmation = "password123"
+  u.password = seed_password
+  u.password_confirmation = seed_password
 end
 
 # Party 1: gm is Game Master; alice and bob are Players
