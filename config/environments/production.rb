@@ -53,21 +53,34 @@ Rails.application.configure do
   config.active_job.queue_adapter = :solid_queue
   config.solid_queue.connects_to = { database: { writing: :queue } }
 
-  # Ignore bad email addresses and do not raise email delivery errors.
-  # Set this to true and configure the email server for immediate delivery to raise delivery errors.
-  # config.action_mailer.raise_delivery_errors = false
-
   # Set host to be used by links generated in mailer templates.
-  config.action_mailer.default_url_options = { host: "terminal.hardwarerpg.com" }
+  config.action_mailer.default_url_options = { host: "terminal.hardwarerpg.com", protocol: "https" }
 
-  # Specify outgoing SMTP server. Remember to add smtp/* credentials via bin/rails credentials:edit.
-  # config.action_mailer.smtp_settings = {
-  #   user_name: Rails.application.credentials.dig(:smtp, :user_name),
-  #   password: Rails.application.credentials.dig(:smtp, :password),
-  #   address: "smtp.example.com",
-  #   port: 587,
-  #   authentication: :plain
-  # }
+  # Outbound transactional email configuration (ready for Cloudflare Email Sending).
+  # Deliveries stay safely disabled until SMTP_PASSWORD (or Rails credentials smtp.password) is provided.
+  # To activate Cloudflare Email Sending later:
+  #   1. Enable Email Sending for hardwarerpg.com in Cloudflare dashboard (Compute > Email Service).
+  #   2. Create a Cloudflare API token with "Email Sending: Edit" permission.
+  #   3. Set SMTP_PASSWORD as a Kamal secret (and optional MAILER_FROM_ADDRESS) and redeploy.
+  smtp_password = ENV["SMTP_PASSWORD"].presence || Rails.application.credentials.dig(:smtp, :password)
+  if smtp_password.present?
+    smtp_port = ENV.fetch("SMTP_PORT", 465).to_i
+    config.action_mailer.raise_delivery_errors = true
+    config.action_mailer.delivery_method = :smtp
+    config.action_mailer.smtp_settings = {
+      address:              ENV.fetch("SMTP_ADDRESS", "smtp.mx.cloudflare.net"),
+      port:                 smtp_port,
+      domain:               ENV.fetch("SMTP_DOMAIN", "hardwarerpg.com"),
+      user_name:            ENV.fetch("SMTP_USERNAME", "api_token"),
+      password:             smtp_password,
+      authentication:       :plain,
+      tls:                  smtp_port == 465,
+      enable_starttls_auto: smtp_port != 465
+    }
+  else
+    config.action_mailer.perform_deliveries = false
+    config.action_mailer.raise_delivery_errors = false
+  end
 
   # Enable locale fallbacks for I18n (makes lookups for any locale fall back to
   # the I18n.default_locale when a translation cannot be found).

@@ -61,6 +61,15 @@ Health check: `curl -s -o /dev/null -w '%{http_code}' https://terminal.hardwarer
 - **Single node only.** SQLite means never add a second web server; scale vertically by resizing the Droplet.
 - **No backups are configured yet** (known gap). Planned: Litestream to Cloudflare R2, or scheduled `sqlite3 .backup`. Avoid DO paid backups unless the owner approves the cost.
 
+## Transactional Email (Mailpit in Dev, Cloudflare Email Sending in Production)
+
+- **Local Development:** `.devcontainer/compose.yaml` runs `axllent/mailpit` routed via Traefik at **http://hardwarerpg-mail.localhost**. Rails delivers dev SMTP mail directly to `hardwarerpg-mailpit:1025`.
+- **Production (`config/environments/production.rb`):** Pre-configured for Cloudflare Email Sending (`smtp.mx.cloudflare.net:465`, implicit TLS, username `api_token`). Outbound deliveries remain safely off (`perform_deliveries = false`) until `SMTP_PASSWORD` (or `Rails.application.credentials.dig(:smtp, :password)`) is provided.
+- **Activating Cloudflare Email Sending later:**
+  1. Enable **Email Sending** for `hardwarerpg.com` in Cloudflare Dashboard (`Compute > Email Service > Email Sending`).
+  2. Create a Cloudflare API token with **Email Sending: Edit** permission.
+  3. Supply `SMTP_PASSWORD` via Kamal secrets / env (and optionally `MAILER_FROM_ADDRESS`, defaulting to `noreply@hardwarerpg.com`) and redeploy.
+
 ## Common Operations
 
 - **DNS change:** Cloudflare REST API `https://api.cloudflare.com/client/v4/zones/<zone>/dns_records` with the Cloudflare token.

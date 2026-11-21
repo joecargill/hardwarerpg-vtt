@@ -37,6 +37,21 @@ services:
     networks:
       - default
 
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=docker-compose-shared-network"
+      - "traefik.http.routers.hardwarerpg-mail.entrypoints=http"
+      - "traefik.http.routers.hardwarerpg-mail.rule=Host(`hardwarerpg-mail.localhost`)"
+      - "traefik.http.services.hardwarerpg-mail.loadbalancer.server.port=8025"
+    networks:
+      default:
+        aliases:
+          - hardwarerpg-mailpit
+      docker-compose-shared-network:
+
 networks:
   default:
   docker-compose-shared-network:
