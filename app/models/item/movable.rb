@@ -34,13 +34,16 @@ module Item::Movable
         raise ActiveRecord::RecordInvalid, self
       end
 
-      update!(
-        container: target_container,
-        slot_position: nil,
-        petty: true,
-        bulky: false,
-        trashed_at: nil
-      )
+      transaction do
+        update!(
+          container: target_container,
+          slot_position: nil,
+          petty: true,
+          bulky: false,
+          tag_names: [],
+          trashed_at: nil
+        )
+      end
     end
 
     def move_to_slot!(target_container, slot_position)
@@ -153,7 +156,7 @@ module Item::Movable
 
       # Place occupant into source container
       if source_petty
-        occupant.update!(container: source_container, slot_position: nil, petty: true, bulky: false)
+        occupant.update!(container: source_container, slot_position: nil, petty: true, bulky: false, tag_names: [])
       else
         occupant_slot = if occupant.bulky?
           source_container.resolve_bulky_slot!(desired_slot: source_slot, excluding: [ self, occupant ])

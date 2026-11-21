@@ -350,4 +350,213 @@ class InventoryTest < ActiveSupport::TestCase
     wound.trash!
     assert_not Item.exists?(wound.id)
   end
+
+  test "character armor calculation applies Cairn stacking rules and cap at 3" do
+    assert_equal 0, @bram.armor
+
+    # 1. Item 1 (2 Armor) = 2 Armor
+    chainmail = @bram.pack.add_item!(name: "Chainmail", slot_position: 0, bulky: true, armor_option: "2")
+    assert_equal "base", chainmail.armor_kind
+    assert_equal 2, chainmail.armor_value
+    assert_equal "2", chainmail.armor_short_label
+    assert_equal "2 Armor", chainmail.armor_label
+    assert_equal 2, @bram.armor
+
+    # 2. Item 1 (2 Armor) & Item 2 (+1 Armor) = 3 Armor
+    shield = @bram.pack.add_item!(name: "Shield", slot_position: 2, armor_option: "+1")
+    assert shield.bonus_armor?
+    assert_equal "+1 Armor", shield.armor_label
+    assert_equal 3, @bram.armor
+
+    # Extra bonus armor still caps at 3
+    helm = @bram.pack.add_item!(name: "Helm", slot_position: 3, armor_option: "+1")
+    assert_equal 3, @bram.armor
+    helm.destroy!
+
+    # 3. Item 1 (2 Armor) & Item 3 (1 Armor) = 2 Armor (highest base wins)
+    shield.destroy!
+    gambeson = @bram.pack.add_item!(name: "Gambeson", slot_position: 2, armor_option: "1")
+    assert_equal 2, @bram.armor
+    gambeson.destroy!
+
+    # 4. Item 2 (+1 Armor) & Item 4 (+2 Armor) = 3 Armor
+    chainmail.destroy!
+    @bram.pack.add_item!(name: "Shield", slot_position: 0, armor_option: "+1")
+    tower_shield = @bram.pack.add_item!(name: "Ward Ring", petty: true, armor_option: "+2")
+    assert_equal 3, @bram.armor
+
+    # Moving to party storage or trashing stops counting toward character armor
+    tower_shield.trash!
+    assert_equal 1, @bram.armor
+
+    @bram.pack.item_at(0).move_to!(target_container: @wagon, slot_position: 0)
+    assert_equal 0, @bram.armor
+
+    [ "0", "4", "+4", "heavy" ].each do |bad_armor|
+      assert_raises(ActiveRecord::RecordInvalid) do
+        @bram.pack.add_item!(name: "Bad Armor", slot_position: 5, armor_option: bad_armor)
+      end
+    end
+  end
+
+  test "die options validate d4 through d12" do
+    [ 4, 6, 8, 10, 12 ].each_with_index do |sides, idx|
+      weapon = @bram.pack.add_item!(name: "Weapon #{sides}", slot_position: idx, die_sides: sides)
+      assert weapon.has_die?
+      assert_equal "d#{sides}", weapon.die_label
+    end
+
+    [ 2, 3, 20 ].each do |bad_sides|
+      assert_raises(ActiveRecord::RecordInvalid) do
+        @bram.pack.add_item!(name: "Bad Weapon", slot_position: 9, die_sides: bad_sides)
+      end
+    end
+  end
+
+  test "fixed item tags are validated, preserved on partial edits, and stripped when moved to petty" do
+    rifle = @bram.pack.add_item!(
+      name: "Pulse Rifle",
+      slot_position: 0,
+      die_sides: 8,
+      tag_names: [ "Autofire", " precise ", "autofire" ]
+    )
+    assert_equal %w[ autofire precise ], rifle.reload.tag_names
+
+    # Partial update_details! omitting tag_names keeps existing tags
+    rifle.update_details!(name: "Heavy Pulse Rifle", bulky: true)
+    assert_equal %w[ autofire precise ], rifle.reload.tag_names
+
+    # Explicit empty tag_names clears tags
+    rifle.update_details!(name: "Heavy Pulse Rifle", tag_names: [])
+    assert_equal [], rifle.reload.tag_names
+
+    # Re-assign tags and test moving to petty strips them cleanly
+    rifle.update_details!(name: "Carbine", bulky: false, tag_names: %w[ slow blast ])
+    assert_equal %w[ slow blast ], rifle.reload.tag_names
+
+    rifle.move_to!(target_container: @bram.pack, petty: true)
+    assert rifle.reload.petty?
+    assert_equal [], rifle.tag_names
+
+    # Swapping a tagged slotted item into a petty slot also strips tags cleanly
+    grenade = @bram.pack.add_item!(name: "Grenade", slot_position: 2, tag_names: [ "blast" ])
+    rifle.move_to!(target_container: @bram.pack, slot_position: 2)
+    assert grenade.reload.petty?
+    assert_equal [], grenade.tag_names
+
+    # Unknown tags and tags on petty items are rejected
+    assert_raises(ActiveRecord::RecordInvalid) do
+      @bram.pack.add_item!(name: "Custom", slot_position: 5, tag_names: [ "cursed" ])
+    end
+
+    assert_raises(ActiveRecord::RecordInvalid) do
+      @bram.pack.add_item!(name: "Ring", petty: true, tag_names: [ "precise" ])
+    end
+  end
+
+  test "usage tracking defaults to max, clamps 0..max, and stays in slot at zero" do
+    torch = @bram.pack.add_item!(name: "Torch", slot_position: 0, uses_max: 3)
+    assert torch.has_uses?
+    assert_equal 3, torch.uses
+    assert_equal "3/3", torch.uses_label
+    assert_not torch.depleted?
+
+    torch.adjust_uses!(-1)
+    assert_equal 2, torch.reload.uses
+
+    torch.adjust_uses!(-5)
+    assert_equal 0, torch.reload.uses
+    assert torch.depleted?
+    assert torch.active?
+    assert_equal 0, torch.slot_position
+
+    torch.adjust_uses!(10)
+    assert_equal 3, torch.reload.uses
+
+    plain = @bram.pack.add_item!(name: "Crowbar", slot_position: 1)
+    assert_raises(ActiveRecord::RecordInvalid) { plain.adjust_uses!(-1) }
+
+    assert_raises(ActiveRecord::RecordInvalid) do
+      @bram.pack.add_item!(name: "Overfilled", slot_position: 2, uses: 4, uses_max: 3)
+    end
+    assert_raises(ActiveRecord::RecordInvalid) do
+      @bram.pack.add_item!(name: "NoMax", slot_position: 2, uses: 2)
+    end
+    assert_raises(ActiveRecord::RecordInvalid) do
+      @bram.pack.add_item!(name: "ZeroMax", slot_position: 2, uses_max: 0)
+    end
+  end
+
+  test "conditions cannot have armor, die, uses, description, or tags" do
+    wound = @bram.add_condition!(:wound)
+
+    assert_raises(ActiveRecord::RecordInvalid) { wound.update!(armor_option: "1") }
+    assert_raises(ActiveRecord::RecordInvalid) { wound.update!(die_sides: 6) }
+    assert_raises(ActiveRecord::RecordInvalid) { wound.update!(uses_max: 3) }
+    assert_raises(ActiveRecord::RecordInvalid) { wound.update!(description: "Ouch") }
+    assert_raises(ActiveRecord::RecordInvalid) { wound.update!(tag_names: [ "slow" ]) }
+  end
+
+  test "item categories are mutually exclusive, switch cleanly, and validate required category fields" do
+    assert_raises(ActiveRecord::RecordInvalid) do
+      @bram.pack.add_item!(name: "Hybrid 1", slot_position: 0, armor_option: "1", die_sides: 6)
+    end
+    assert_raises(ActiveRecord::RecordInvalid) do
+      @bram.pack.add_item!(name: "Hybrid 2", slot_position: 0, die_sides: 6, uses_max: 2)
+    end
+    assert_raises(ActiveRecord::RecordInvalid) do
+      @bram.pack.add_item!(name: "Hybrid 3", slot_position: 0, armor_option: "+1", uses_max: 2)
+    end
+
+    assert_raises(ActiveRecord::RecordInvalid) do
+      @bram.pack.add_item!(name: "Missing Die", slot_position: 0, item_category: "weapon")
+    end
+    assert_raises(ActiveRecord::RecordInvalid) do
+      @bram.pack.add_item!(name: "Missing Armor", slot_position: 0, item_category: "armor")
+    end
+    assert_raises(ActiveRecord::RecordInvalid) do
+      @bram.pack.add_item!(name: "Missing Uses", slot_position: 0, item_category: "consumable")
+    end
+    assert_raises(ActiveRecord::RecordInvalid) do
+      @bram.pack.add_item!(name: "Unknown Cat", slot_position: 0, item_category: "artifact")
+    end
+
+    item = @bram.pack.add_item!(
+      name: "Plate",
+      slot_position: 0,
+      item_category: "armor",
+      armor_option: "2",
+      description: "  Heavy plate armor  "
+    )
+    assert_equal "armor", item.item_category
+    assert_equal "Armor", item.category_label
+    assert_equal "Heavy plate armor", item.description
+    assert_equal 2, @bram.armor
+
+    # Switch Armor -> Weapon (clears armor fields)
+    item.update_details!(name: "Halberd", item_category: "weapon", die_sides: 10, tag_names: [ "slow" ])
+    assert_equal "weapon", item.reload.item_category
+    assert_nil item.armor_kind
+    assert_nil item.armor_value
+    assert_equal 10, item.die_sides
+    assert_equal 0, @bram.armor
+
+    # Switch Weapon -> Consumable (clears die_sides)
+    item.update_details!(name: "Rations", item_category: "consumable", uses_max: 3)
+    assert_equal "consumable", item.reload.item_category
+    assert_nil item.die_sides
+    assert_equal 3, item.uses
+    assert_equal 3, item.uses_max
+
+    # Switch Consumable -> Gear (clears uses and blank description normalizes to nil)
+    item.update_details!(name: "Crowbar", item_category: "gear", description: "   ")
+    assert_equal "gear", item.reload.item_category
+    assert_nil item.uses
+    assert_nil item.uses_max
+    assert_nil item.description
+
+    assert_raises(ActiveRecord::RecordInvalid) do
+      item.update_details!(name: "Too Long", description: "a" * 1001)
+    end
+  end
 end

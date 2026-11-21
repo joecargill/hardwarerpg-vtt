@@ -72,7 +72,7 @@ class Party < ApplicationRecord
   end
 
   def trashed_items
-    items.trashed.includes(container: :owner).order(trashed_at: :desc)
+    items.trashed.includes(:item_tags, container: :owner).order(trashed_at: :desc)
   end
 
   def create_container_from_preset!(kind)

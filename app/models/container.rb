@@ -38,11 +38,11 @@ class Container < ApplicationRecord
   end
 
   def slotted_items
-    items.active.slotted.order(:slot_position)
+    items.active.slotted.includes(:item_tags).order(:slot_position)
   end
 
   def petty_items
-    items.active.petty.order(:created_at, :id)
+    items.active.petty.includes(:item_tags).order(:created_at, :id)
   end
 
   def slots
@@ -121,9 +121,35 @@ class Container < ApplicationRecord
     plan.bulky_slot
   end
 
-  def add_item!(name:, slot_position: nil, petty: false, bulky: false)
+  def add_item!(
+    name:,
+    slot_position: nil,
+    petty: false,
+    bulky: false,
+    description: nil,
+    item_category: nil,
+    armor_option: nil,
+    die_sides: nil,
+    uses: nil,
+    uses_max: nil,
+    tag_names: nil
+  )
     is_petty = ActiveModel::Type::Boolean.new.cast(petty) == true
     is_bulky = is_petty ? false : (ActiveModel::Type::Boolean.new.cast(bulky) == true)
+
+    item_attributes = {
+      party: party,
+      name: name.to_s.strip,
+      petty: is_petty,
+      bulky: is_bulky,
+      description: description,
+      armor_option: armor_option,
+      die_sides: die_sides.presence,
+      uses: uses.presence,
+      uses_max: uses_max.presence
+    }
+    item_attributes[:item_category] = item_category if item_category.present?
+    item_attributes[:tag_names] = tag_names unless tag_names.nil?
 
     transaction do
       resolved_slot = if is_petty
@@ -131,7 +157,7 @@ class Container < ApplicationRecord
       elsif is_bulky
         slot = resolve_bulky_slot!(desired_slot: slot_position)
         if slot.nil?
-          invalid_item = items.build(party: party, name: name.to_s.strip, bulky: true)
+          invalid_item = items.build(**item_attributes, slot_position: slot_position.presence&.to_i)
           invalid_item.errors.add(:base, "Not enough space in #{display_label} for a bulky item (needs 2 slots)")
           raise ActiveRecord::RecordInvalid, invalid_item
         end
@@ -142,13 +168,7 @@ class Container < ApplicationRecord
         first_available_slot
       end
 
-      items.create!(
-        party: party,
-        name: name.to_s.strip,
-        slot_position: resolved_slot,
-        petty: is_petty,
-        bulky: is_bulky
-      )
+      items.create!(**item_attributes, slot_position: resolved_slot)
     end
   end
 

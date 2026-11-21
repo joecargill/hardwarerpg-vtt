@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_21_125739) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_21_141327) do
   create_table "characters", force: :cascade do |t|
     t.integer "party_id", null: false
     t.string "name", null: false
@@ -44,6 +44,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_21_125739) do
     t.index ["party_id"], name: "index_containers_on_party_id"
   end
 
+  create_table "item_tags", force: :cascade do |t|
+    t.integer "item_id", null: false
+    t.string "name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["item_id", "name"], name: "index_item_tags_on_item_id_and_name", unique: true
+    t.index ["item_id"], name: "index_item_tags_on_item_id"
+  end
+
   create_table "items", force: :cascade do |t|
     t.integer "party_id", null: false
     t.integer "container_id", null: false
@@ -57,6 +66,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_21_125739) do
     t.boolean "bulky", default: false, null: false
     t.string "condition_kind"
     t.integer "condition_value"
+    t.string "armor_kind"
+    t.integer "armor_value"
+    t.integer "die_sides"
+    t.integer "uses"
+    t.integer "uses_max"
+    t.text "description"
     t.index ["container_id", "slot_position"], name: "index_items_on_active_container_slot", unique: true, where: "trashed_at IS NULL AND slot_position IS NOT NULL"
     t.index ["container_id"], name: "index_items_on_container_id"
     t.index ["party_id"], name: "index_items_on_party_id"
@@ -114,6 +129,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_21_125739) do
   add_foreign_key "characters", "parties"
   add_foreign_key "characters", "users", on_delete: :nullify
   add_foreign_key "containers", "parties"
+  add_foreign_key "item_tags", "items", on_delete: :cascade
   add_foreign_key "items", "containers"
   add_foreign_key "items", "parties"
   add_foreign_key "party_invites", "parties"

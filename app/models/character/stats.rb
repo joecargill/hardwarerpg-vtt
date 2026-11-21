@@ -1,6 +1,8 @@
 module Character::Stats
   extend ActiveSupport::Concern
 
+  MAX_ARMOR = 3
+
   STATS = %w[ strength dexterity willpower hp ].freeze
   STAT_LABELS = {
     "strength" => "STR",
@@ -40,6 +42,15 @@ module Character::Stats
 
   def effective_hp
     inventory_full? ? 0 : hp
+  end
+
+  def armor
+    return 0 if pack.nil?
+
+    armor_items = pack.items.active.with_armor.to_a
+    base = armor_items.select(&:base_armor?).map(&:armor_value).max || 0
+    bonus = armor_items.select(&:bonus_armor?).sum(&:armor_value)
+    [ base + bonus, MAX_ARMOR ].min
   end
 
   def effective_stat(stat)
