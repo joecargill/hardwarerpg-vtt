@@ -30,7 +30,7 @@ Quick reference for the core domain models and rules in **Hardware RPG VTT**.
   - Includes `GoldHolder` and `Character::Stats` (`strength`, `dexterity`, `willpower`, `hp`, each with `*_max`; rolled as `3d6` for attributes and `1d6` for HP via `Character.roll_stats`).
   - `belongs_to :party, touch: true` and optional `belongs_to :user`.
   - `has_one :pack, as: :owner, class_name: "Container"` — automatically created with `capacity: 10` (`kind: "pack"`) via `after_create :create_default_pack!`.
-  - Supports free-to-carry **petty items** (`petty: true`, `slot_position: nil`, `bulky: false`), non-editable **Fatigue** (`add_fatigue!` / `remove_fatigue!`), and player adoption/unassignment (`adopt_by!`, `unassign!`).
+  - Supports free-to-carry **petty items** (`petty: true`, `slot_position: nil`, `bulky: false`), slot-occupying **Wound** and **Strain** conditions (`add_condition!` / `update_condition!` / `remove_condition!`, values `1..12`), and player adoption/unassignment (`adopt_by!`, `unassign!`).
   - `effective_hp` returns `0` when all 10 pack slots are full (`inventory_full?`) and restores the underlying `hp` once a slot is freed.
 
 - **`Container`** (`app/models/container.rb`)

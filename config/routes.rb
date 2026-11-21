@@ -22,7 +22,7 @@ Rails.application.routes.draw do
     resource :assignment, only: %i[ create destroy ], module: :characters
     resource :gold, only: :update, module: :characters
     resources :stats, only: :update, module: :characters, param: :name
-    resources :fatigues, only: %i[ create destroy ], module: :characters
+    resources :conditions, only: %i[ create update destroy ], module: :characters
   end
 
   resources :containers, only: [] do

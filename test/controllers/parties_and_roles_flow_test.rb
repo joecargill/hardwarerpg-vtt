@@ -130,8 +130,12 @@ class PartiesAndRolesFlowTest < ActionDispatch::IntegrationTest
     patch character_stat_path(@lyra, :hp), params: { delta: -1 }
     assert_equal 3, @lyra.reload.hp
 
-    assert_difference -> { @pip.pack.items.active.where(fatigue: true).count }, 1 do
-      post character_fatigues_path(@pip)
+    assert_difference -> { @pip.pack.items.active.wounds.count }, 1 do
+      post character_conditions_path(@pip), params: { kind: "wound" }
+    end
+
+    assert_difference -> { @pip.pack.items.active.strains.count }, 1 do
+      post character_conditions_path(@pip), params: { kind: "strain" }
     end
 
     post container_items_path(@lyra.pack), params: { item: { name: "Rope", slot_position: 0 } }

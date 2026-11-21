@@ -268,42 +268,86 @@ class InventoryTest < ActiveSupport::TestCase
     @bram.adjust_stat!(:hp, -1)
     assert_equal 4, @bram.reload.effective_hp
 
-    9.times { |i| @bram.pack.add_item!(name: "Gear #{i}", slot_position: i) }
+    8.times { |i| @bram.pack.add_item!(name: "Gear #{i}", slot_position: i) }
+    @bram.add_condition!(:wound)
     assert_not @bram.inventory_full?
     assert_equal 4, @bram.effective_hp
 
-    fatigue = @bram.add_fatigue!
+    strain = @bram.add_condition!(:strain)
     assert @bram.inventory_full?
     assert_equal 0, @bram.effective_hp
     assert_equal 4, @bram.hp
 
-    @bram.remove_fatigue!(fatigue.id)
+    @bram.remove_condition!(strain.id)
     assert_not @bram.inventory_full?
     assert_equal 4, @bram.effective_hp
   end
 
-  test "fatigue cannot be edited, added to party containers, or moved out of character inventory" do
-    fatigue = @bram.add_fatigue!
-    assert fatigue.fatigue?
+  test "wound and strain default to 1, validate range 1..12, and format display_name" do
+    wound = @bram.add_condition!(:wound)
+    strain = @bram.add_condition!(:strain)
+
+    assert wound.condition?
+    assert wound.wound?
+    assert_not wound.strain?
+    assert_equal 1, wound.condition_value
+    assert_equal "Wound (1)", wound.display_name
+
+    assert strain.condition?
+    assert strain.strain?
+    assert_not strain.wound?
+    assert_equal 1, strain.condition_value
+    assert_equal "Strain (1)", strain.display_name
+
+    @bram.update_condition!(strain.id, value: 9)
+    assert_equal 9, strain.reload.condition_value
+    assert_equal "Strain (9)", strain.display_name
+
+    @bram.update_condition!(wound.id, value: 12)
+    assert_equal 12, wound.reload.condition_value
+    assert_equal "Wound (12)", wound.display_name
+
+    [ 0, 13, -1, 2.5, "abc" ].each do |bad_value|
+      assert_raises(ActiveRecord::RecordInvalid) do
+        @bram.update_condition!(strain.id, value: bad_value)
+      end
+    end
+  end
+
+  test "wound and strain cannot be renamed, added to party containers, or moved out of character inventory" do
+    wound = @bram.add_condition!(:wound)
+    strain = @bram.add_condition!(:strain)
 
     assert_raises(ActiveRecord::RecordInvalid) do
-      fatigue.update_details!(name: "Renamed", bulky: false)
+      wound.update_details!(name: "Renamed", bulky: false)
     end
 
     assert_raises(ActiveRecord::RecordInvalid) do
-      @wagon.add_fatigue!
+      @wagon.add_condition!(:wound)
     end
 
     assert_raises(ActiveRecord::RecordInvalid) do
-      fatigue.move_to!(target_container: @wagon, slot_position: 0)
+      @wagon.add_condition!(:strain)
     end
 
     assert_raises(ActiveRecord::RecordInvalid) do
-      fatigue.move_to!(target_container: @bram.pack, petty: true)
+      strain.move_to!(target_container: @wagon, slot_position: 0)
     end
 
-    # Fatigue can still be reordered within the character's own pack
-    fatigue.move_to!(target_container: @bram.pack, slot_position: 5)
-    assert_equal 5, fatigue.reload.slot_position
+    assert_raises(ActiveRecord::RecordInvalid) do
+      strain.move_to!(target_container: @bram.pack, petty: true)
+    end
+
+    assert_raises(ActiveRecord::RecordInvalid) do
+      wound.move_to!(target_container: @lyra.pack, slot_position: 0)
+    end
+
+    # Wound and Strain can still be reordered within the character's own pack
+    strain.move_to!(target_container: @bram.pack, slot_position: 5)
+    assert_equal 5, strain.reload.slot_position
+
+    # Trashing a condition removes it directly instead of moving to trash
+    wound.trash!
+    assert_not Item.exists?(wound.id)
   end
 end

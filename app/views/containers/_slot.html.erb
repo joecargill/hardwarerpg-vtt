@@ -5,31 +5,104 @@
      data-container-id="<%= container.id %>"
      data-slot-position="<%= slot.position %>">
 
-  <% if slot.item.present? && slot.item.fatigue? %>
-    <div data-item-id="<%= slot.item.id %>"
-         data-item-name="Fatigue"
-         data-action="click->inventory-move#pickUp"
-         class="flex h-full min-h-[44px] cursor-pointer items-center justify-between gap-2 rounded-lg border border-dashed border-rose-500/45 bg-rose-950/35 px-2.5 py-2 shadow-sm transition hover:border-rose-400/70 hover:bg-rose-950/50">
-      <div class="flex min-w-0 items-center gap-2">
-        <span class="w-4 shrink-0 text-center font-mono text-[10px] font-semibold text-rose-400/70 select-none">
-          <%= slot.position + 1 %>
-        </span>
-        <svg class="h-3.5 w-3.5 shrink-0 text-rose-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-          <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.28 7.22a.75.75 0 00-1.06 1.06L8.94 10l-1.72 1.72a.75.75 0 101.06 1.06L10 11.06l1.72 1.72a.75.75 0 101.06-1.06L11.06 10l1.72-1.72a.75.75 0 00-1.06-1.06L10 8.94 8.28 7.22z" clip-rule="evenodd" />
-        </svg>
-        <span class="truncate text-sm font-medium italic text-rose-200/90">
-          Fatigue
-        </span>
+  <% if slot.item.present? && slot.item.condition? %>
+    <% is_strain = slot.item.strain? %>
+    <% card_classes = is_strain ? "border-yellow-400/75 bg-yellow-400/15 hover:border-yellow-300 hover:bg-yellow-400/25" : "border-rose-500/45 bg-rose-950/35 hover:border-rose-400/70 hover:bg-rose-950/50" %>
+    <% index_classes = is_strain ? "text-yellow-300/80" : "text-rose-400/70" %>
+    <% label_classes = is_strain ? "font-semibold text-yellow-200" : "font-medium text-rose-200/90" %>
+    <% action_btn_classes = is_strain ? "text-yellow-300/75 hover:bg-yellow-400/20 hover:text-yellow-100" : "text-rose-300/60 hover:bg-rose-500/20 hover:text-rose-200" %>
+    <% edit_border_classes = is_strain ? "border-yellow-400/80" : "border-rose-400/80" %>
+    <% edit_label_classes = is_strain ? "text-yellow-300" : "text-rose-300" %>
+
+    <div id="<%= dom_id(slot.item, :edit) %>" data-controller="inline-edit" class="h-full min-h-[44px]">
+      <div data-inline-edit-target="display" class="h-full min-h-[44px]">
+        <div data-item-id="<%= slot.item.id %>"
+             data-item-name="<%= slot.item.display_name %>"
+             data-action="click->inventory-move#pickUp"
+             class="flex h-full min-h-[44px] cursor-pointer items-center justify-between gap-2 rounded-lg border border-dashed px-2.5 py-2 shadow-sm transition <%= card_classes %>">
+          <div class="flex min-w-0 items-center gap-2">
+            <span class="w-4 shrink-0 text-center font-mono text-[10px] font-semibold select-none <%= index_classes %>">
+              <%= slot.position + 1 %>
+            </span>
+            <% if is_strain %>
+              <svg class="h-3.5 w-3.5 shrink-0 text-yellow-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path d="M11.983 1.907a.75.75 0 00-1.292-.657l-8.5 9.5A.75.75 0 002.75 12h6.572l-1.305 6.093a.75.75 0 001.292.657l8.5-9.5A.75.75 0 0017.25 8h-6.572l1.305-6.093z" />
+              </svg>
+            <% else %>
+              <svg class="h-3.5 w-3.5 shrink-0 text-rose-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.28 7.22a.75.75 0 00-1.06 1.06L8.94 10l-1.72 1.72a.75.75 0 101.06 1.06L10 11.06l1.72 1.72a.75.75 0 101.06-1.06L11.06 10l1.72-1.72a.75.75 0 00-1.06-1.06L10 8.94 8.28 7.22z" clip-rule="evenodd" />
+              </svg>
+            <% end %>
+            <span class="truncate text-sm italic <%= label_classes %>" title="<%= slot.item.display_name %>">
+              <%= slot.item.display_name %>
+            </span>
+          </div>
+
+          <div class="flex shrink-0 items-center gap-0.5">
+            <button type="button"
+                    data-action="click->inline-edit#open"
+                    title="Edit <%= slot.item.condition_label %>"
+                    aria-label="Edit <%= slot.item.display_name %>"
+                    class="cursor-pointer rounded p-1 opacity-75 transition group-hover:opacity-100 <%= action_btn_classes %>">
+              <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path d="M2.695 14.763l-1.262 3.154a.5.5 0 00.65.65l3.155-1.262a4 4 0 001.343-.885L17.5 5.5a2.121 2.121 0 00-3-3L3.58 13.42a4 4 0 00-.885 1.343z" />
+              </svg>
+            </button>
+
+            <%= button_to character_condition_path(container.owner, slot.item), method: :delete,
+                  title: "Remove #{slot.item.condition_label}",
+                  "aria-label": "Remove #{slot.item.display_name}",
+                  class: "cursor-pointer rounded p-1 transition #{action_btn_classes}" do %>
+              <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
+              </svg>
+            <% end %>
+          </div>
+        </div>
       </div>
 
-      <%= button_to character_fatigue_path(container.owner, slot.item), method: :delete,
-            title: "Remove Fatigue",
-            "aria-label": "Remove Fatigue",
-            class: "shrink-0 cursor-pointer rounded p-1 text-rose-300/60 transition hover:bg-rose-500/20 hover:text-rose-200" do %>
-        <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-          <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
-        </svg>
-      <% end %>
+      <%# Edit Mode (Value 1-12) %>
+      <div data-inline-edit-target="form" class="hidden">
+        <%= form_with url: character_condition_path(container.owner, slot.item),
+              method: :patch,
+              class: "flex flex-wrap h-full min-h-[44px] items-center justify-between gap-1.5 rounded-lg border bg-stone-900 px-2.5 py-1.5 shadow-md #{edit_border_classes}" do |f| %>
+          <span class="text-xs font-semibold italic <%= edit_label_classes %>">
+            <%= slot.item.condition_label %>
+          </span>
+
+          <div class="flex items-center gap-1">
+            <button type="button"
+                    data-action="click->inline-edit#decrement"
+                    title="Decrease <%= slot.item.condition_label %>"
+                    aria-label="Decrease <%= slot.item.condition_label %>"
+                    class="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded border border-stone-700 bg-stone-800 font-mono text-xs font-bold text-stone-200 transition hover:border-amber-400 hover:text-amber-300">
+              -
+            </button>
+
+            <input type="number"
+                   name="condition_value"
+                   value="<%= slot.item.condition_value %>"
+                   min="1"
+                   max="12"
+                   required
+                   aria-label="<%= slot.item.condition_label %> value"
+                   data-inline-edit-target="input"
+                   data-action="keydown->inline-edit#keydown"
+                   class="w-11 rounded border border-stone-700 bg-stone-950 px-1 py-0.5 text-center font-mono text-sm font-bold text-stone-100 focus:border-amber-400 focus:outline-none">
+
+            <button type="button"
+                    data-action="click->inline-edit#increment"
+                    title="Increase <%= slot.item.condition_label %>"
+                    aria-label="Increase <%= slot.item.condition_label %>"
+                    class="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded border border-stone-700 bg-stone-800 font-mono text-xs font-bold text-stone-200 transition hover:border-amber-400 hover:text-amber-300">
+              +
+            </button>
+
+            <%= save_icon_button(title: "Save #{slot.item.condition_label}") %>
+            <%= cancel_icon_button(action: "click->inline-edit#close", title: "Cancel") %>
+          </div>
+        <% end %>
+      </div>
     </div>
   <% elsif slot.item.present? %>
     <div id="<%= dom_id(slot.item, :edit) %>" data-controller="inline-edit" class="h-full min-h-[44px]">

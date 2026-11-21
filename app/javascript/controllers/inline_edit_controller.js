@@ -48,14 +48,19 @@ export default class extends Controller {
 
   increment(event) {
     event.preventDefault()
-    const current = parseInt(this.inputTarget.value, 10) || 0
-    this.inputTarget.value = current + 1
+    const min = this.inputTarget.min !== "" ? parseInt(this.inputTarget.min, 10) : 0
+    const max = this.inputTarget.max !== "" ? parseInt(this.inputTarget.max, 10) : Infinity
+    const parsed = parseInt(this.inputTarget.value, 10)
+    const current = Number.isNaN(parsed) ? min : parsed
+    this.inputTarget.value = Math.min(max, current + 1)
   }
 
   decrement(event) {
     event.preventDefault()
-    const current = parseInt(this.inputTarget.value, 10) || 0
-    this.inputTarget.value = Math.max(0, current - 1)
+    const min = this.inputTarget.min !== "" ? parseInt(this.inputTarget.min, 10) : 0
+    const parsed = parseInt(this.inputTarget.value, 10)
+    const current = Number.isNaN(parsed) ? min : parsed
+    this.inputTarget.value = Math.max(min, current - 1)
   }
 
   keydown(event) {

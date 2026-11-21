@@ -95,15 +95,38 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_equal 13, @bram.reload.strength
   end
 
-  test "adding and removing fatigue via RESTful fatigues resource" do
-    assert_difference -> { @bram.pack.items.active.where(fatigue: true).count }, 1 do
-      post character_fatigues_path(@bram)
+  test "adding, updating, and removing wound and strain via RESTful conditions resource" do
+    assert_difference -> { @bram.pack.items.active.wounds.count }, 1 do
+      post character_conditions_path(@bram), params: { kind: "wound" }
     end
     assert_redirected_to character_path(@bram)
 
-    fatigue = @bram.pack.items.active.find_by!(fatigue: true)
-    assert_difference -> { @bram.pack.items.active.where(fatigue: true).count }, -1 do
-      delete character_fatigue_path(@bram, fatigue)
+    assert_difference -> { @bram.pack.items.active.strains.count }, 1 do
+      post character_conditions_path(@bram), params: { kind: "strain" }
+    end
+    assert_redirected_to character_path(@bram)
+
+    wound = @bram.pack.items.active.wounds.first!
+    strain = @bram.pack.items.active.strains.first!
+    assert_equal 1, wound.condition_value
+    assert_equal 1, strain.condition_value
+
+    patch character_condition_path(@bram, strain), params: { condition_value: 9 }
+    assert_redirected_to character_path(@bram)
+    assert_equal 9, strain.reload.condition_value
+
+    patch character_condition_path(@bram, strain), params: { condition_value: 15 }
+    assert_redirected_to character_path(@bram)
+    assert_equal 9, strain.reload.condition_value
+
+    get character_path(@bram)
+    assert_response :success
+    assert_select "span", text: "Wound (1)"
+    assert_select "span", text: "Strain (9)"
+
+    assert_difference -> { @bram.pack.items.active.conditions.count }, -2 do
+      delete character_condition_path(@bram, wound)
+      delete character_condition_path(@bram, strain)
     end
     assert_redirected_to character_path(@bram)
   end

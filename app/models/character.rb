@@ -43,12 +43,16 @@ class Character < ApplicationRecord
     update!(user: nil)
   end
 
-  def add_fatigue!
-    pack.add_fatigue!
+  def add_condition!(kind, value: 1)
+    pack.add_condition!(kind, value: value)
   end
 
-  def remove_fatigue!(item_id)
-    pack.items.active.where(fatigue: true).find(item_id).destroy!
+  def update_condition!(item_id, value:)
+    pack.items.active.conditions.find(item_id).update_condition_value!(value)
+  end
+
+  def remove_condition!(item_id)
+    pack.items.active.conditions.find(item_id).destroy!
   end
 
   private

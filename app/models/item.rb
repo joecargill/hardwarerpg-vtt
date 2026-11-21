@@ -2,21 +2,50 @@ class Item < ApplicationRecord
   include Item::Movable
   include Item::Trashable
 
+  CONDITION_KINDS = %w[ wound strain ].freeze
+  CONDITION_VALUE_RANGE = (1..12).freeze
+
   belongs_to :party, touch: true
   belongs_to :container, touch: true
 
   scope :slotted, -> { where(petty: false).where.not(slot_position: nil) }
   scope :petty, -> { where(petty: true) }
+  scope :conditions, -> { where.not(condition_kind: nil) }
+  scope :wounds, -> { where(condition_kind: "wound") }
+  scope :strains, -> { where(condition_kind: "strain") }
 
   before_validation :clear_bulky_if_petty
 
   validates :name, presence: true, length: { maximum: 120 }
+  validates :condition_kind, inclusion: { in: CONDITION_KINDS }, allow_nil: true
+  validates :condition_value, numericality: { only_integer: true, in: CONDITION_VALUE_RANGE }, if: :condition?
+  validates :condition_value, absence: true, unless: :condition?
   validate :slot_within_container_capacity
   validate :no_slot_overlap_in_container
   validate :petty_only_in_character_pack
-  validate :fatigue_only_in_character_pack
-  validate :fatigue_cannot_be_petty_or_bulky
+  validate :condition_only_in_character_pack
+  validate :condition_cannot_be_petty_or_bulky
   validate :active_slotted_item_has_position
+
+  def condition?
+    condition_kind.present?
+  end
+
+  def wound?
+    condition_kind == "wound"
+  end
+
+  def strain?
+    condition_kind == "strain"
+  end
+
+  def condition_label
+    condition_kind&.capitalize
+  end
+
+  def display_name
+    condition? ? "#{condition_label} (#{condition_value})" : name
+  end
 
   def slot_size
     return 0 if petty?
@@ -30,9 +59,18 @@ class Item < ApplicationRecord
     (slot_position...(slot_position + slot_size)).to_a
   end
 
+  def update_condition_value!(value)
+    unless condition?
+      errors.add(:base, "Only Wounds and Strains have a value")
+      raise ActiveRecord::RecordInvalid, self
+    end
+
+    update!(condition_value: value)
+  end
+
   def update_details!(name:, bulky: nil)
-    if fatigue?
-      errors.add(:base, "Fatigue cannot be edited")
+    if condition?
+      errors.add(:base, "#{condition_label} cannot be renamed or made bulky")
       raise ActiveRecord::RecordInvalid, self
     end
 
@@ -84,16 +122,16 @@ class Item < ApplicationRecord
       errors.add(:petty, "items can only be stored in a character pack")
     end
 
-    def fatigue_only_in_character_pack
-      return unless fatigue? && container.present? && !container.character_pack?
+    def condition_only_in_character_pack
+      return unless condition? && container.present? && !container.character_pack?
 
-      errors.add(:fatigue, "can only be added to a character inventory")
+      errors.add(:base, "#{condition_label} can only be added to a character inventory")
     end
 
-    def fatigue_cannot_be_petty_or_bulky
-      return unless fatigue?
+    def condition_cannot_be_petty_or_bulky
+      return unless condition?
 
-      errors.add(:fatigue, "cannot be petty or bulky") if petty? || bulky?
+      errors.add(:base, "#{condition_label} cannot be petty or bulky") if petty? || bulky?
     end
 
     def active_slotted_item_has_position

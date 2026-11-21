@@ -152,25 +152,33 @@ class Container < ApplicationRecord
     end
   end
 
-  def add_fatigue!
+  def add_condition!(kind, value: 1)
+    normalized_kind = kind.to_s
+    unless Item::CONDITION_KINDS.include?(normalized_kind)
+      raise ArgumentError, "Unknown condition kind: #{kind}"
+    end
+
+    label = normalized_kind.capitalize
+
     unless character_pack?
-      invalid_item = items.build(party: party, name: "Fatigue", fatigue: true)
-      invalid_item.errors.add(:fatigue, "can only be added to a character inventory")
+      invalid_item = items.build(party: party, name: label, condition_kind: normalized_kind, condition_value: value)
+      invalid_item.errors.add(:base, "#{label} can only be added to a character inventory")
       raise ActiveRecord::RecordInvalid, invalid_item
     end
 
     slot = first_available_slot(size: 1)
     if slot.nil?
-      invalid_item = items.build(party: party, name: "Fatigue", fatigue: true)
+      invalid_item = items.build(party: party, name: label, condition_kind: normalized_kind, condition_value: value)
       invalid_item.errors.add(:base, "#{display_label} is full")
       raise ActiveRecord::RecordInvalid, invalid_item
     end
 
     items.create!(
       party: party,
-      name: "Fatigue",
+      name: label,
       slot_position: slot,
-      fatigue: true,
+      condition_kind: normalized_kind,
+      condition_value: value,
       petty: false,
       bulky: false
     )

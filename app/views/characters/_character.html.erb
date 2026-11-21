@@ -33,14 +33,20 @@
           <% end %>
         </div>
 
-        <div class="mt-0.5 flex items-center gap-2">
-          <p class="text-xs text-stone-400">
+        <div class="mt-0.5 flex flex-wrap items-center gap-1.5">
+          <p class="text-xs text-stone-400 mr-0.5">
             <%= character.occupied_slot_count %> / <%= character.capacity %> slots
           </p>
-          <%= button_to "+ Fatigue", character_fatigues_path(character),
+          <%= button_to "+ Wound", character_conditions_path(character),
+                params: { kind: "wound" },
                 disabled: character.inventory_full?,
-                title: "Add 1 Fatigue to inventory",
-                class: "cursor-pointer rounded border border-stone-700 bg-stone-800/80 px-1.5 py-0.5 text-[10px] font-medium text-stone-300 transition hover:border-stone-500 hover:text-stone-100 disabled:cursor-not-allowed disabled:opacity-40" %>
+                title: "Add Wound (1) to inventory",
+                class: "cursor-pointer rounded border border-rose-500/45 bg-rose-950/50 px-1.5 py-0.5 text-[10px] font-medium text-rose-200 transition hover:border-rose-400/75 hover:bg-rose-950/80 disabled:cursor-not-allowed disabled:opacity-40" %>
+          <%= button_to "+ Strain", character_conditions_path(character),
+                params: { kind: "strain" },
+                disabled: character.inventory_full?,
+                title: "Add Strain (1) to inventory",
+                class: "cursor-pointer rounded border border-yellow-400/60 bg-yellow-400/15 px-1.5 py-0.5 text-[10px] font-semibold text-yellow-200 transition hover:border-yellow-300 hover:bg-yellow-400/25 disabled:cursor-not-allowed disabled:opacity-40" %>
         </div>
       </div>
     </div>

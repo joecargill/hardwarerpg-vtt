@@ -9,13 +9,13 @@ module Item::Movable
 
     is_petty = ActiveModel::Type::Boolean.new.cast(petty)
 
-    if fatigue?
+    if condition?
       if is_petty
-        errors.add(:fatigue, "cannot be moved to petty items")
+        errors.add(:base, "#{condition_label} cannot be moved to petty items")
         raise ActiveRecord::RecordInvalid, self
       end
       unless target_container == container
-        errors.add(:fatigue, "cannot be moved out of a character's inventory")
+        errors.add(:base, "#{condition_label} cannot be moved out of a character's inventory")
         raise ActiveRecord::RecordInvalid, self
       end
     end
@@ -131,8 +131,8 @@ module Item::Movable
       source_slot = slot_position
       source_petty = petty
 
-      if occupant.fatigue? && (source_container != target_container || source_petty)
-        errors.add(:base, "Fatigue cannot be swapped out of a character's inventory")
+      if occupant.condition? && (source_container != target_container || source_petty)
+        errors.add(:base, "#{occupant.condition_label} cannot be swapped out of a character's inventory")
         raise ActiveRecord::RecordInvalid, self
       end
 
