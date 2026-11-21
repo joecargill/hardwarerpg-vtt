@@ -7,11 +7,19 @@ class User < ApplicationRecord
   has_many :created_party_invites, class_name: "PartyInvite", foreign_key: :created_by_id, dependent: :destroy
 
   normalizes :email_address, with: ->(e) { e.strip.downcase }
+  normalizes :name, with: ->(n) { n.strip.presence }
 
   validates :email_address, presence: true,
                             uniqueness: { case_sensitive: false },
                             format: { with: URI::MailTo::EMAIL_REGEXP }
+  validates :name, length: { maximum: 80 }, allow_nil: true
   validates :password, length: { minimum: 8 }, if: -> { password.present? }
+
+  after_commit :touch_parties, on: :update, if: :saved_change_to_name?
+
+  def display_name
+    name.presence || email_address
+  end
 
   def player_characters
     Character.joins(party: :party_memberships)
@@ -29,4 +37,9 @@ class User < ApplicationRecord
   def accessible_items
     Item.where(party_id: party_memberships.select(:party_id))
   end
+
+  private
+    def touch_parties
+      parties.find_each(&:touch)
+    end
 end

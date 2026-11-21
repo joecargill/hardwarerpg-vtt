@@ -19,8 +19,8 @@
               Yours
             </span>
           <% elsif character.user.present? %>
-            <span class="max-w-[9rem] truncate text-[11px] text-stone-400" title="Played by <%= character.user.email_address %>">
-              <%= character.user.email_address %>
+            <span class="max-w-[9rem] truncate text-[11px] text-stone-400" title="Played by <%= character.user.display_name %>">
+              <%= character.user.display_name %>
             </span>
           <% else %>
             <span class="rounded-full border border-stone-700 bg-stone-800/80 px-1.5 py-0.5 text-[10px] font-medium text-stone-400">

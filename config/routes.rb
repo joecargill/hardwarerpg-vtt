@@ -3,6 +3,7 @@ Rails.application.routes.draw do
 
   resource :session, only: %i[ new create destroy ]
   resource :registration, only: %i[ new create ]
+  resource :profile, only: %i[ edit update ]
   resources :passwords, param: :token, only: %i[ new create edit update ]
 
   resources :invites, controller: "party_invites", param: :token, only: :show do

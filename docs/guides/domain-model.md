@@ -7,7 +7,8 @@ Quick reference for the core domain models and rules in **Hardware RPG VTT**.
 ## Core Models
 
 - **`User`** (`app/models/user.rb`)
-  - Rails 8 built-in authentication (`has_secure_password`, normalized lowercase `email_address`, `password >= 8` chars, `has_many :sessions`, expiring signed password reset tokens).
+  - Rails 8 built-in authentication (`has_secure_password`, normalized lowercase `email_address`, optional `name` up to 80 chars, `password >= 8` chars, `has_many :sessions`, expiring signed password reset tokens).
+  - Exposes `display_name` (returns `name` when set, falling back to `email_address`) and touches joined parties on name change so Turbo 8 refreshes open party views.
   - Connected to parties through `party_memberships` and owns `characters` (`dependent: :nullify`).
   - Exposes `player_characters` (characters assigned to this user in parties where they hold the `player` role) plus `accessible_characters`, `accessible_containers`, and `accessible_items` scoped to joined parties.
 

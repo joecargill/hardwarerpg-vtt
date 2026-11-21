@@ -6,6 +6,22 @@ class UserTest < ActiveSupport::TestCase
     assert_equal("downcased@example.com", user.email_address)
   end
 
+  test "normalizes name and falls back to email_address for display_name" do
+    user = User.new(email_address: "player@example.com", name: "  Alice  ")
+    assert_equal "Alice", user.name
+    assert_equal "Alice", user.display_name
+
+    user.name = "   "
+    assert_nil user.name
+    assert_equal "player@example.com", user.display_name
+  end
+
+  test "validates name max length" do
+    user = User.new(email_address: "long@example.com", name: "A" * 81, password: "password123", password_confirmation: "password123")
+    assert_not user.valid?
+    assert_includes user.errors[:name], "is too long (maximum is 80 characters)"
+  end
+
   test "validates email_address presence, uniqueness, and format" do
     blank_user = User.new(email_address: " ", password: "password123", password_confirmation: "password123")
     assert_not blank_user.valid?

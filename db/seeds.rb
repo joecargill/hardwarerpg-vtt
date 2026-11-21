@@ -3,14 +3,18 @@
 seed_password = "Password123!"
 
 gm = User.find_or_create_by!(email_address: "gm@hardwarerpg.test") do |u|
+  u.name = "Sam"
   u.password = seed_password
   u.password_confirmation = seed_password
 end
+gm.update!(name: "Sam") if gm.name.nil?
 
 alice = User.find_or_create_by!(email_address: "alice@hardwarerpg.test") do |u|
+  u.name = "Alice"
   u.password = seed_password
   u.password_confirmation = seed_password
 end
+alice.update!(name: "Alice") if alice.name.nil?
 
 bob = User.find_or_create_by!(email_address: "bob@hardwarerpg.test") do |u|
   u.password = seed_password
