@@ -1,0 +1,203 @@
+<%# locals: (item:) %>
+<%
+  title = if item.persisted?
+    item.petty? ? "Edit Petty Item" : "Edit Item"
+  else
+    item.petty? ? "New Petty Item" : "New Item"
+  end
+
+  subtitle = if item.petty?
+    "#{item.container.display_label} · Petty"
+  elsif item.slot_position.present?
+    "#{item.container.display_label} · Slot #{item.slot_position + 1}"
+  else
+    item.container.display_label
+  end
+
+  selected_category = Item::CATEGORIES.include?(item.item_category) ? item.item_category : "gear"
+%>
+
+<div data-item-dialog-content class="p-5 space-y-4">
+  <header class="flex items-start justify-between gap-3 border-b border-stone-800 pb-3">
+    <div>
+      <h2 class="text-base font-bold text-stone-100"><%= title %></h2>
+      <p class="mt-0.5 text-xs text-stone-400"><%= subtitle %></p>
+    </div>
+
+    <button type="button"
+            data-action="click->item-dialog#close"
+            title="Close"
+            aria-label="Close"
+            class="cursor-pointer rounded-lg p-1 text-stone-400 transition hover:bg-stone-800 hover:text-stone-100">
+      <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+        <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
+      </svg>
+    </button>
+  </header>
+
+  <%= form_with model: item.persisted? ? item : [ item.container, item ], class: "space-y-4" do |f| %>
+    <% if item.errors.any? %>
+      <div role="alert" class="rounded-xl border border-rose-500/40 bg-rose-950/60 px-3 py-2 text-xs text-rose-200">
+        <ul class="list-disc space-y-0.5 pl-4">
+          <% item.errors.full_messages.each do |message| %>
+            <li><%= message %></li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+
+    <% if item.new_record? %>
+      <%= f.hidden_field :slot_position %>
+      <%= f.hidden_field :petty %>
+    <% end %>
+
+    <div>
+      <%= f.label :name, class: "block text-xs font-semibold uppercase tracking-wider text-stone-400" %>
+      <%= f.text_field :name,
+            required: true,
+            maxlength: 120,
+            autocomplete: "off",
+            placeholder: "e.g. Longsword, Chainmail, Torch...",
+            data: { autofocus: true },
+            class: "mt-1 w-full rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-sm text-stone-100 placeholder-stone-500 focus:border-amber-500 focus:outline-none" %>
+    </div>
+
+    <div>
+      <%= f.label :description, class: "block text-xs font-semibold uppercase tracking-wider text-stone-400" %>
+      <%= f.text_area :description,
+            rows: 3,
+            maxlength: 1000,
+            placeholder: "Notes, rules, or special effects...",
+            class: "mt-1 w-full rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-sm text-stone-100 placeholder-stone-500 focus:border-amber-500 focus:outline-none" %>
+    </div>
+
+    <div>
+      <span class="block text-xs font-semibold uppercase tracking-wider text-stone-400">Item Type</span>
+      <div class="mt-2 flex flex-wrap gap-2">
+        <% Item::CATEGORIES.each do |category| %>
+          <label class="inline-flex cursor-pointer items-center select-none">
+            <%= radio_button_tag "item[item_category]", category, selected_category == category,
+                  id: "item_category_#{category}",
+                  class: "peer sr-only",
+                  data: {
+                    item_dialog_target: "categoryRadio",
+                    action: "change->item-dialog#selectCategory"
+                  } %>
+            <span class="rounded-full border border-stone-700 bg-stone-950 px-3 py-1 text-xs font-medium text-stone-300 transition hover:border-stone-500 peer-checked:border-amber-500/70 peer-checked:bg-amber-500/20 peer-checked:text-amber-200 peer-focus-visible:ring-2 peer-focus-visible:ring-amber-400">
+              <%= Item::CATEGORY_LABELS[category] %>
+            </span>
+          </label>
+        <% end %>
+      </div>
+    </div>
+
+    <%# Weapon Panel (Die) %>
+    <div data-item-dialog-target="categoryPanel"
+         data-category="weapon"
+         class="<%= 'hidden' unless selected_category == 'weapon' %>">
+      <span class="block text-xs font-semibold uppercase tracking-wider text-stone-400">Die</span>
+      <div class="mt-2 flex flex-wrap gap-2">
+        <% Item::DIE_SIDES.each do |sides| %>
+          <label class="inline-flex cursor-pointer items-center select-none">
+            <%= radio_button_tag "item[die_sides]", sides, item.die_sides == sides,
+                  id: "item_die_sides_#{sides}",
+                  disabled: selected_category != "weapon",
+                  class: "peer sr-only" %>
+            <span class="inline-flex items-center gap-1 rounded-full border border-stone-700 bg-stone-950 px-3 py-1 font-mono text-xs font-semibold text-stone-300 transition hover:border-stone-500 peer-checked:border-violet-400/70 peer-checked:bg-violet-500/20 peer-checked:text-violet-200 peer-focus-visible:ring-2 peer-focus-visible:ring-violet-400">
+              <%= die_icon(classes: "h-3 w-3 opacity-80") %>
+              <span>d<%= sides %></span>
+            </span>
+          </label>
+        <% end %>
+      </div>
+    </div>
+
+    <%# Armor Panel %>
+    <div data-item-dialog-target="categoryPanel"
+         data-category="armor"
+         class="<%= 'hidden' unless selected_category == 'armor' %>">
+      <span class="block text-xs font-semibold uppercase tracking-wider text-stone-400">Armor Value</span>
+      <div class="mt-2 flex flex-wrap gap-2">
+        <% Item::Armorable::ARMOR_OPTIONS.each do |label, value| %>
+          <% armor_id = value.start_with?("+") ? "bonus_#{value.delete('+')}" : value %>
+          <label class="inline-flex cursor-pointer items-center select-none">
+            <%= radio_button_tag "item[armor_option]", value, item.armor_option == value,
+                  id: "item_armor_option_#{armor_id}",
+                  disabled: selected_category != "armor",
+                  class: "peer sr-only" %>
+            <span class="rounded-full border border-stone-700 bg-stone-950 px-3 py-1 text-xs font-medium text-stone-300 transition hover:border-stone-500 peer-checked:border-sky-400/70 peer-checked:bg-sky-500/20 peer-checked:text-sky-200 peer-focus-visible:ring-2 peer-focus-visible:ring-sky-400">
+              <%= label %>
+            </span>
+          </label>
+        <% end %>
+      </div>
+    </div>
+
+    <%# Consumable Panel (Uses) %>
+    <div data-item-dialog-target="categoryPanel"
+         data-category="consumable"
+         class="<%= 'hidden' unless selected_category == 'consumable' %>">
+      <span class="block text-xs font-semibold uppercase tracking-wider text-stone-400">Uses</span>
+      <div class="mt-1 grid grid-cols-2 gap-3">
+        <div>
+          <%= f.label :uses, "Current", class: "block text-[11px] text-stone-400" %>
+          <%= f.number_field :uses,
+                min: 0,
+                max: 999,
+                placeholder: "Auto",
+                disabled: selected_category != "consumable",
+                data: { item_dialog_target: "usesInput" },
+                class: "mt-1 w-full rounded-lg border border-stone-700 bg-stone-950 px-3 py-1.5 font-mono text-sm text-stone-100 placeholder-stone-500 focus:border-amber-500 focus:outline-none" %>
+        </div>
+
+        <div>
+          <%= f.label :uses_max, "Max", class: "block text-[11px] text-stone-400" %>
+          <%= f.number_field :uses_max,
+                min: 1,
+                max: 999,
+                placeholder: "e.g. 3",
+                disabled: selected_category != "consumable",
+                data: { action: "input->item-dialog#onUsesMaxInput" },
+                class: "mt-1 w-full rounded-lg border border-stone-700 bg-stone-950 px-3 py-1.5 font-mono text-sm text-stone-100 placeholder-stone-500 focus:border-amber-500 focus:outline-none" %>
+        </div>
+      </div>
+      <p class="mt-1 text-[11px] text-stone-500">Set Max only to start full.</p>
+    </div>
+
+    <% unless item.petty? %>
+      <div>
+        <span class="block text-xs font-semibold uppercase tracking-wider text-stone-400">Tags</span>
+        <%= hidden_field_tag "item[tag_names][]", "" %>
+        <div class="mt-2 flex flex-wrap gap-2">
+          <label class="inline-flex cursor-pointer items-center select-none" title="Takes 2 slots">
+            <%= f.check_box :bulky, class: "peer sr-only" %>
+            <span class="rounded-full border border-stone-700 bg-stone-950 px-3 py-1 text-xs font-medium text-stone-300 transition hover:border-stone-500 peer-checked:border-amber-500/70 peer-checked:bg-amber-500/20 peer-checked:text-amber-200 peer-focus-visible:ring-2 peer-focus-visible:ring-amber-400">
+              Bulky
+            </span>
+          </label>
+
+          <% Item::Taggable::TAGS.each do |tag| %>
+            <label class="inline-flex cursor-pointer items-center select-none">
+              <%= check_box_tag "item[tag_names][]", tag, item.tag_names.include?(tag),
+                    id: "item_tag_#{tag}",
+                    class: "peer sr-only" %>
+              <span class="rounded-full border border-stone-700 bg-stone-950 px-3 py-1 text-xs font-medium italic text-stone-300 transition hover:border-stone-500 peer-checked:border-amber-500/70 peer-checked:bg-amber-500/20 peer-checked:text-amber-200 peer-focus-visible:ring-2 peer-focus-visible:ring-amber-400">
+                <%= item.tag_label(tag) %>
+              </span>
+            </label>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+
+    <footer class="flex items-center justify-end gap-2 border-t border-stone-800 pt-3">
+      <button type="button"
+              data-action="click->item-dialog#close"
+              class="cursor-pointer rounded-lg border border-stone-700 bg-stone-800 px-3 py-1.5 text-xs font-semibold text-stone-300 transition hover:border-stone-500 hover:text-stone-100">
+        Cancel
+      </button>
+      <%= f.submit item.persisted? ? "Save Changes" : "Add Item",
+            class: "cursor-pointer rounded-lg bg-amber-500 px-4 py-1.5 text-xs font-semibold text-stone-950 transition hover:bg-amber-400" %>
+    </footer>
+  <% end %>
+</div>

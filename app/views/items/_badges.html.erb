@@ -1,0 +1,35 @@
+<%# locals: (item:, overflow_target: false) %>
+<% if item.armor? %>
+  <% armor_data = overflow_target ? { tag_overflow_target: "tag", tag_label: item.armor_label } : {} %>
+  <%= tag.span(
+        class: "inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded border border-sky-400/45 bg-sky-500/15 px-1.5 py-0.5 font-mono text-[10px] leading-tight font-semibold text-sky-200",
+        title: item.armor_label,
+        data: armor_data
+      ) do %>
+    <svg class="h-2.5 w-2.5 text-sky-300" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+      <path fill-rule="evenodd" d="M9.661 2.237a.531.531 0 01.678 0 11.947 11.947 0 007.078 2.749.5.5 0 01.479.425c.069.52.104 1.05.104 1.59 0 5.162-3.26 9.563-7.834 11.256a.48.48 0 01-.332 0C5.26 16.564 2 12.163 2 7c0-.538.035-1.069.104-1.589a.5.5 0 01.48-.425 11.947 11.947 0 007.077-2.75z" clip-rule="evenodd" />
+    </svg>
+    <span><%= item.armor_short_label %></span>
+  <% end %>
+<% end %>
+<% if item.has_uses? %>
+  <% uses_text = pluralize(item.uses, "use") %>
+  <% uses_data = overflow_target ? { tag_overflow_target: "tag", tag_label: uses_text } : {} %>
+  <%= tag.span(
+        uses_text,
+        class: "inline-flex shrink-0 items-center whitespace-nowrap rounded border px-1.5 py-0.5 font-mono text-[10px] leading-tight font-semibold #{item.depleted? ? 'border-rose-500/45 bg-rose-950/40 text-rose-300' : 'border-stone-600/70 bg-stone-900/80 text-stone-200'}",
+        title: "#{uses_text} remaining",
+        data: uses_data
+      ) %>
+<% end %>
+<% if item.has_die? %>
+  <% die_data = overflow_target ? { tag_overflow_target: "tag", tag_label: item.die_label } : {} %>
+  <%= tag.span(
+        class: "inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded border border-violet-400/45 bg-violet-500/15 px-1.5 py-0.5 font-mono text-[10px] leading-tight font-semibold text-violet-200",
+        title: "Roll #{item.die_label}",
+        data: die_data
+      ) do %>
+    <%= die_icon(classes: "h-2.5 w-2.5 text-violet-300") %>
+    <span><%= item.die_label %></span>
+  <% end %>
+<% end %>

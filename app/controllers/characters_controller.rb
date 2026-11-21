@@ -8,7 +8,7 @@ class CharactersController < ApplicationController
   end
 
   def show
-    @character = Current.user.accessible_characters.includes(:user, party: :party_memberships, pack: :items).find(params[:id])
+    @character = Current.user.accessible_characters.includes(:user, party: :party_memberships, pack: { items: :item_tags }).find(params[:id])
     @membership = @character.party.membership_for(Current.user)
   end
 

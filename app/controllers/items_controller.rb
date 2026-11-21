@@ -1,23 +1,54 @@
 class ItemsController < ApplicationController
+  def show
+    @item = Current.user.accessible_items.includes(:item_tags, container: :owner).find(params[:id])
+    if @item.condition?
+      redirect_back_or_to @item.party, alert: "#{@item.condition_label} cannot be viewed here"
+    end
+  end
+
+  def new
+    @container = Current.user.accessible_containers.find(params[:container_id])
+    is_petty = ActiveModel::Type::Boolean.new.cast(params[:petty]) == true && @container.supports_petty?
+
+    @item = @container.items.build(
+      party: @container.party,
+      name: params[:name].to_s,
+      slot_position: params[:slot_position].presence&.to_i,
+      petty: is_petty
+    )
+  end
+
   def create
     @container = Current.user.accessible_containers.find(params[:container_id])
-    @container.add_item!(
-      name: item_params[:name],
-      slot_position: item_params[:slot_position],
-      petty: item_params[:petty],
-      bulky: item_params[:bulky]
-    )
+    @container.add_item!(**create_item_attributes)
     redirect_back_or_to @container.party
   rescue ActiveRecord::RecordInvalid => e
-    redirect_back_or_to @container.party, alert: e.record.errors.full_messages.to_sentence
+    @item = e.record
+    if turbo_frame_request?
+      render :new, status: :unprocessable_entity
+    else
+      redirect_back_or_to @container.party, alert: @item.errors.full_messages.to_sentence
+    end
+  end
+
+  def edit
+    @item = Current.user.accessible_items.includes(:item_tags, :container).find(params[:id])
+    if @item.condition?
+      redirect_back_or_to @item.party, alert: "#{@item.condition_label} cannot be edited here"
+    end
   end
 
   def update
     @item = Current.user.accessible_items.find(params[:id])
-    @item.update_details!(name: item_params[:name], bulky: item_params[:bulky])
+    @item.update_details!(**update_item_attributes)
     redirect_back_or_to @item.party
   rescue ActiveRecord::RecordInvalid => e
-    redirect_back_or_to @item.party, alert: e.record.errors.full_messages.to_sentence
+    @item = e.record
+    if turbo_frame_request?
+      render :edit, status: :unprocessable_entity
+    else
+      redirect_back_or_to @item.party, alert: @item.errors.full_messages.to_sentence
+    end
   end
 
   def destroy
@@ -28,7 +59,46 @@ class ItemsController < ApplicationController
   end
 
   private
+    def create_item_attributes
+      attrs = {
+        name: item_params[:name],
+        slot_position: item_params[:slot_position],
+        petty: item_params[:petty],
+        bulky: item_params[:bulky]
+      }
+      assign_optional_trait_attributes(attrs)
+    end
+
+    def update_item_attributes
+      attrs = { name: item_params[:name] }
+      attrs[:bulky] = item_params[:bulky] if item_params.key?(:bulky)
+      assign_optional_trait_attributes(attrs)
+    end
+
+    def assign_optional_trait_attributes(attrs)
+      attrs[:description] = item_params[:description] if item_params.key?(:description)
+      attrs[:item_category] = item_params[:item_category] if item_params.key?(:item_category)
+      attrs[:armor_option] = item_params[:armor_option] if item_params.key?(:armor_option)
+      attrs[:die_sides] = item_params[:die_sides] if item_params.key?(:die_sides)
+      attrs[:uses] = item_params[:uses] if item_params.key?(:uses)
+      attrs[:uses_max] = item_params[:uses_max] if item_params.key?(:uses_max)
+      attrs[:tag_names] = item_params[:tag_names] if item_params.key?(:tag_names)
+      attrs
+    end
+
     def item_params
-      params.require(:item).permit(:name, :slot_position, :petty, :bulky)
+      params.require(:item).permit(
+        :name,
+        :description,
+        :item_category,
+        :slot_position,
+        :petty,
+        :bulky,
+        :armor_option,
+        :die_sides,
+        :uses,
+        :uses_max,
+        tag_names: []
+      )
     end
 end

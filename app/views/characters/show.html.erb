@@ -45,8 +45,8 @@
           label: "GP" %>
   </header>
 
-  <%# Attributes & HP %>
-  <section aria-label="Attributes and HP" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+  <%# Attributes, HP & Armor %>
+  <section aria-label="Attributes, HP, and Armor" class="grid grid-cols-2 sm:grid-cols-5 gap-3">
     <% Character::Stats::STATS.each do |stat| %>
       <% current = @character.effective_stat(stat) %>
       <% maximum = @character.max_stat(stat) %>
@@ -85,6 +85,25 @@
         </div>
       </div>
     <% end %>
+
+    <div id="<%= dom_id(@character, :armor) %>"
+         class="col-span-2 sm:col-span-1 flex flex-col items-center justify-between rounded-2xl border border-stone-800 bg-stone-900/75 px-3 py-3.5 shadow-lg">
+      <span class="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-widest text-sky-400">
+        <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path fill-rule="evenodd" d="M9.661 2.237a.531.531 0 01.678 0 11.947 11.947 0 007.078 2.749.5.5 0 01.479.425c.069.52.104 1.05.104 1.59 0 5.162-3.26 9.563-7.834 11.256a.48.48 0 01-.332 0C5.26 16.564 2 12.163 2 7c0-.538.035-1.069.104-1.589a.5.5 0 01.48-.425 11.947 11.947 0 007.077-2.75z" clip-rule="evenodd" />
+        </svg>
+        <span>Armor</span>
+      </span>
+
+      <div class="mt-2 text-center font-mono">
+        <span class="text-xl font-bold text-stone-100"><%= @character.armor %></span>
+        <span class="text-xs text-stone-500">/ <%= Character::Stats::MAX_ARMOR %></span>
+      </div>
+
+      <div class="mt-1.5 text-[10px] uppercase tracking-wider text-stone-500">
+        <span>From Gear</span>
+      </div>
+    </div>
   </section>
 
   <%# Character Inventory %>

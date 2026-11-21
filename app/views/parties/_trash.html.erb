@@ -15,7 +15,7 @@
       </span>
     </div>
     <p class="text-xs text-stone-500">
-      Click an item then click here to discard, or click Restore / click a trashed item to place it into any slot.
+      Tap or drag an item's move handle onto Trash to discard, or click Restore / move a trashed item back into any slot.
     </p>
   </div>
 
@@ -25,16 +25,33 @@
         <div data-trash-item>
           <div data-item-id="<%= item.id %>"
                data-item-name="<%= item.name %>"
-               data-action="click->inventory-move#pickUp"
+               data-action="click->inventory-move#openView"
                class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-stone-800 bg-stone-950/80 px-3 py-1.5 text-sm text-stone-300 transition hover:border-amber-500/40">
             <div class="flex flex-col">
-              <span class="font-medium text-stone-200"><%= item.name %></span>
+              <%= link_to item.name, item_path(item),
+                    data: { turbo_frame: "item_editor_frame" },
+                    class: "font-medium text-stone-200 transition hover:text-amber-300 focus:outline-none focus-visible:text-amber-300" %>
+              <% traits = [] %>
+              <% traits << "petty" if item.petty? %>
+              <% traits << "bulky" if item.bulky? %>
+              <% traits << item.die_label if item.has_die? %>
+              <% traits << item.armor_label if item.armor? %>
+              <% traits << "#{item.uses_label} uses" if item.has_uses? %>
+              <% item.tag_names.each { |tag| traits << item.tag_label(tag) } %>
               <span class="text-[10px] text-stone-500">
-                from <%= item.container.display_label %><%= " (petty)" if item.petty? %><%= " (bulky)" if item.bulky? %>
+                from <%= item.container.display_label %><%= " (#{traits.join(', ')})" if traits.any? %>
               </span>
             </div>
 
             <div class="flex items-center gap-1 ml-2">
+              <button type="button"
+                      data-action="pointerdown->inventory-move#handlePointerDown click->inventory-move#handleMoveClick"
+                      title="Tap to move or drag"
+                      aria-label="Move <%= item.name %>"
+                      class="touch-none cursor-grab active:cursor-grabbing rounded p-1 text-stone-500 transition hover:bg-stone-800 hover:text-amber-300">
+                <%= move_icon(classes: "h-3.5 w-3.5") %>
+              </button>
+
               <%= button_to "Restore", item_trashing_path(item), method: :delete,
                     class: "cursor-pointer rounded bg-emerald-500/15 border border-emerald-500/30 px-2 py-1 text-xs font-medium text-emerald-300 transition hover:bg-emerald-500/25" %>
 
@@ -53,7 +70,7 @@
     </div>
   <% else %>
     <p class="py-3 text-center text-xs text-stone-600">
-      Trash is empty. Click an item and click here to remove it from an inventory.
+      Trash is empty. Tap or drag an item's move handle here to remove it from an inventory.
     </p>
   <% end %>
 </section>

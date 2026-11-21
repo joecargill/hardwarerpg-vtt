@@ -1,0 +1,23 @@
+<%# locals: (item:) %>
+<div class="inline-flex shrink-0 items-center rounded-lg border <%= item.depleted? ? 'border-rose-500/45 bg-rose-950/40 text-rose-300' : 'border-stone-700 bg-stone-950 text-stone-200' %>">
+  <%= button_to "-", item_uses_path(item),
+        method: :patch,
+        params: { delta: -1 },
+        disabled: item.uses <= 0,
+        title: "Decrease uses",
+        "aria-label": "Decrease uses for #{item.name}",
+        form: { class: "inline-flex", data: { keep_dialog_open: "true" } },
+        class: "inline-flex h-7 w-7 cursor-pointer items-center justify-center font-mono text-xs font-bold transition hover:text-amber-300 disabled:cursor-not-allowed disabled:opacity-35" %>
+  <span class="px-2 font-mono text-xs font-semibold select-none"
+        title="<%= item.uses_label %> uses">
+    <%= item.uses_label %> uses
+  </span>
+  <%= button_to "+", item_uses_path(item),
+        method: :patch,
+        params: { delta: 1 },
+        disabled: item.uses >= item.uses_max,
+        title: "Increase uses",
+        "aria-label": "Increase uses for #{item.name}",
+        form: { class: "inline-flex", data: { keep_dialog_open: "true" } },
+        class: "inline-flex h-7 w-7 cursor-pointer items-center justify-center font-mono text-xs font-bold transition hover:text-amber-300 disabled:cursor-not-allowed disabled:opacity-35" %>
+</div>

@@ -27,11 +27,12 @@ Rails.application.routes.draw do
   end
 
   resources :containers, only: [] do
-    resources :items, only: :create
+    resources :items, only: %i[ new create ]
   end
 
-  resources :items, only: %i[ update destroy ] do
+  resources :items, only: %i[ show edit update destroy ] do
     resource :move, only: :update, module: :items
     resource :trashing, only: %i[ create destroy ], module: :items
+    resource :uses, only: :update, module: :items
   end
 end

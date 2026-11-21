@@ -11,8 +11,8 @@ class PartiesController < ApplicationController
     @party = Current.user.parties.includes(
       :party_memberships,
       :party_invites,
-      characters: [ :user, { pack: :items } ],
-      containers: :items
+      characters: [ :user, { pack: { items: :item_tags } } ],
+      containers: { items: :item_tags }
     ).find(params[:id])
     @membership = @party.membership_for(Current.user)
     @active_invite = @party.active_invite if @membership.game_master?

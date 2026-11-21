@@ -4,9 +4,19 @@
   cursor: pointer;
 }
 
+[data-dragging="true"] {
+  user-select: none;
+  cursor: grabbing;
+}
+
 [data-moving="true"] [data-drop-kind="slot"]:hover,
 [data-moving="true"] [data-drop-kind="petty"]:hover,
-[data-moving="true"] [data-drop-kind="trash"]:hover {
-  outline: 2px dashed rgba(251, 191, 36, 0.7);
+[data-moving="true"] [data-drop-kind="trash"]:hover,
+[data-drop-hover="true"] {
+  outline: 2px dashed rgba(251, 191, 36, 0.85);
   outline-offset: -2px;
+}
+
+[data-overflow-hidden="true"] {
+  display: none !important;
 }
