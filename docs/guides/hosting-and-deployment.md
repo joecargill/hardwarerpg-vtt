@@ -74,7 +74,15 @@ Health check: `curl -s -o /dev/null -w '%{http_code}' https://terminal.hardwarer
 
 **All production data is disposable test data** (owner confirmed 2026-11-21). Do not spend effort on backups or data-preserving migrations until the owner says real data exists; update this section when that changes.
 
-**Plan for the first deploy that includes authentication/party roles (not yet deployed as of this writing):** rebuild production with fresh seed data rather than migrating old rows.
+**Status:** the auth/party-roles release (commit `9ef3299`) was deployed on 2026-11-21 and production was rebuilt this way with fresh seed data. If `db:schema:load` fails with a foreign-key error against old rows, stop the app and recreate the databases instead:
+
+```sh
+bin/kamal-docker app stop
+bin/kamal-docker app exec "bash -c 'rm -f storage/production*.sqlite3* && bin/rails db:prepare db:seed'"
+bin/kamal-docker app boot
+```
+
+The initial plan (for reference):
 
 ```sh
 bin/kamal-docker deploy
