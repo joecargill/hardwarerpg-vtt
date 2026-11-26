@@ -24,6 +24,16 @@ class PartyInvite < ApplicationRecord
       raise ActiveRecord::RecordInvalid, self
     end
 
+    if user.demo?
+      errors.add(:base, "Demo accounts cannot join other parties")
+      raise ActiveRecord::RecordInvalid, self
+    end
+
+    if party.demo?
+      errors.add(:base, "Real accounts cannot join demo parties")
+      raise ActiveRecord::RecordInvalid, self
+    end
+
     party.with_lock do
       return party.membership_for(user) if party.member?(user)
 

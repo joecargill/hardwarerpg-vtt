@@ -1,7 +1,12 @@
 Rails.application.routes.draw do
   get "up" => "rails/health#show", as: :rails_health_check
 
+  if Rails.env.development? || Rails.env.test?
+    get "styleguide", to: "styleguides#show"
+  end
+
   resource :session, only: %i[ new create destroy ]
+  resource :demo_session, only: :create
   resource :registration, only: %i[ new create ]
   resource :profile, only: %i[ edit update ]
   resources :passwords, param: :token, only: %i[ new create edit update ]
@@ -16,9 +21,10 @@ Rails.application.routes.draw do
     resource :gold, only: %i[ edit update ], module: :parties
     resource :invite, only: %i[ create destroy ], module: :parties
     resource :management, only: :show, module: :parties
+    resource :trash, only: :destroy, module: :parties
     resources :memberships, only: :destroy, module: :parties
-    resources :characters, only: %i[ create destroy ]
-    resources :containers, only: %i[ new create destroy ]
+    resources :characters, only: %i[ new create destroy ]
+    resources :containers, only: %i[ new create edit update destroy ]
   end
 
   resources :characters, only: %i[ index show ] do
@@ -33,7 +39,7 @@ Rails.application.routes.draw do
   end
 
   resources :items, only: %i[ show edit update destroy ] do
-    resource :move, only: :update, module: :items
+    resource :move, only: %i[ edit update ], module: :items
     resource :trashing, only: %i[ create destroy ], module: :items
     resource :uses, only: :update, module: :items
   end

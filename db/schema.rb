@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_26_162300) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_26_193525) do
   create_table "characters", force: :cascade do |t|
     t.integer "party_id", null: false
     t.string "name", null: false
@@ -43,6 +43,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_162300) do
     t.integer "position", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.index "party_id, owner_type, owner_id, lower(name)", name: "index_containers_on_owner_and_lower_name", unique: true
     t.index ["owner_type", "owner_id"], name: "index_containers_on_owner"
     t.index ["party_id"], name: "index_containers_on_party_id"
   end
@@ -58,7 +59,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_162300) do
 
   create_table "items", force: :cascade do |t|
     t.integer "party_id", null: false
-    t.integer "container_id", null: false
+    t.integer "container_id"
     t.string "name", null: false
     t.integer "slot_position"
     t.boolean "petty", default: false, null: false
@@ -80,6 +81,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_162300) do
     t.boolean "cyberware_utility", default: false, null: false
     t.string "condition_source"
     t.boolean "dual_wield", default: false, null: false
+    t.integer "trigger_die_sides"
+    t.text "trigger_effect"
+    t.string "trashed_from_label"
     t.index ["container_id", "slot_position"], name: "index_items_on_active_container_slot", unique: true, where: "trashed_at IS NULL AND slot_position IS NOT NULL"
     t.index ["container_id"], name: "index_items_on_container_id"
     t.index ["party_id"], name: "index_items_on_party_id"
@@ -90,6 +94,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_162300) do
     t.integer "gold", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "demo", default: false, null: false
   end
 
   create_table "party_invites", force: :cascade do |t|
@@ -131,6 +136,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_162300) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "name"
+    t.string "theme", default: "system", null: false
+    t.boolean "demo", default: false, null: false
     t.index ["email_address"], name: "index_users_on_email_address", unique: true
   end
 
@@ -138,7 +145,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_162300) do
   add_foreign_key "characters", "users", on_delete: :nullify
   add_foreign_key "containers", "parties"
   add_foreign_key "item_tags", "items", on_delete: :cascade
-  add_foreign_key "items", "containers"
+  add_foreign_key "items", "containers", on_delete: :nullify
   add_foreign_key "items", "parties"
   add_foreign_key "party_invites", "parties"
   add_foreign_key "party_invites", "users", column: "created_by_id"

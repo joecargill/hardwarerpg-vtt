@@ -7,7 +7,7 @@ class PasswordsController < ApplicationController
   end
 
   def create
-    if user = User.find_by(email_address: params[:email_address])
+    if (user = User.find_by(email_address: params[:email_address])) && !user.demo?
       PasswordsMailer.reset(user).deliver_later
     end
 
@@ -18,6 +18,10 @@ class PasswordsController < ApplicationController
   end
 
   def update
+    if @user.demo?
+      return redirect_to(new_session_path, alert: "Password reset is not available for demo accounts.")
+    end
+
     permitted = params.permit(:password, :password_confirmation)
     if permitted[:password].present? && @user.update(permitted)
       @user.sessions.destroy_all

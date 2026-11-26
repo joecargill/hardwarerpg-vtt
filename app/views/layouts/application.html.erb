@@ -1,6 +1,7 @@
 <!DOCTYPE html>
-<html class="dark">
+<html lang="en">
   <head>
+    <meta name="color-scheme" content="<%= Current.user&.color_scheme_meta_content || 'light dark' %>">
     <title><%= content_for(:title) || "Hardware RPG VTT" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -20,48 +21,56 @@
     <%= javascript_importmap_tags %>
   </head>
 
-  <body class="bg-stone-950 text-stone-100 antialiased min-h-screen selection:bg-amber-500/30 selection:text-amber-200">
+  <body class="bg-canvas text-ink min-h-screen antialiased">
     <% if authenticated? %>
-      <header class="border-b border-stone-800/80 bg-stone-950/90 backdrop-blur">
+      <header class="border-b border-line bg-surface">
         <div class="mx-auto flex w-full max-w-[1600px] flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
           <div class="flex items-center gap-6">
             <%= link_to "Hardware RPG VTT", root_path,
-                  class: "text-sm font-bold tracking-wider uppercase text-amber-400 transition hover:text-amber-300" %>
+                  class: "site-title text-sm transition hover:opacity-80" %>
 
             <nav aria-label="Primary" class="flex items-center gap-1.5">
               <% parties_active = controller_name == "parties" %>
               <% characters_active = controller_name == "characters" && action_name == "index" %>
               <%= link_to "Parties", parties_path,
-                    class: "inline-flex min-h-10 sm:min-h-0 items-center rounded-lg px-3 py-2 sm:py-1.5 text-xs font-semibold transition #{parties_active ? 'bg-stone-800 text-amber-300' : 'text-stone-400 hover:bg-stone-900 hover:text-stone-200'}" %>
+                    class: "nav-link #{parties_active ? 'nav-link-active' : ''}" %>
               <%= link_to "My Characters", characters_path,
-                    class: "inline-flex min-h-10 sm:min-h-0 items-center rounded-lg px-3 py-2 sm:py-1.5 text-xs font-semibold transition #{characters_active ? 'bg-stone-800 text-amber-300' : 'text-stone-400 hover:bg-stone-900 hover:text-stone-200'}" %>
+                    class: "nav-link #{characters_active ? 'nav-link-active' : ''}" %>
             </nav>
           </div>
 
-          <div class="flex items-center gap-3">
-            <%= link_to edit_profile_path,
-                  title: "Edit display name (#{Current.user.display_name})",
-                  class: "inline-flex min-h-10 sm:min-h-0 items-center gap-1.5 rounded-lg px-2.5 py-2 sm:px-2 sm:py-1 text-xs text-stone-400 transition hover:bg-stone-900 hover:text-amber-300" do %>
-              <span><%= Current.user.email_address %></span>
-              <svg class="h-3 w-3 opacity-70" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                <path d="M2.695 14.763l-1.262 3.154a.5.5 0 00.65.65l3.155-1.262a4 4 0 001.343-.885L17.5 5.5a2.121 2.121 0 00-3-3L3.58 13.42a4 4 0 00-.885 1.343z" />
-              </svg>
+          <div class="flex items-center gap-2">
+            <% if Current.user.demo? %>
+              <span class="badge badge-md badge-armor">Demo Player</span>
+            <% else %>
+              <%= link_to edit_profile_path,
+                    title: "Edit display name (#{Current.user.display_name})",
+                    class: "btn btn-ghost btn-sm" do %>
+                <span><%= Current.user.email_address %></span>
+                <%= edit_icon(classes: "h-3 w-3 opacity-70") %>
+              <% end %>
             <% end %>
             <%= button_to "Sign out", session_path, method: :delete,
-                  class: "min-h-10 sm:min-h-0 cursor-pointer rounded-lg border border-stone-700 bg-stone-900 px-3 py-2 sm:px-2.5 sm:py-1 text-xs font-medium text-stone-300 transition hover:border-stone-500 hover:text-stone-100" %>
+                  class: "btn btn-secondary btn-sm" %>
           </div>
         </div>
       </header>
+
+      <% if Current.user.demo? %>
+        <div class="border-b border-armor-border bg-armor-surface px-4 py-2 text-center text-xs font-medium text-armor-ink">
+          Demo Mode &mdash; Shared Player sandbox. Changes reset daily at 00:00 UTC.
+        </div>
+      <% end %>
     <% end %>
 
     <% if flash[:alert].present? %>
-      <div class="bg-rose-950/90 border-b border-rose-500/40 px-4 py-2.5 text-center text-sm text-rose-200">
+      <div class="border-b border-wound-border bg-wound-surface px-4 py-2.5 text-center text-sm font-medium text-wound-ink">
         <%= flash[:alert] %>
       </div>
     <% end %>
 
     <% if flash[:notice].present? %>
-      <div class="bg-emerald-950/90 border-b border-emerald-500/40 px-4 py-2.5 text-center text-sm text-emerald-200">
+      <div class="border-b border-hack-border bg-hack-surface px-4 py-2.5 text-center text-sm font-medium text-hack-ink">
         <%= flash[:notice] %>
       </div>
     <% end %>
@@ -75,7 +84,7 @@
             data-controller="item-dialog"
             data-turbo-permanent
             data-action="turbo:frame-load->item-dialog#open turbo:submit-end->item-dialog#handleSubmitEnd mousedown->item-dialog#recordPointerDown click->item-dialog#backdropClick close->item-dialog#clearFrame"
-            class="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-stone-700 bg-stone-900 p-0 text-stone-100 shadow-2xl backdrop:bg-stone-950/75 backdrop:backdrop-blur-xs">
+            class="dialog-shell">
       <%= turbo_frame_tag "item_editor_frame", data: { item_dialog_target: "frame" } %>
     </dialog>
   </body>

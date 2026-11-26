@@ -1,0 +1,171 @@
+class DemoSandbox
+  PLAYER_EMAIL = "demo@hardwarerpg.test"
+  GM_EMAIL = "demo-gm@hardwarerpg.test"
+  TEAMMATE_EMAIL = "demo-teammate@hardwarerpg.test"
+  PARTY_NAME = "The Neon Jackals"
+
+  def self.enabled?
+    ActiveModel::Type::Boolean.new.cast(
+      ENV.fetch("DEMO_MODE", Rails.env.development? || Rails.env.test?)
+    ) == true
+  end
+
+  def self.player
+    User.find_by(email_address: PLAYER_EMAIL, demo: true)
+  end
+
+  def self.party
+    Party.where(demo: true).order(:id).first
+  end
+
+  def self.ensure_ready!
+    current_player = player
+    current_party = party
+    if current_player && current_party && current_party.player?(current_player)
+      return [ current_player, current_party ]
+    end
+
+    reset!
+  rescue ActiveRecord::RecordNotUnique
+    [ player, party ]
+  end
+
+  def self.reset!
+    ActiveRecord::Base.transaction do
+      demo_user_ids = User.where(demo: true).select(:id)
+      Session.where(user_id: demo_user_ids).delete_all
+      Party.where(demo: true).find_each(&:destroy!)
+      PartyMembership.where(user_id: demo_user_ids).destroy_all
+
+      demo_player = upsert_demo_user!(email_address: PLAYER_EMAIL, name: "Demo Player")
+      demo_gm = upsert_demo_user!(email_address: GM_EMAIL, name: "Demo GM")
+      demo_teammate = upsert_demo_user!(email_address: TEAMMATE_EMAIL, name: "Naomi's Player")
+
+      demo_party = Party.create!(name: PARTY_NAME, gold: 2400, demo: true)
+      demo_party.party_memberships.create!(user: demo_gm, role: :game_master)
+      demo_party.party_memberships.create!(user: demo_player, role: :player)
+      demo_party.party_memberships.create!(user: demo_teammate, role: :player)
+
+      populate_party!(demo_party, demo_player: demo_player, demo_teammate: demo_teammate)
+
+      [ demo_player, demo_party ]
+    end
+  end
+
+  def self.upsert_demo_user!(email_address:, name:)
+    random_password = SecureRandom.hex(32)
+    user = User.find_or_initialize_by(email_address: email_address)
+    user.assign_attributes(
+      name: name,
+      theme: "system",
+      demo: true,
+      password: random_password,
+      password_confirmation: random_password
+    )
+    user.save!
+    user
+  end
+  private_class_method :upsert_demo_user!
+
+  def self.populate_party!(party, demo_player:, demo_teammate:)
+    heavy = party.characters.create!(
+      name: "Tomasz Kowalski",
+      gold: 350,
+      user: demo_player,
+      body: 15, body_base: 15, body_max: 15,
+      agility: 12, agility_base: 12, agility_max: 12,
+      control: 7, control_base: 9, control_max: 9,
+      stamina: 5, stamina_max: 5
+    )
+
+    hacker = party.characters.create!(
+      name: "Naomi Sato",
+      gold: 520,
+      user: demo_teammate,
+      body: 8, body_base: 8, body_max: 8,
+      agility: 11, agility_base: 11, agility_max: 11,
+      control: 14, control_base: 16, control_max: 16,
+      stamina: 3, stamina_max: 3
+    )
+
+    infiltrator = party.characters.create!(
+      name: "Elena Vance",
+      gold: 180,
+      body: 9, body_base: 9, body_max: 9,
+      agility: 15, agility_base: 15, agility_max: 15,
+      control: 9, control_base: 11, control_max: 11,
+      stamina: 4, stamina_max: 4
+    )
+
+    heavy.installed_cyberware.add_catalog_item!("subdermal-armor")
+    heavy.installed_cyberware.add_catalog_item!("pain-editor")
+
+    heavy.pack.add_catalog_item!("onizuka-antibody-combat-shotgun", slot_position: 0)
+    heavy.pack.add_catalog_item!("combat-jacket", slot_position: 2)
+    heavy.pack.add_catalog_item!("riot-shield", slot_position: 3)
+    heavy.pack.add_catalog_item!("combat-knife", slot_position: 4)
+    heavy.pack.add_catalog_item!("shotgun-ammo", slot_position: 5)
+    heavy.pack.add_catalog_item!("shredder-mod", slot_position: 6)
+    heavy.pack.add_catalog_item!("frag-grenade", slot_position: 7)
+    heavy.pack.add_catalog_item!("medkit", slot_position: 8, uses: 2)
+    heavy.pack.add_catalog_item!("lighter")
+    heavy.pack.add_catalog_item!("credchip-empty")
+
+    discarded = heavy.pack.add_catalog_item!("stimpak", slot_position: 9, uses: 0)
+    discarded.trash!
+
+    hacker.installed_cyberware.add_catalog_item!("self-ice")
+    hacker.installed_cyberware.add_catalog_item!("cybereyes")
+
+    hacker.pack.add_catalog_item!("kuang-mk1-cyberdeck", slot_position: 0)
+    hacker.pack.add_catalog_item!("optic-reset", slot_position: 2)
+    hacker.pack.add_catalog_item!("system-shock", slot_position: 3)
+    hacker.pack.add_catalog_item!("ping", slot_position: 4)
+    hacker.pack.add_catalog_item!("euroarms-directive-pistol", slot_position: 5)
+    hacker.pack.add_catalog_item!("handgun-ammo", slot_position: 6)
+    hacker.pack.add_catalog_item!("electronic-lockpick-kit", slot_position: 7)
+    hacker.pack.add_catalog_item!("helmet", slot_position: 8)
+    hacker.pack.add_catalog_item!("datachip-empty")
+    hacker.pack.add_catalog_item!("credchip-empty")
+
+    infiltrator.installed_cyberware.add_catalog_item!("smartlink")
+    infiltrator.installed_cyberware.add_catalog_item!("reinforced-tendons")
+
+    infiltrator.pack.add_catalog_item!("deftech-r7-intercess-sniper-rifle", slot_position: 0)
+    infiltrator.pack.add_catalog_item!("aegis-vector-smart-pistol", slot_position: 2)
+    infiltrator.pack.add_catalog_item!("helmet", slot_position: 3)
+    infiltrator.pack.add_catalog_item!("rifle-ammo", slot_position: 4)
+    infiltrator.pack.add_catalog_item!("smart-ammo", slot_position: 5)
+    infiltrator.pack.add_catalog_item!("grappling-hook", slot_position: 6)
+    infiltrator.pack.add_catalog_item!("breathing-mask", slot_position: 7)
+    infiltrator.pack.add_catalog_item!("zip-ties")
+
+    motorcycle = party.create_container_from_preset!("motorcycle")
+    car        = party.create_container_from_preset!("car")
+    van        = party.create_container_from_preset!("van")
+    vault      = party.create_container_from_preset!("vault")
+
+    motorcycle.add_catalog_item!("smoke-grenade", slot_position: 0)
+    motorcycle.add_catalog_item!("paracord", slot_position: 1)
+
+    car.add_catalog_item!("kevlar-vest", slot_position: 0)
+    car.add_catalog_item!("crowbar", slot_position: 2)
+    car.add_catalog_item!("stimpak", slot_position: 3, uses: 3)
+    car.add_catalog_item!("flashlight", slot_position: 4)
+
+    van.add_catalog_item!("kuang-x20-assault-rifle", slot_position: 0)
+    van.add_catalog_item!("rifle-ammo", slot_position: 2)
+    van.add_catalog_item!("cutting-torch", slot_position: 3)
+    van.add_catalog_item!("keycard-skimmer", slot_position: 4)
+    van.add_catalog_item!("deftech-g1-launcher", slot_position: 5)
+    van.add_catalog_item!("kinetic-barrier", slot_position: 7)
+
+    vault.add_catalog_item!("assault-suit", slot_position: 0)
+    vault.add_catalog_item!("onosen-viii-cyberdeck", slot_position: 2)
+    vault.add_catalog_item!("blackout", slot_position: 4)
+    vault.add_catalog_item!("neurodampers", slot_position: 5)
+    vault.add_catalog_item!("projectile-launch-system", slot_position: 6)
+    vault.add_catalog_item!("molly-razors", slot_position: 7)
+  end
+  private_class_method :populate_party!
+end

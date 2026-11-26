@@ -24,6 +24,10 @@ class PartiesController < ApplicationController
   end
 
   def create
+    if Current.user.demo?
+      return redirect_to(parties_path, alert: "Demo accounts cannot create new parties.", status: :see_other)
+    end
+
     @party = Party.create_with_game_master(user: Current.user, **party_params.to_h.symbolize_keys)
     if @party.persisted?
       redirect_to @party
