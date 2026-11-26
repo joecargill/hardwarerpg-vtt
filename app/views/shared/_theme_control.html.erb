@@ -1,0 +1,29 @@
+<div data-controller="theme" class="space-y-2">
+  <span class="field-label">Appearance</span>
+  <div class="grid grid-cols-3 gap-1.5" role="group" aria-label="Color scheme">
+    <button type="button"
+            data-theme-target="option"
+            data-theme-mode="system"
+            data-action="click->theme#select"
+            aria-pressed="true"
+            class="btn btn-sm btn-primary">
+      <span data-theme-target="systemLabel">System</span>
+    </button>
+    <button type="button"
+            data-theme-target="option"
+            data-theme-mode="light"
+            data-action="click->theme#select"
+            aria-pressed="false"
+            class="btn btn-sm btn-secondary">
+      Light
+    </button>
+    <button type="button"
+            data-theme-target="option"
+            data-theme-mode="dark"
+            data-action="click->theme#select"
+            aria-pressed="false"
+            class="btn btn-sm btn-secondary">
+      Dark
+    </button>
+  </div>
+</div>

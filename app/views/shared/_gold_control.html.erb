@@ -3,10 +3,10 @@
   <%= link_to edit_url,
         data: { turbo_frame: "item_editor_frame" },
         title: "Edit #{label}",
-        class: "inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-950/30 px-3.5 py-1.5 transition hover:border-amber-400/60 hover:bg-amber-950/50" do %>
-    <span class="text-xs font-semibold uppercase tracking-wider text-amber-400/90">
+        class: "btn btn-cyberware btn-sm min-h-10 gap-2 px-3.5" do %>
+    <span class="font-mono text-xs font-semibold uppercase tracking-wider">
       &#9679; <%= label %>
     </span>
-    <span class="font-mono text-sm font-bold text-amber-200"><%= holder.gold %></span>
+    <span class="font-mono text-sm font-bold"><%= holder.gold %></span>
   <% end %>
 </div>

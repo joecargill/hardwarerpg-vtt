@@ -1,4 +1,6 @@
 class User < ApplicationRecord
+  THEMES = %w[ system light dark ].freeze
+
   has_secure_password
   has_many :sessions, dependent: :destroy
   has_many :party_memberships, dependent: :destroy
@@ -8,17 +10,23 @@ class User < ApplicationRecord
 
   normalizes :email_address, with: ->(e) { e.strip.downcase }
   normalizes :name, with: ->(n) { n.strip.presence }
+  normalizes :theme, with: ->(t) { t.strip.downcase }
 
   validates :email_address, presence: true,
                             uniqueness: { case_sensitive: false },
                             format: { with: URI::MailTo::EMAIL_REGEXP }
   validates :name, length: { maximum: 80 }, allow_nil: true
+  validates :theme, inclusion: { in: THEMES }
   validates :password, length: { minimum: 8 }, if: -> { password.present? }
 
   after_commit :touch_parties, on: :update, if: :saved_change_to_name?
 
   def display_name
     name.presence || email_address
+  end
+
+  def color_scheme_meta_content
+    %w[ light dark ].include?(theme) ? theme : "light dark"
   end
 
   def player_characters

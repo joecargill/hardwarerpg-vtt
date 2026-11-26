@@ -1,0 +1,60 @@
+@layer base {
+  html {
+    accent-color: var(--ds-accent);
+  }
+
+  body {
+    background-color: var(--ds-canvas);
+    color: var(--ds-ink);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background-color: var(--ds-selection-bg);
+    color: var(--ds-ink);
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  .font-mono,
+  [data-tabular] {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ds-accent);
+    outline-offset: 2px;
+  }
+
+  button,
+  a,
+  summary,
+  label,
+  input,
+  select,
+  textarea,
+  [data-item-id] {
+    touch-action: manipulation;
+  }
+
+  @media (max-width: 639px), (pointer: coarse) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+    select,
+    textarea {
+      font-size: max(1rem, 1em);
+    }
+
+    input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+    select {
+      min-height: 2.75rem;
+    }
+  }
+}

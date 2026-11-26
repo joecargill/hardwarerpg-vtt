@@ -1,29 +1,28 @@
 <% content_for :title, "Reset password — Hardware RPG VTT" %>
 
-<div class="mx-auto mt-12 max-w-md rounded-2xl border border-stone-800 bg-stone-900/80 p-8 shadow-2xl">
-  <p class="text-[11px] font-semibold uppercase tracking-widest text-amber-500">Account Recovery</p>
-  <h1 class="mt-1 text-2xl font-bold tracking-tight text-stone-100">Forgot your password?</h1>
-  <p class="mt-1.5 text-sm text-stone-400">Enter your email address and we'll send you a reset link.</p>
+<div class="panel mx-auto mt-12 max-w-md p-8">
+  <p class="kicker">Account Recovery</p>
+  <h1 class="page-title mt-1">Forgot your password?</h1>
+  <p class="mt-1.5 text-sm text-ink-muted">Enter your email address and we'll send you a reset link.</p>
 
   <%= form_with url: passwords_path, class: "mt-6 space-y-4" do |form| %>
     <div>
-      <%= form.label :email_address, "Email", class: "block text-xs font-medium uppercase tracking-wider text-stone-400" %>
+      <%= form.label :email_address, "Email", class: "field-label" %>
       <%= form.email_field :email_address,
             required: true,
             autofocus: true,
             autocomplete: "email",
             placeholder: "you@example.com",
             value: params[:email_address],
-            class: "mt-1.5 w-full rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-sm text-stone-100 placeholder-stone-500 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500" %>
+            class: "field-input mt-1.5" %>
     </div>
 
-    <%= form.submit "Email reset instructions",
-          class: "w-full cursor-pointer rounded-lg bg-amber-500 px-4 py-2.5 text-sm font-semibold text-stone-950 transition hover:bg-amber-400" %>
+    <%= form.submit "Email reset instructions", class: "btn btn-primary btn-md w-full" %>
   <% end %>
 
-  <p class="mt-6 border-t border-stone-800 pt-4 text-center text-xs text-stone-400">
+  <p class="mt-6 border-t border-line pt-4 text-center text-xs text-ink-muted">
     Remembered your password?
     <%= link_to "Back to sign in", new_session_path,
-          class: "font-semibold text-amber-400 transition hover:text-amber-300" %>
+          class: "font-semibold text-ink underline-offset-4 hover:underline" %>
   </p>
 </div>

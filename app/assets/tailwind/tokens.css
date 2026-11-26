@@ -1,0 +1,385 @@
+:root {
+  color-scheme: light dark;
+
+  /* Curated Neutrals — Light & Dark */
+  --ds-canvas-light: oklch(1 0 0);
+  --ds-canvas-dark: oklch(0.155 0 0);
+
+  --ds-surface-light: oklch(0.97 0 0);
+  --ds-surface-dark: oklch(0.205 0 0);
+
+  --ds-surface-raised-light: oklch(0.915 0 0);
+  --ds-surface-raised-dark: oklch(0.265 0 0);
+
+  --ds-surface-well-light: oklch(0.955 0 0);
+  --ds-surface-well-dark: oklch(0.13 0 0);
+
+  --ds-control-light: oklch(0.92 0 0);
+  --ds-control-dark: oklch(0.27 0 0);
+
+  --ds-control-hover-light: oklch(0.86 0 0);
+  --ds-control-hover-dark: oklch(0.33 0 0);
+
+  --ds-line-light: oklch(0.84 0 0);
+  --ds-line-dark: oklch(0.32 0 0);
+
+  --ds-line-strong-light: oklch(0.68 0 0);
+  --ds-line-strong-dark: oklch(0.45 0 0);
+
+  --ds-ink-light: oklch(0.15 0 0);
+  --ds-ink-dark: oklch(0.93 0 0);
+
+  --ds-ink-muted-light: oklch(0.42 0 0);
+  --ds-ink-muted-dark: oklch(0.71 0 0);
+
+  --ds-ink-subtle-light: oklch(0.54 0 0);
+  --ds-ink-subtle-dark: oklch(0.56 0 0);
+
+  --ds-accent-light: oklch(0.16 0 0);
+  --ds-accent-dark: oklch(0.86 0 0);
+
+  --ds-accent-hover-light: oklch(0.28 0 0);
+  --ds-accent-hover-dark: oklch(0.94 0 0);
+
+  --ds-accent-ink-light: oklch(0.99 0 0);
+  --ds-accent-ink-dark: oklch(0.15 0 0);
+
+  --ds-selection-bg-light: oklch(0.88 0 0);
+  --ds-selection-bg-dark: oklch(0.34 0 0);
+
+  --ds-btn-elevated-light: oklch(0.96 0 0);
+  --ds-btn-elevated-dark: oklch(0.44 0 0);
+
+  --ds-btn-elevated-hover-light: oklch(1 0 0);
+  --ds-btn-elevated-hover-dark: oklch(0.52 0 0);
+
+  /* Harmonized Domain Palette — Armor (steel blue, hue 235) */
+  --ds-armor-ink-light: oklch(0.38 0.12 235);
+  --ds-armor-ink-dark: oklch(0.81 0.10 235);
+  --ds-armor-surface-light: oklch(0.95 0.025 235);
+  --ds-armor-surface-dark: oklch(0.24 0.04 235);
+  --ds-armor-surface-hover-light: oklch(0.90 0.04 235);
+  --ds-armor-surface-hover-dark: oklch(0.30 0.055 235);
+  --ds-armor-border-light: oklch(0.75 0.07 235);
+  --ds-armor-border-dark: oklch(0.46 0.09 235);
+
+  /* Buffer (teal, hue 185) */
+  --ds-buffer-ink-light: oklch(0.36 0.10 185);
+  --ds-buffer-ink-dark: oklch(0.81 0.10 185);
+  --ds-buffer-surface-light: oklch(0.95 0.025 185);
+  --ds-buffer-surface-dark: oklch(0.24 0.04 185);
+  --ds-buffer-surface-hover-light: oklch(0.90 0.04 185);
+  --ds-buffer-surface-hover-dark: oklch(0.30 0.055 185);
+  --ds-buffer-border-light: oklch(0.74 0.06 185);
+  --ds-buffer-border-dark: oklch(0.46 0.08 185);
+
+  /* Wound / Danger (crimson, hue 18) */
+  --ds-wound-ink-light: oklch(0.42 0.17 18);
+  --ds-wound-ink-dark: oklch(0.82 0.13 18);
+  --ds-wound-surface-light: oklch(0.925 0.045 18);
+  --ds-wound-surface-dark: oklch(0.265 0.07 18);
+  --ds-wound-surface-hover-light: oklch(0.885 0.065 18);
+  --ds-wound-surface-hover-dark: oklch(0.32 0.085 18);
+  --ds-wound-border-light: oklch(0.72 0.11 18);
+  --ds-wound-border-dark: oklch(0.48 0.13 18);
+  --ds-wound-solid-light: oklch(0.50 0.19 18);
+  --ds-wound-solid-dark: oklch(0.54 0.19 18);
+
+  /* Strain / Warning (ochre-amber, hue 80) */
+  --ds-strain-ink-light: oklch(0.40 0.12 78);
+  --ds-strain-ink-dark: oklch(0.85 0.13 85);
+  --ds-strain-surface-light: oklch(0.935 0.055 86);
+  --ds-strain-surface-dark: oklch(0.275 0.065 82);
+  --ds-strain-surface-hover-light: oklch(0.89 0.075 86);
+  --ds-strain-surface-hover-dark: oklch(0.33 0.08 82);
+  --ds-strain-border-light: oklch(0.74 0.10 82);
+  --ds-strain-border-dark: oklch(0.54 0.11 84);
+
+  /* Hack / Positive (signal green, hue 152) */
+  --ds-hack-ink-light: oklch(0.36 0.12 152);
+  --ds-hack-ink-dark: oklch(0.81 0.12 152);
+  --ds-hack-surface-light: oklch(0.95 0.03 152);
+  --ds-hack-surface-dark: oklch(0.24 0.045 152);
+  --ds-hack-surface-hover-light: oklch(0.90 0.05 152);
+  --ds-hack-surface-hover-dark: oklch(0.30 0.06 152);
+  --ds-hack-border-light: oklch(0.73 0.08 152);
+  --ds-hack-border-dark: oklch(0.47 0.10 152);
+
+  /* Weapon (violet, hue 292) */
+  --ds-weapon-ink-light: oklch(0.40 0.14 292);
+  --ds-weapon-ink-dark: oklch(0.81 0.12 292);
+  --ds-weapon-surface-light: oklch(0.95 0.03 292);
+  --ds-weapon-surface-dark: oklch(0.25 0.05 292);
+  --ds-weapon-border-light: oklch(0.74 0.09 292);
+  --ds-weapon-border-dark: oklch(0.48 0.10 292);
+
+  /* Trigger (burnt orange, hue 48) */
+  --ds-trigger-ink-light: oklch(0.42 0.14 48);
+  --ds-trigger-ink-dark: oklch(0.81 0.12 50);
+  --ds-trigger-surface-light: oklch(0.95 0.035 48);
+  --ds-trigger-surface-dark: oklch(0.26 0.05 48);
+  --ds-trigger-border-light: oklch(0.74 0.10 48);
+  --ds-trigger-border-dark: oklch(0.50 0.11 50);
+
+  /* Cyberware / Creds (warm brass, hue 72) */
+  --ds-cyberware-ink-light: oklch(0.40 0.11 70);
+  --ds-cyberware-ink-dark: oklch(0.82 0.11 74);
+  --ds-cyberware-surface-light: oklch(0.95 0.03 74);
+  --ds-cyberware-surface-dark: oklch(0.25 0.045 72);
+  --ds-cyberware-surface-hover-light: oklch(0.90 0.045 74);
+  --ds-cyberware-surface-hover-dark: oklch(0.31 0.06 72);
+  --ds-cyberware-border-light: oklch(0.75 0.08 72);
+  --ds-cyberware-border-dark: oklch(0.49 0.09 72);
+
+  /* Default resolved tokens (light fallback) */
+  --ds-canvas: var(--ds-canvas-light);
+  --ds-surface: var(--ds-surface-light);
+  --ds-surface-raised: var(--ds-surface-raised-light);
+  --ds-surface-well: var(--ds-surface-well-light);
+  --ds-control: var(--ds-control-light);
+  --ds-control-hover: var(--ds-control-hover-light);
+  --ds-line: var(--ds-line-light);
+  --ds-line-strong: var(--ds-line-strong-light);
+  --ds-ink: var(--ds-ink-light);
+  --ds-ink-muted: var(--ds-ink-muted-light);
+  --ds-ink-subtle: var(--ds-ink-subtle-light);
+  --ds-accent: var(--ds-accent-light);
+  --ds-accent-hover: var(--ds-accent-hover-light);
+  --ds-accent-ink: var(--ds-accent-ink-light);
+  --ds-selection-bg: var(--ds-selection-bg-light);
+  --ds-btn-elevated: var(--ds-btn-elevated-light);
+  --ds-btn-elevated-hover: var(--ds-btn-elevated-hover-light);
+
+  --ds-armor-ink: var(--ds-armor-ink-light);
+  --ds-armor-surface: var(--ds-armor-surface-light);
+  --ds-armor-surface-hover: var(--ds-armor-surface-hover-light);
+  --ds-armor-border: var(--ds-armor-border-light);
+
+  --ds-buffer-ink: var(--ds-buffer-ink-light);
+  --ds-buffer-surface: var(--ds-buffer-surface-light);
+  --ds-buffer-surface-hover: var(--ds-buffer-surface-hover-light);
+  --ds-buffer-border: var(--ds-buffer-border-light);
+
+  --ds-wound-ink: var(--ds-wound-ink-light);
+  --ds-wound-surface: var(--ds-wound-surface-light);
+  --ds-wound-surface-hover: var(--ds-wound-surface-hover-light);
+  --ds-wound-border: var(--ds-wound-border-light);
+  --ds-wound-solid: var(--ds-wound-solid-light);
+
+  --ds-strain-ink: var(--ds-strain-ink-light);
+  --ds-strain-surface: var(--ds-strain-surface-light);
+  --ds-strain-surface-hover: var(--ds-strain-surface-hover-light);
+  --ds-strain-border: var(--ds-strain-border-light);
+
+  --ds-hack-ink: var(--ds-hack-ink-light);
+  --ds-hack-surface: var(--ds-hack-surface-light);
+  --ds-hack-surface-hover: var(--ds-hack-surface-hover-light);
+  --ds-hack-border: var(--ds-hack-border-light);
+
+  --ds-weapon-ink: var(--ds-weapon-ink-light);
+  --ds-weapon-surface: var(--ds-weapon-surface-light);
+  --ds-weapon-border: var(--ds-weapon-border-light);
+
+  --ds-trigger-ink: var(--ds-trigger-ink-light);
+  --ds-trigger-surface: var(--ds-trigger-surface-light);
+  --ds-trigger-border: var(--ds-trigger-border-light);
+
+  --ds-cyberware-ink: var(--ds-cyberware-ink-light);
+  --ds-cyberware-surface: var(--ds-cyberware-surface-light);
+  --ds-cyberware-surface-hover: var(--ds-cyberware-surface-hover-light);
+  --ds-cyberware-border: var(--ds-cyberware-border-light);
+
+  /* Fallback for browsers without light-dark() */
+  @media (prefers-color-scheme: dark) {
+    --ds-canvas: var(--ds-canvas-dark);
+    --ds-surface: var(--ds-surface-dark);
+    --ds-surface-raised: var(--ds-surface-raised-dark);
+    --ds-surface-well: var(--ds-surface-well-dark);
+    --ds-control: var(--ds-control-dark);
+    --ds-control-hover: var(--ds-control-hover-dark);
+    --ds-line: var(--ds-line-dark);
+    --ds-line-strong: var(--ds-line-strong-dark);
+    --ds-ink: var(--ds-ink-dark);
+    --ds-ink-muted: var(--ds-ink-muted-dark);
+    --ds-ink-subtle: var(--ds-ink-subtle-dark);
+    --ds-accent: var(--ds-accent-dark);
+    --ds-accent-hover: var(--ds-accent-hover-dark);
+    --ds-accent-ink: var(--ds-accent-ink-dark);
+    --ds-selection-bg: var(--ds-selection-bg-dark);
+    --ds-btn-elevated: var(--ds-btn-elevated-dark);
+    --ds-btn-elevated-hover: var(--ds-btn-elevated-hover-dark);
+
+    --ds-armor-ink: var(--ds-armor-ink-dark);
+    --ds-armor-surface: var(--ds-armor-surface-dark);
+    --ds-armor-surface-hover: var(--ds-armor-surface-hover-dark);
+    --ds-armor-border: var(--ds-armor-border-dark);
+
+    --ds-buffer-ink: var(--ds-buffer-ink-dark);
+    --ds-buffer-surface: var(--ds-buffer-surface-dark);
+    --ds-buffer-surface-hover: var(--ds-buffer-surface-hover-dark);
+    --ds-buffer-border: var(--ds-buffer-border-dark);
+
+    --ds-wound-ink: var(--ds-wound-ink-dark);
+    --ds-wound-surface: var(--ds-wound-surface-dark);
+    --ds-wound-surface-hover: var(--ds-wound-surface-hover-dark);
+    --ds-wound-border: var(--ds-wound-border-dark);
+    --ds-wound-solid: var(--ds-wound-solid-dark);
+
+    --ds-strain-ink: var(--ds-strain-ink-dark);
+    --ds-strain-surface: var(--ds-strain-surface-dark);
+    --ds-strain-surface-hover: var(--ds-strain-surface-hover-dark);
+    --ds-strain-border: var(--ds-strain-border-dark);
+
+    --ds-hack-ink: var(--ds-hack-ink-dark);
+    --ds-hack-surface: var(--ds-hack-surface-dark);
+    --ds-hack-surface-hover: var(--ds-hack-surface-hover-dark);
+    --ds-hack-border: var(--ds-hack-border-dark);
+
+    --ds-weapon-ink: var(--ds-weapon-ink-dark);
+    --ds-weapon-surface: var(--ds-weapon-surface-dark);
+    --ds-weapon-border: var(--ds-weapon-border-dark);
+
+    --ds-trigger-ink: var(--ds-trigger-ink-dark);
+    --ds-trigger-surface: var(--ds-trigger-surface-dark);
+    --ds-trigger-border: var(--ds-trigger-border-dark);
+
+    --ds-cyberware-ink: var(--ds-cyberware-ink-dark);
+    --ds-cyberware-surface: var(--ds-cyberware-surface-dark);
+    --ds-cyberware-surface-hover: var(--ds-cyberware-surface-hover-dark);
+    --ds-cyberware-border: var(--ds-cyberware-border-dark);
+  }
+
+  /* Modern browsers: light-dark() reacts automatically to color-scheme */
+  @supports (color: light-dark(white, black)) {
+    --ds-canvas: light-dark(var(--ds-canvas-light), var(--ds-canvas-dark));
+    --ds-surface: light-dark(var(--ds-surface-light), var(--ds-surface-dark));
+    --ds-surface-raised: light-dark(var(--ds-surface-raised-light), var(--ds-surface-raised-dark));
+    --ds-surface-well: light-dark(var(--ds-surface-well-light), var(--ds-surface-well-dark));
+    --ds-control: light-dark(var(--ds-control-light), var(--ds-control-dark));
+    --ds-control-hover: light-dark(var(--ds-control-hover-light), var(--ds-control-hover-dark));
+    --ds-line: light-dark(var(--ds-line-light), var(--ds-line-dark));
+    --ds-line-strong: light-dark(var(--ds-line-strong-light), var(--ds-line-strong-dark));
+    --ds-ink: light-dark(var(--ds-ink-light), var(--ds-ink-dark));
+    --ds-ink-muted: light-dark(var(--ds-ink-muted-light), var(--ds-ink-muted-dark));
+    --ds-ink-subtle: light-dark(var(--ds-ink-subtle-light), var(--ds-ink-subtle-dark));
+    --ds-accent: light-dark(var(--ds-accent-light), var(--ds-accent-dark));
+    --ds-accent-hover: light-dark(var(--ds-accent-hover-light), var(--ds-accent-hover-dark));
+    --ds-accent-ink: light-dark(var(--ds-accent-ink-light), var(--ds-accent-ink-dark));
+    --ds-selection-bg: light-dark(var(--ds-selection-bg-light), var(--ds-selection-bg-dark));
+    --ds-btn-elevated: light-dark(var(--ds-btn-elevated-light), var(--ds-btn-elevated-dark));
+    --ds-btn-elevated-hover: light-dark(var(--ds-btn-elevated-hover-light), var(--ds-btn-elevated-hover-dark));
+
+    --ds-armor-ink: light-dark(var(--ds-armor-ink-light), var(--ds-armor-ink-dark));
+    --ds-armor-surface: light-dark(var(--ds-armor-surface-light), var(--ds-armor-surface-dark));
+    --ds-armor-surface-hover: light-dark(var(--ds-armor-surface-hover-light), var(--ds-armor-surface-hover-dark));
+    --ds-armor-border: light-dark(var(--ds-armor-border-light), var(--ds-armor-border-dark));
+
+    --ds-buffer-ink: light-dark(var(--ds-buffer-ink-light), var(--ds-buffer-ink-dark));
+    --ds-buffer-surface: light-dark(var(--ds-buffer-surface-light), var(--ds-buffer-surface-dark));
+    --ds-buffer-surface-hover: light-dark(var(--ds-buffer-surface-hover-light), var(--ds-buffer-surface-hover-dark));
+    --ds-buffer-border: light-dark(var(--ds-buffer-border-light), var(--ds-buffer-border-dark));
+
+    --ds-wound-ink: light-dark(var(--ds-wound-ink-light), var(--ds-wound-ink-dark));
+    --ds-wound-surface: light-dark(var(--ds-wound-surface-light), var(--ds-wound-surface-dark));
+    --ds-wound-surface-hover: light-dark(var(--ds-wound-surface-hover-light), var(--ds-wound-surface-hover-dark));
+    --ds-wound-border: light-dark(var(--ds-wound-border-light), var(--ds-wound-border-dark));
+    --ds-wound-solid: light-dark(var(--ds-wound-solid-light), var(--ds-wound-solid-dark));
+
+    --ds-strain-ink: light-dark(var(--ds-strain-ink-light), var(--ds-strain-ink-dark));
+    --ds-strain-surface: light-dark(var(--ds-strain-surface-light), var(--ds-strain-surface-dark));
+    --ds-strain-surface-hover: light-dark(var(--ds-strain-surface-hover-light), var(--ds-strain-surface-hover-dark));
+    --ds-strain-border: light-dark(var(--ds-strain-border-light), var(--ds-strain-border-dark));
+
+    --ds-hack-ink: light-dark(var(--ds-hack-ink-light), var(--ds-hack-ink-dark));
+    --ds-hack-surface: light-dark(var(--ds-hack-surface-light), var(--ds-hack-surface-dark));
+    --ds-hack-surface-hover: light-dark(var(--ds-hack-surface-hover-light), var(--ds-hack-surface-hover-dark));
+    --ds-hack-border: light-dark(var(--ds-hack-border-light), var(--ds-hack-border-dark));
+
+    --ds-weapon-ink: light-dark(var(--ds-weapon-ink-light), var(--ds-weapon-ink-dark));
+    --ds-weapon-surface: light-dark(var(--ds-weapon-surface-light), var(--ds-weapon-surface-dark));
+    --ds-weapon-border: light-dark(var(--ds-weapon-border-light), var(--ds-weapon-border-dark));
+
+    --ds-trigger-ink: light-dark(var(--ds-trigger-ink-light), var(--ds-trigger-ink-dark));
+    --ds-trigger-surface: light-dark(var(--ds-trigger-surface-light), var(--ds-trigger-surface-dark));
+    --ds-trigger-border: light-dark(var(--ds-trigger-border-light), var(--ds-trigger-border-dark));
+
+    --ds-cyberware-ink: light-dark(var(--ds-cyberware-ink-light), var(--ds-cyberware-ink-dark));
+    --ds-cyberware-surface: light-dark(var(--ds-cyberware-surface-light), var(--ds-cyberware-surface-dark));
+    --ds-cyberware-surface-hover: light-dark(var(--ds-cyberware-surface-hover-light), var(--ds-cyberware-surface-hover-dark));
+    --ds-cyberware-border: light-dark(var(--ds-cyberware-border-light), var(--ds-cyberware-border-dark));
+  }
+
+  /* Reflect <meta name="color-scheme"> override onto CSS color-scheme */
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+}
+
+@theme {
+  --font-sans: "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Chakra Petch", "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --radius-outer: 0px;
+  --radius-inner: 0.25rem;
+}
+
+@theme inline {
+  --color-canvas: var(--ds-canvas);
+  --color-surface: var(--ds-surface);
+  --color-surface-raised: var(--ds-surface-raised);
+  --color-surface-well: var(--ds-surface-well);
+  --color-control: var(--ds-control);
+  --color-control-hover: var(--ds-control-hover);
+  --color-line: var(--ds-line);
+  --color-line-strong: var(--ds-line-strong);
+  --color-ink: var(--ds-ink);
+  --color-ink-muted: var(--ds-ink-muted);
+  --color-ink-subtle: var(--ds-ink-subtle);
+  --color-accent: var(--ds-accent);
+  --color-accent-hover: var(--ds-accent-hover);
+  --color-accent-ink: var(--ds-accent-ink);
+
+  --color-armor-ink: var(--ds-armor-ink);
+  --color-armor-surface: var(--ds-armor-surface);
+  --color-armor-surface-hover: var(--ds-armor-surface-hover);
+  --color-armor-border: var(--ds-armor-border);
+
+  --color-buffer-ink: var(--ds-buffer-ink);
+  --color-buffer-surface: var(--ds-buffer-surface);
+  --color-buffer-surface-hover: var(--ds-buffer-surface-hover);
+  --color-buffer-border: var(--ds-buffer-border);
+
+  --color-wound-ink: var(--ds-wound-ink);
+  --color-wound-surface: var(--ds-wound-surface);
+  --color-wound-surface-hover: var(--ds-wound-surface-hover);
+  --color-wound-border: var(--ds-wound-border);
+  --color-wound-solid: var(--ds-wound-solid);
+
+  --color-strain-ink: var(--ds-strain-ink);
+  --color-strain-surface: var(--ds-strain-surface);
+  --color-strain-surface-hover: var(--ds-strain-surface-hover);
+  --color-strain-border: var(--ds-strain-border);
+
+  --color-hack-ink: var(--ds-hack-ink);
+  --color-hack-surface: var(--ds-hack-surface);
+  --color-hack-surface-hover: var(--ds-hack-surface-hover);
+  --color-hack-border: var(--ds-hack-border);
+
+  --color-weapon-ink: var(--ds-weapon-ink);
+  --color-weapon-surface: var(--ds-weapon-surface);
+  --color-weapon-border: var(--ds-weapon-border);
+
+  --color-trigger-ink: var(--ds-trigger-ink);
+  --color-trigger-surface: var(--ds-trigger-surface);
+  --color-trigger-border: var(--ds-trigger-border);
+
+  --color-cyberware-ink: var(--ds-cyberware-ink);
+  --color-cyberware-surface: var(--ds-cyberware-surface);
+  --color-cyberware-surface-hover: var(--ds-cyberware-surface-hover);
+  --color-cyberware-border: var(--ds-cyberware-border);
+}

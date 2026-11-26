@@ -41,4 +41,23 @@ class UserTest < ActiveSupport::TestCase
     assert_not short_user.valid?
     assert_includes short_user.errors[:password], "is too short (minimum is 8 characters)"
   end
+
+  test "defaults theme to system, normalizes, validates, and maps color_scheme_meta_content" do
+    user = User.new(email_address: "theme@example.com", password: "password123", password_confirmation: "password123")
+    assert_equal "system", user.theme
+    assert_equal "light dark", user.color_scheme_meta_content
+
+    user.theme = "  DARK  "
+    assert_equal "dark", user.theme
+    assert_equal "dark", user.color_scheme_meta_content
+    assert user.valid?
+
+    user.theme = "light"
+    assert_equal "light", user.color_scheme_meta_content
+    assert user.valid?
+
+    user.theme = "neon"
+    assert_not user.valid?
+    assert_includes user.errors[:theme], "is not included in the list"
+  end
 end

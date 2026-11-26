@@ -1,0 +1,231 @@
+<% content_for :title, "Styleguide — Hardware RPG VTT" %>
+
+<div class="mx-auto max-w-5xl space-y-8">
+  <header class="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
+    <div>
+      <p class="kicker">Design System</p>
+      <h1 class="page-title mt-1">Hardware RPG VTT Styleguide</h1>
+      <p class="mt-1 text-sm text-ink-muted">
+        Barlow body, IBM Plex Mono telemetry, Chakra Petch display headings, sharp outer panels, slightly rounded internals, and flat borderless buttons.
+      </p>
+    </div>
+
+    <div class="w-full sm:w-72">
+      <%= render "shared/theme_control" %>
+    </div>
+  </header>
+
+  <%# Typography %>
+  <section class="panel">
+    <header class="panel-header">
+      <h2 class="section-title">Typography</h2>
+    </header>
+    <div class="grid gap-4 p-4 sm:grid-cols-3">
+      <div class="space-y-1">
+        <p class="kicker">Display · Chakra Petch</p>
+        <p class="site-title text-lg">Hardware RPG VTT</p>
+        <p class="page-title">Kira Vance</p>
+      </div>
+      <div class="space-y-1">
+        <p class="kicker">Body · Barlow</p>
+        <p class="text-sm font-semibold text-ink">Tactical inventory &amp; party sheet</p>
+        <p class="text-xs text-ink-muted">Regular, medium, semibold, and italic weights self-hosted via Propshaft.</p>
+      </div>
+      <div class="space-y-1">
+        <p class="kicker">Mono · IBM Plex Mono</p>
+        <p class="font-mono text-lg font-bold text-ink">08 / 10 SLOTS · 1,250 CREDS</p>
+        <p class="font-mono text-xs text-ink-muted">d4 · d6 · d8 · d10 · d12 · tabular-nums</p>
+      </div>
+    </div>
+  </section>
+
+  <%# Neutrals & Geometry %>
+  <section class="panel">
+    <header class="panel-header">
+      <h2 class="section-title">Curated Neutrals &amp; Geometry</h2>
+    </header>
+    <div class="grid gap-3 p-4 sm:grid-cols-5">
+      <div class="border border-line bg-canvas p-3">
+        <p class="kicker">Canvas</p>
+        <p class="mt-1 text-xs text-ink">Primary background</p>
+      </div>
+      <div class="border border-line bg-surface p-3">
+        <p class="kicker">Surface</p>
+        <p class="mt-1 text-xs text-ink">Outer panels (0px)</p>
+      </div>
+      <div class="border border-line bg-surface-raised p-3">
+        <p class="kicker">Raised</p>
+        <p class="mt-1 text-xs text-ink">Slot &amp; item cards</p>
+      </div>
+      <div class="border border-line bg-surface-well p-3">
+        <p class="kicker">Well</p>
+        <p class="mt-1 text-xs text-ink">Empty slots &amp; inputs</p>
+      </div>
+      <div class="bg-accent p-3 text-accent-ink">
+        <p class="font-mono text-[11px] font-semibold uppercase tracking-widest opacity-80">Accent</p>
+        <p class="mt-1 text-xs font-semibold">Primary action</p>
+      </div>
+    </div>
+  </section>
+
+  <%# Harmonized Domain Palette %>
+  <section class="panel">
+    <header class="panel-header">
+      <h2 class="section-title">Harmonized Domain Palette</h2>
+    </header>
+    <div class="flex flex-wrap gap-2 p-4">
+      <span class="badge badge-md badge-armor"><%= shield_icon(classes: "h-3.5 w-3.5") %> Armor 2</span>
+      <span class="badge badge-md badge-buffer"><%= buffer_icon(classes: "h-3.5 w-3.5") %> Buffer +1</span>
+      <span class="badge badge-md badge-wound"><%= wound_icon(classes: "h-3.5 w-3.5") %> Wound (4)</span>
+      <span class="badge badge-md badge-strain"><%= strain_icon(classes: "h-3.5 w-3.5") %> Strain (2)</span>
+      <span class="badge badge-md badge-hack"><%= hack_icon(classes: "h-3.5 w-3.5") %> Hack d8</span>
+      <span class="badge badge-md badge-weapon"><%= weapon_icon(classes: "h-3.5 w-3.5") %> Weapon d6</span>
+      <span class="badge badge-md badge-trigger"><%= trigger_icon(classes: "h-3.5 w-3.5") %> Trigger d6</span>
+      <span class="badge badge-md badge-cyberware"><%= cyberware_icon(classes: "h-3.5 w-3.5") %> Cyberware</span>
+      <span class="badge badge-md badge-tag">Concealable</span>
+      <span class="badge badge-md badge-neutral">2 uses</span>
+    </div>
+  </section>
+
+  <%# Flat Buttons %>
+  <section class="panel">
+    <header class="panel-header">
+      <h2 class="section-title">Flat Buttons (No Borders, Slightly Rounded)</h2>
+    </header>
+    <div class="space-y-4 p-4">
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" class="btn btn-primary btn-md">Primary</button>
+        <button type="button" class="btn btn-secondary btn-md">Secondary</button>
+        <button type="button" class="btn btn-ghost btn-md">Ghost</button>
+        <button type="button" class="btn btn-danger btn-md">Danger</button>
+        <button type="button" class="btn btn-danger-soft btn-md">Danger Soft</button>
+        <button type="button" class="btn btn-wound btn-md">+ Wound</button>
+        <button type="button" class="btn btn-strain btn-md">+ Strain</button>
+        <button type="button" class="btn btn-positive btn-md">Restore</button>
+        <button type="button" class="btn btn-primary btn-md" disabled>Disabled</button>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" class="btn btn-secondary btn-sm">Small</button>
+        <button type="button" class="btn btn-secondary btn-xs">Extra Small</button>
+        <button type="button" class="btn btn-secondary btn-stepper" aria-label="Decrease">−</button>
+        <button type="button" class="btn btn-secondary btn-stepper" aria-label="Increase">+</button>
+        <button type="button" class="btn btn-secondary btn-icon" aria-label="Edit"><%= edit_icon(classes: "h-4 w-4") %></button>
+        <button type="button" class="btn btn-danger btn-icon" aria-label="Delete"><%= trash_icon(classes: "h-4 w-4") %></button>
+      </div>
+    </div>
+  </section>
+
+  <%# Forms & Alerts %>
+  <section class="panel">
+    <header class="panel-header">
+      <h2 class="section-title">Form Controls &amp; Alerts</h2>
+    </header>
+    <div class="grid gap-4 p-4 sm:grid-cols-2">
+      <div class="space-y-3">
+        <div>
+          <label for="sg_name" class="field-label">Character Name</label>
+          <input id="sg_name" type="text" class="field-input mt-1.5" placeholder="e.g. Kira Vance">
+        </div>
+        <div>
+          <span class="field-label">Read-only Field</span>
+          <p class="field-readonly mt-1.5">runner@terminal.hardwarerpg.com</p>
+        </div>
+      </div>
+      <div class="space-y-3">
+        <div role="alert" class="alert-danger">Invalid credentials or pack capacity exceeded.</div>
+        <div role="status" class="alert-positive">Item moved to Van container.</div>
+      </div>
+    </div>
+  </section>
+
+  <%# Stat Tiles & Inventory Internals %>
+  <section class="panel">
+    <header class="panel-header">
+      <h2 class="section-title">Stat Tiles &amp; Inventory Slots</h2>
+    </header>
+    <div class="space-y-4 p-4">
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div class="stat-tile">
+          <span class="kicker">BOD</span>
+          <div class="mt-2 font-mono">
+            <span class="text-xl font-bold text-ink">12</span>
+            <span class="text-xs text-ink-subtle">/ 14</span>
+          </div>
+          <span class="mt-1.5 font-mono text-[10px] uppercase tracking-wider text-ink-subtle">Base 14</span>
+        </div>
+        <div class="stat-tile">
+          <span class="inline-flex items-center gap-1 font-mono text-xs font-bold uppercase tracking-widest text-armor-ink">
+            <%= shield_icon(classes: "h-3.5 w-3.5") %>
+            <span>Armor</span>
+          </span>
+          <div class="mt-2 font-mono">
+            <span class="text-xl font-bold text-ink">2</span>
+            <span class="text-xs text-ink-subtle">/ 3</span>
+          </div>
+          <span class="mt-1.5 font-mono text-[10px] uppercase tracking-wider text-ink-subtle">From Gear</span>
+        </div>
+        <div class="stat-tile">
+          <span class="inline-flex items-center gap-1 font-mono text-xs font-bold uppercase tracking-widest text-buffer-ink">
+            <%= buffer_icon(classes: "h-3.5 w-3.5") %>
+            <span>Buffer</span>
+          </span>
+          <div class="mt-2 font-mono">
+            <span class="text-xl font-bold text-ink">1</span>
+            <span class="text-xs text-ink-subtle">/ 3</span>
+          </div>
+          <span class="mt-1.5 font-mono text-[10px] uppercase tracking-wider text-ink-subtle">From Gear</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div class="h-16">
+          <div class="slot-card">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5">
+                <span class="w-4 shrink-0 text-center font-mono text-[10px] font-semibold text-ink-subtle">1</span>
+                <span class="truncate text-sm font-medium text-ink">Kuang X.20</span>
+              </div>
+              <div class="mt-1 flex items-center gap-1">
+                <span class="badge badge-weapon"><%= weapon_icon(classes: "h-2.5 w-2.5") %> d8</span>
+                <span class="badge badge-tag">Concealable</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="h-16">
+          <div class="slot-empty">
+            <span class="w-4 shrink-0 text-center font-mono text-[10px] text-ink-subtle">2</span>
+            <span class="text-xs text-ink-muted">+ Empty slot</span>
+          </div>
+        </div>
+
+        <div class="h-16">
+          <div class="slot-card slot-card-wound">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5">
+                <span class="w-4 shrink-0 text-center font-mono text-[10px] font-semibold text-wound-ink">9</span>
+                <%= wound_icon(classes: "h-3.5 w-3.5 shrink-0 text-wound-ink") %>
+                <span class="truncate text-sm font-medium text-wound-ink">Wound (4)</span>
+              </div>
+              <p class="mt-0.5 truncate pl-5 text-[11px] text-wound-ink/80">Gunshot · Serious</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="h-16">
+          <div class="slot-card slot-card-strain">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5">
+                <span class="w-4 shrink-0 text-center font-mono text-[10px] font-semibold text-strain-ink">10</span>
+                <%= strain_icon(classes: "h-3.5 w-3.5 shrink-0 text-strain-ink") %>
+                <span class="truncate text-sm font-medium text-strain-ink">Strain (2)</span>
+              </div>
+              <p class="mt-0.5 truncate pl-5 text-[11px] text-strain-ink/80">Stress · Minor</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>

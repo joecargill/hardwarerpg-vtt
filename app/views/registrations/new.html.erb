@@ -1,12 +1,12 @@
 <% content_for :title, "Create account — Hardware RPG VTT" %>
 
-<div class="mx-auto mt-12 max-w-md rounded-2xl border border-stone-800 bg-stone-900/80 p-8 shadow-2xl">
-  <p class="text-[11px] font-semibold uppercase tracking-widest text-amber-500">Hardware RPG VTT</p>
-  <h1 class="mt-1 text-2xl font-bold tracking-tight text-stone-100">Create account</h1>
-  <p class="mt-1.5 text-sm text-stone-400">Start your own party as Game Master or join one via invite link.</p>
+<div class="panel mx-auto mt-12 max-w-md p-8">
+  <p class="kicker">Hardware RPG VTT</p>
+  <h1 class="page-title mt-1">Create account</h1>
+  <p class="mt-1.5 text-sm text-ink-muted">Start your own party as Game Master or join one via invite link.</p>
 
   <% if @user.errors.any? %>
-    <div class="mt-4 rounded-xl border border-rose-500/40 bg-rose-950/60 px-4 py-3 text-xs text-rose-200">
+    <div role="alert" class="alert-danger mt-4">
       <ul class="list-disc space-y-1 pl-4">
         <% @user.errors.full_messages.each do |message| %>
           <li><%= message %></li>
@@ -17,53 +17,52 @@
 
   <%= form_with model: @user, url: registration_path, class: "mt-6 space-y-4" do |form| %>
     <div>
-      <%= form.label :name, "Display name", class: "block text-xs font-medium uppercase tracking-wider text-stone-400" %>
+      <%= form.label :name, "Display name", class: "field-label" %>
       <%= form.text_field :name,
             autofocus: true,
             maxlength: 80,
             autocomplete: "name",
             placeholder: "Optional (defaults to email)",
-            class: "mt-1.5 w-full rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-sm text-stone-100 placeholder-stone-500 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500" %>
+            class: "field-input mt-1.5" %>
     </div>
 
     <div>
-      <%= form.label :email_address, "Email", class: "block text-xs font-medium uppercase tracking-wider text-stone-400" %>
+      <%= form.label :email_address, "Email", class: "field-label" %>
       <%= form.email_field :email_address,
             required: true,
             autocomplete: "email",
             placeholder: "you@example.com",
-            class: "mt-1.5 w-full rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-sm text-stone-100 placeholder-stone-500 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500" %>
+            class: "field-input mt-1.5" %>
     </div>
 
     <div>
-      <%= form.label :password, class: "block text-xs font-medium uppercase tracking-wider text-stone-400" %>
+      <%= form.label :password, class: "field-label" %>
       <%= form.password_field :password,
             required: true,
             minlength: 8,
             maxlength: 72,
             autocomplete: "new-password",
             placeholder: "At least 8 characters",
-            class: "mt-1.5 w-full rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-sm text-stone-100 placeholder-stone-500 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500" %>
+            class: "field-input mt-1.5" %>
     </div>
 
     <div>
-      <%= form.label :password_confirmation, "Confirm password", class: "block text-xs font-medium uppercase tracking-wider text-stone-400" %>
+      <%= form.label :password_confirmation, "Confirm password", class: "field-label" %>
       <%= form.password_field :password_confirmation,
             required: true,
             minlength: 8,
             maxlength: 72,
             autocomplete: "new-password",
             placeholder: "Repeat your password",
-            class: "mt-1.5 w-full rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-sm text-stone-100 placeholder-stone-500 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500" %>
+            class: "field-input mt-1.5" %>
     </div>
 
-    <%= form.submit "Create account",
-          class: "w-full cursor-pointer rounded-lg bg-amber-500 px-4 py-2.5 text-sm font-semibold text-stone-950 transition hover:bg-amber-400" %>
+    <%= form.submit "Create account", class: "btn btn-primary btn-md w-full" %>
   <% end %>
 
-  <p class="mt-6 border-t border-stone-800 pt-4 text-center text-xs text-stone-400">
+  <p class="mt-6 border-t border-line pt-4 text-center text-xs text-ink-muted">
     Already have an account?
     <%= link_to "Sign in", new_session_path,
-          class: "font-semibold text-amber-400 transition hover:text-amber-300" %>
+          class: "font-semibold text-ink underline-offset-4 hover:underline" %>
   </p>
 </div>
