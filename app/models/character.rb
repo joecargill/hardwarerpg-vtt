@@ -2,16 +2,17 @@ class Character < ApplicationRecord
   include GoldHolder
   include Character::Stats
 
-  belongs_to :party, touch: true
+  belongs_to :party, touch: true, inverse_of: :characters
   belongs_to :user, optional: true
-  has_one :pack, as: :owner, class_name: "Container", dependent: :destroy
+  has_one :pack, -> { where(kind: "pack") }, as: :owner, class_name: "Container", dependent: :destroy, inverse_of: :owner
+  has_one :installed_cyberware, -> { where(kind: "cyberware") }, as: :owner, class_name: "Container", dependent: :destroy, inverse_of: :owner
 
   scope :unassigned, -> { where(user_id: nil) }
 
   validates :name, presence: true
   validate :user_must_be_party_player, if: -> { user_id.present? }
 
-  after_create :create_default_pack!
+  after_create :create_default_containers!
 
   delegate :slotted_items, :petty_items, :slots, :occupied_slot_count, :capacity, to: :pack
 
@@ -43,12 +44,20 @@ class Character < ApplicationRecord
     update!(user: nil)
   end
 
-  def add_condition!(kind, value: 1)
-    pack.add_condition!(kind, value: value)
+  def add_condition!(kind, value: 1, source: nil)
+    pack.add_condition!(kind, value: value, source: source)
   end
 
-  def update_condition!(item_id, value:)
-    pack.items.active.conditions.find(item_id).update_condition_value!(value)
+  def update_condition!(item_id, value: nil, source: nil)
+    condition = pack.items.active.conditions.find(item_id)
+    condition.update_condition!(value: value, source: source)
+    condition
+  end
+
+  def adjust_condition!(item_id, delta:)
+    condition = pack.items.active.conditions.find(item_id)
+    condition.adjust_condition_value!(delta)
+    condition
   end
 
   def remove_condition!(item_id)
@@ -62,12 +71,20 @@ class Character < ApplicationRecord
       end
     end
 
-    def create_default_pack!
+    def create_default_containers!
       create_pack!(
         party: party,
         name: "Pack",
         capacity: Container::CHARACTER_PACK_CAPACITY,
-        kind: "pack"
+        kind: "pack",
+        position: 0
+      )
+      create_installed_cyberware!(
+        party: party,
+        name: "Installed Cyberware",
+        capacity: Container::CYBERWARE_CAPACITY,
+        kind: "cyberware",
+        position: 1
       )
     end
 end

@@ -127,8 +127,8 @@ class PartiesAndRolesFlowTest < ActionDispatch::IntegrationTest
     patch character_gold_path(@lyra), params: { delta: 7 }
     assert_equal 17, @lyra.reload.gold
 
-    patch character_stat_path(@lyra, :hp), params: { delta: -1 }
-    assert_equal 3, @lyra.reload.hp
+    patch character_stat_path(@lyra, :stamina), params: { delta: -1 }
+    assert_equal 3, @lyra.reload.stamina
 
     assert_difference -> { @pip.pack.items.active.wounds.count }, 1 do
       post character_conditions_path(@pip), params: { kind: "wound" }
@@ -167,8 +167,65 @@ class PartiesAndRolesFlowTest < ActionDispatch::IntegrationTest
     post container_items_path(@bram.pack), params: { item: { name: "Hack", slot_position: 1 } }
     assert_response :not_found
 
-    patch item_move_path(item), params: { container_id: containers(:wagon).id, slot_position: 0 }, as: :json
+    patch item_move_path(item), params: { container_id: containers(:car).id, slot_position: 0 }, as: :json
     assert_response :not_found
+  end
+
+  test "GM can manage party, rename party, delete characters, and remove players while players cannot" do
+    sign_in_as(@bob)
+    get party_management_path(@iron_lanterns)
+    assert_redirected_to party_path(@iron_lanterns)
+
+    patch party_path(@iron_lanterns), params: { party: { name: "Hacked Name" } }
+    assert_redirected_to party_path(@iron_lanterns)
+    assert_equal "The Iron Lanterns", @iron_lanterns.reload.name
+
+    delete party_character_path(@iron_lanterns, @bram)
+    assert_redirected_to party_path(@iron_lanterns)
+    assert Character.exists?(@bram.id)
+
+    bob_membership = @iron_lanterns.membership_for(@bob)
+    delete party_membership_path(@iron_lanterns, bob_membership)
+    assert_redirected_to party_path(@iron_lanterns)
+    assert @iron_lanterns.player?(@bob)
+
+    sign_in_as(@gm)
+    get party_path(@iron_lanterns)
+    assert_response :success
+    assert_select "a[href='#{party_management_path(@iron_lanterns)}'][data-turbo-frame='item_editor_frame']", text: "Manage Party"
+
+    get party_management_path(@iron_lanterns), headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :success
+    assert_select "turbo-frame#item_editor_frame" do
+      assert_select "h2", text: "Manage Party"
+      assert_select "form[action='#{party_path(@iron_lanterns)}'][data-keep-dialog-open='true'] input[name='party[name]'][value='The Iron Lanterns']"
+      assert_select "form[action='#{party_character_path(@iron_lanterns, @pip)}']"
+      assert_select "form[action='#{party_membership_path(@iron_lanterns, bob_membership)}']"
+    end
+
+    patch party_path(@iron_lanterns),
+          params: { party: { name: "The Neon Jackals" } },
+          headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_redirected_to party_management_path(@iron_lanterns)
+    assert_equal "The Neon Jackals", @iron_lanterns.reload.name
+
+    patch party_path(@iron_lanterns),
+          params: { party: { name: "" } },
+          headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :unprocessable_entity
+    assert_select "turbo-frame#item_editor_frame [role='alert']"
+
+    assert_difference -> { @iron_lanterns.characters.count }, -1 do
+      delete party_character_path(@iron_lanterns, @pip), headers: { "Turbo-Frame" => "item_editor_frame" }
+    end
+    assert_redirected_to party_management_path(@iron_lanterns)
+
+    assert_difference -> { @iron_lanterns.party_memberships.count }, -1 do
+      delete party_membership_path(@iron_lanterns, bob_membership), headers: { "Turbo-Frame" => "item_editor_frame" }
+    end
+    assert_redirected_to party_management_path(@iron_lanterns)
+    assert_not @iron_lanterns.member?(@bob)
+    assert @lyra.reload.unassigned?
   end
 
   test "GM generates, regenerates, and revokes invite links while Players cannot" do

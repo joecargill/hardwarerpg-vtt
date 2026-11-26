@@ -2,16 +2,22 @@ module Character::Stats
   extend ActiveSupport::Concern
 
   MAX_ARMOR = 3
+  MAX_BUFFER = 3
 
-  STATS = %w[ strength dexterity willpower hp ].freeze
+  ATTRIBUTES = %w[ body agility control ].freeze
+  STATS = %w[ body agility control stamina ].freeze
   STAT_LABELS = {
-    "strength" => "STR",
-    "dexterity" => "DEX",
-    "willpower" => "WIL",
-    "hp" => "HP"
+    "body" => "BOD",
+    "agility" => "AGL",
+    "control" => "CTL",
+    "stamina" => "Stamina"
   }.freeze
 
   included do
+    ATTRIBUTES.each do |stat|
+      validates :"#{stat}_base", numericality: { only_integer: true, greater_than_or_equal_to: 1 }
+    end
+
     STATS.each do |stat|
       validates :"#{stat}_max", numericality: { only_integer: true, greater_than_or_equal_to: 1 }
       validates :"#{stat}", numericality: { only_integer: true, greater_than_or_equal_to: 0 }
@@ -22,16 +28,16 @@ module Character::Stats
 
   class_methods do
     def roll_stats
-      str = Array.new(3) { rand(1..6) }.sum
-      dex = Array.new(3) { rand(1..6) }.sum
-      wil = Array.new(3) { rand(1..6) }.sum
-      hp_roll = rand(1..6)
+      bod = Array.new(3) { rand(1..6) }.sum
+      agl = Array.new(3) { rand(1..6) }.sum
+      ctl = Array.new(3) { rand(1..6) }.sum
+      sta = rand(1..6)
 
       {
-        strength: str, strength_max: str,
-        dexterity: dex, dexterity_max: dex,
-        willpower: wil, willpower_max: wil,
-        hp: hp_roll, hp_max: hp_roll
+        body: bod, body_base: bod, body_max: bod,
+        agility: agl, agility_base: agl, agility_max: agl,
+        control: ctl, control_base: ctl, control_max: ctl,
+        stamina: sta, stamina_max: sta
       }
     end
   end
@@ -40,34 +46,61 @@ module Character::Stats
     pack.present? && pack.occupied_slot_count >= pack.capacity
   end
 
-  def effective_hp
-    inventory_full? ? 0 : hp
+  def installed_cyberware_count
+    return 0 if installed_cyberware.nil?
+
+    if installed_cyberware.items.loaded?
+      installed_cyberware.items.count(&:active?)
+    else
+      installed_cyberware.items.active.count
+    end
+  end
+
+  def effective_stamina
+    inventory_full? ? 0 : stamina
   end
 
   def armor
-    return 0 if pack.nil?
+    calculate_protection("armor", MAX_ARMOR)
+  end
 
-    armor_items = pack.items.active.with_armor.to_a
-    base = armor_items.select(&:base_armor?).map(&:armor_value).max || 0
-    bonus = armor_items.select(&:bonus_armor?).sum(&:armor_value)
-    [ base + bonus, MAX_ARMOR ].min
+  def buffer
+    calculate_protection("buffer", MAX_BUFFER)
+  end
+
+  def base_stat(stat)
+    stat_name = validate_stat_name!(stat)
+    return nil if stat_name == "stamina"
+
+    public_send(:"#{stat_name}_base")
   end
 
   def effective_stat(stat)
     stat_name = validate_stat_name!(stat)
-    stat_name == "hp" ? effective_hp : public_send(stat_name)
+    case stat_name
+    when "stamina"
+      effective_stamina
+    when "control"
+      [ control, max_stat("control") ].min
+    else
+      public_send(stat_name)
+    end
   end
 
   def max_stat(stat)
     stat_name = validate_stat_name!(stat)
-    public_send(:"#{stat_name}_max")
+    if stat_name == "control"
+      [ control_max - installed_cyberware_count, 0 ].max
+    else
+      public_send(:"#{stat_name}_max")
+    end
   end
 
   def adjust_stat!(stat, delta)
     stat_name = validate_stat_name!(stat)
-    return if stat_name == "hp" && inventory_full?
+    return if stat_name == "stamina" && inventory_full?
 
-    new_value = (public_send(stat_name) + delta.to_i).clamp(0, max_stat(stat_name))
+    new_value = (effective_stat(stat_name) + delta.to_i).clamp(0, max_stat(stat_name))
     update!(stat_name => new_value)
   end
 
@@ -89,5 +122,38 @@ module Character::Stats
           errors.add(stat, "cannot exceed #{stat.humanize} max (#{maximum})")
         end
       end
+    end
+
+    def calculate_protection(type, cap)
+      items = active_protection_items(type)
+      base = items.select(&:base_protection?).map(&:protection_value).max || 0
+      bonus = items.select(&:bonus_protection?).sum(&:protection_value)
+      [ base + bonus, cap ].min
+    end
+
+    # Cyberware in the pack is carried, not installed, so only non-cyberware pack items
+    # and items inside Installed Cyberware contribute to Armor and Buffer.
+    def active_protection_items(type)
+      items = []
+
+      if pack.present?
+        pack_items = if pack.items.loaded?
+          pack.items.select { |item| item.active? && !item.cyberware? && item.protection? && item.protection_type == type }
+        else
+          pack.items.active.where.not(item_category: "cyberware").with_protection.where(protection_type: type).to_a
+        end
+        items.concat(pack_items)
+      end
+
+      if installed_cyberware.present?
+        cyberware_items = if installed_cyberware.items.loaded?
+          installed_cyberware.items.select { |item| item.active? && item.protection? && item.protection_type == type }
+        else
+          installed_cyberware.items.active.with_protection.where(protection_type: type).to_a
+        end
+        items.concat(cyberware_items)
+      end
+
+      items
     end
 end

@@ -7,18 +7,17 @@ module Item::Movable
       raise ActiveRecord::RecordInvalid, self
     end
 
-    is_petty = ActiveModel::Type::Boolean.new.cast(petty)
-
     if condition?
-      if is_petty
-        errors.add(:base, "#{condition_label} cannot be moved to petty items")
-        raise ActiveRecord::RecordInvalid, self
-      end
-      unless target_container == container
-        errors.add(:base, "#{condition_label} cannot be moved out of a character's inventory")
-        raise ActiveRecord::RecordInvalid, self
-      end
+      errors.add(:base, "#{condition_label} cannot be moved")
+      raise ActiveRecord::RecordInvalid, self
     end
+
+    if target_container.character_cyberware? && !cyberware?
+      errors.add(:base, "Only Cyberware items can be placed in Installed Cyberware")
+      raise ActiveRecord::RecordInvalid, self
+    end
+
+    is_petty = ActiveModel::Type::Boolean.new.cast(petty)
 
     if is_petty
       move_to_petty!(target_container)
@@ -47,7 +46,8 @@ module Item::Movable
     end
 
     def move_to_slot!(target_container, slot_position)
-      needed_size = bulky? ? 2 : 1
+      effective_bulky = target_container.character_cyberware? ? false : bulky?
+      needed_size = effective_bulky ? 2 : 1
       requested_slot = slot_position.present? ? slot_position.to_i : nil
 
       if requested_slot.present? && (requested_slot.negative? || requested_slot >= target_container.capacity)
@@ -66,12 +66,12 @@ module Item::Movable
         if occupant.present?
           swap_with!(occupant, target_container, requested_slot)
         else
-          place_in_open_slot!(target_container, requested_slot, needed_size)
+          place_in_open_slot!(target_container, requested_slot, needed_size, effective_bulky)
         end
       end
     end
 
-    def place_in_open_slot!(target_container, requested_slot, needed_size)
+    def place_in_open_slot!(target_container, requested_slot, needed_size, effective_bulky)
       unless target_container.has_space_for?(needed_size, excluding: self)
         errors.add(:base, "Not enough space in #{target_container.display_label}")
         raise ActiveRecord::RecordInvalid, self
@@ -94,12 +94,18 @@ module Item::Movable
         container: target_container,
         slot_position: resolved_slot,
         petty: false,
+        bulky: effective_bulky,
         trashed_at: nil
       )
     end
 
     def swap_with!(occupant, target_container, requested_slot)
       needed_size = bulky? ? 2 : 1
+
+      if occupant.condition?
+        errors.add(:base, "Cannot swap with a #{occupant.condition_label}")
+        raise ActiveRecord::RecordInvalid, self
+      end
 
       if trashed?
         unless target_container.has_space_for?(needed_size)
@@ -134,8 +140,8 @@ module Item::Movable
       source_slot = slot_position
       source_petty = petty
 
-      if occupant.condition? && (source_container != target_container || source_petty)
-        errors.add(:base, "#{occupant.condition_label} cannot be swapped out of a character's inventory")
+      if source_container.character_cyberware? && !occupant.cyberware?
+        errors.add(:base, "Only Cyberware items can be placed in Installed Cyberware")
         raise ActiveRecord::RecordInvalid, self
       end
 

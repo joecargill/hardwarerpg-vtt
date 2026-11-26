@@ -1,51 +1,12 @@
-<%# locals: (holder:, url:, label: "GP") %>
-<div id="<%= dom_id(holder, :gold) %>" data-controller="inline-edit">
-  <%# Display Mode %>
-  <div data-inline-edit-target="display">
-    <button type="button"
-            data-action="click->inline-edit#open"
-            title="Edit <%= label %>"
-            class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-950/30 px-2.5 py-1 transition hover:border-amber-400/60 hover:bg-amber-950/50">
-      <span class="text-xs font-semibold uppercase tracking-wider text-amber-400/90">
-        &#9679; <%= label %>
-      </span>
-      <span class="font-mono text-sm font-bold text-amber-200"><%= holder.gold %></span>
-    </button>
-  </div>
-
-  <%# Edit Mode %>
-  <div data-inline-edit-target="form" class="hidden">
-    <%= form_with url: url, method: :patch,
-          class: "inline-flex items-center gap-1 rounded-lg border border-amber-400/70 bg-stone-900 px-2 py-1 shadow-md" do |f| %>
-      <span class="text-xs font-semibold uppercase tracking-wider text-amber-400/90 mr-0.5">
-        &#9679; <%= label %>
-      </span>
-
-      <button type="button"
-              data-action="click->inline-edit#decrement"
-              title="Decrease"
-              aria-label="Decrease <%= label %>"
-              class="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded bg-stone-800 font-mono text-xs font-bold text-amber-300 transition hover:bg-amber-500/20">
-        -
-      </button>
-
-      <%= f.number_field :gold, value: holder.gold, min: 0, required: true,
-            "aria-label": "#{label} amount",
-            data: { inline_edit_target: "input", action: "keydown->inline-edit#keydown" },
-            class: "w-16 rounded bg-stone-950 px-1.5 py-0.5 text-center font-mono text-sm font-bold text-amber-200 focus:outline-none focus:ring-1 focus:ring-amber-400" %>
-
-      <button type="button"
-              data-action="click->inline-edit#increment"
-              title="Increase"
-              aria-label="Increase <%= label %>"
-              class="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded bg-stone-800 font-mono text-xs font-bold text-amber-300 transition hover:bg-amber-500/20">
-        +
-      </button>
-
-      <div class="ml-1 inline-flex items-center gap-1">
-        <%= save_icon_button(title: "Save #{label}") %>
-        <%= cancel_icon_button(action: "click->inline-edit#close", title: "Cancel") %>
-      </div>
-    <% end %>
-  </div>
+<%# locals: (holder:, edit_url:, label: "Creds") %>
+<div id="<%= dom_id(holder, :gold) %>">
+  <%= link_to edit_url,
+        data: { turbo_frame: "item_editor_frame" },
+        title: "Edit #{label}",
+        class: "inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-950/30 px-3.5 py-1.5 transition hover:border-amber-400/60 hover:bg-amber-950/50" do %>
+    <span class="text-xs font-semibold uppercase tracking-wider text-amber-400/90">
+      &#9679; <%= label %>
+    </span>
+    <span class="font-mono text-sm font-bold text-amber-200"><%= holder.gold %></span>
+  <% end %>
 </div>

@@ -1,20 +1,44 @@
 <%# locals: (item:) %>
 <%
+  cyberware_only = item.container.character_cyberware?
+
   title = if item.persisted?
     item.petty? ? "Edit Petty Item" : "Edit Item"
+  elsif cyberware_only
+    "Install Cyberware"
   else
     item.petty? ? "New Petty Item" : "New Item"
   end
 
   subtitle = if item.petty?
     "#{item.container.display_label} · Petty"
+  elsif cyberware_only
+    item.container.display_label
   elsif item.slot_position.present?
     "#{item.container.display_label} · Slot #{item.slot_position + 1}"
   else
     item.container.display_label
   end
 
-  selected_category = Item::CATEGORIES.include?(item.item_category) ? item.item_category : "gear"
+  selected_category = if cyberware_only
+    "cyberware"
+  elsif Item::CATEGORIES.include?(item.item_category)
+    item.item_category
+  else
+    "gear"
+  end
+
+  selected_subtypes = if selected_category == "cyberware"
+    subtypes = item.cyberware_subtypes
+    subtypes.any? ? subtypes : [ "utility" ]
+  else
+    []
+  end
+
+  show_die = %w[ weapon hack ].include?(selected_category) || (selected_category == "cyberware" && selected_subtypes.include?("weapon"))
+  show_dual_wield = show_die && selected_category != "hack"
+  show_protection = selected_category == "protection" || (selected_category == "cyberware" && selected_subtypes.include?("protection"))
+  show_consumable = selected_category == "consumable"
 %>
 
 <div data-item-dialog-content class="p-5 space-y-4">
@@ -28,7 +52,7 @@
             data-action="click->item-dialog#close"
             title="Close"
             aria-label="Close"
-            class="cursor-pointer rounded-lg p-1 text-stone-400 transition hover:bg-stone-800 hover:text-stone-100">
+            class="inline-flex h-11 w-11 sm:h-8 sm:w-8 cursor-pointer items-center justify-center rounded-lg text-stone-400 transition hover:bg-stone-800 hover:text-stone-100">
       <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
         <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
       </svg>
@@ -51,15 +75,32 @@
       <%= f.hidden_field :petty %>
     <% end %>
 
-    <div>
+    <div class="relative"
+         data-item-dialog-target="catalogData"
+         data-catalog-items="<%= CatalogItem.form_payloads(cyberware_only: cyberware_only).to_json %>">
       <%= f.label :name, class: "block text-xs font-semibold uppercase tracking-wider text-stone-400" %>
       <%= f.text_field :name,
             required: true,
             maxlength: 120,
             autocomplete: "off",
-            placeholder: "e.g. Longsword, Chainmail, Torch...",
-            data: { autofocus: true },
+            role: "combobox",
+            aria: { autocomplete: "list", expanded: "false", controls: "catalog_suggestions_listbox" },
+            placeholder: cyberware_only ? "e.g. Subdermal Armor, Pain Editor..." : "e.g. Kuang X.20, Combat Jacket, Medkit...",
+            data: {
+              autofocus: true,
+              item_dialog_target: "nameInput",
+              action: "input->item-dialog#searchCatalog keydown->item-dialog#handleCatalogKeydown blur->item-dialog#scheduleCloseCatalog"
+            },
             class: "mt-1 w-full rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-sm text-stone-100 placeholder-stone-500 focus:border-amber-500 focus:outline-none" %>
+
+      <div data-item-dialog-target="catalogListWrapper" class="hidden">
+        <ul id="catalog_suggestions_listbox"
+            role="listbox"
+            aria-label="Catalog suggestions"
+            data-item-dialog-target="catalogList"
+            class="absolute inset-x-0 top-full z-30 mt-1 max-h-64 overflow-y-auto rounded-xl border border-stone-700 bg-stone-900 py-1 shadow-2xl">
+        </ul>
+      </div>
     </div>
 
     <div>
@@ -68,100 +109,241 @@
             rows: 3,
             maxlength: 1000,
             placeholder: "Notes, rules, or special effects...",
+            data: { item_dialog_target: "descriptionInput" },
             class: "mt-1 w-full rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-sm text-stone-100 placeholder-stone-500 focus:border-amber-500 focus:outline-none" %>
     </div>
 
     <div>
       <span class="block text-xs font-semibold uppercase tracking-wider text-stone-400">Item Type</span>
+      <% if cyberware_only %>
+        <%= hidden_field_tag "item[item_category]", "cyberware", data: { item_dialog_target: "fixedCategoryInput" } %>
+        <div class="mt-2">
+          <span class="inline-flex min-h-10 sm:min-h-0 items-center rounded-full border border-amber-500/70 bg-amber-500/20 px-3.5 py-2 sm:px-3 sm:py-1 text-xs font-medium text-amber-200">
+            Cyberware
+          </span>
+        </div>
+      <% else %>
+        <div class="mt-2 flex flex-wrap gap-2">
+          <% Item::CATEGORIES.each do |category| %>
+            <label class="inline-flex cursor-pointer items-center select-none">
+              <%= radio_button_tag "item[item_category]", category, selected_category == category,
+                    id: "item_category_#{category}",
+                    class: "peer sr-only",
+                    data: {
+                      item_dialog_target: "categoryRadio",
+                      action: "change->item-dialog#selectCategory"
+                    } %>
+              <span class="inline-flex min-h-10 sm:min-h-0 items-center rounded-full border border-stone-700 bg-stone-950 px-3.5 py-2 sm:px-3 sm:py-1 text-xs font-medium text-stone-300 transition hover:border-stone-500 peer-checked:border-amber-500/70 peer-checked:bg-amber-500/20 peer-checked:text-amber-200 peer-focus-visible:ring-2 peer-focus-visible:ring-amber-400">
+                <%= Item::CATEGORY_LABELS[category] %>
+              </span>
+            </label>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+
+    <%# Cyberware Subtypes Panel %>
+    <div data-item-dialog-target="cyberwareSubtypesPanel"
+         class="<%= 'hidden' unless selected_category == 'cyberware' %>">
+      <span class="block text-xs font-semibold uppercase tracking-wider text-stone-400">Cyberware Subtypes</span>
+      <%= hidden_field_tag "item[cyberware_subtypes][]", "" %>
       <div class="mt-2 flex flex-wrap gap-2">
-        <% Item::CATEGORIES.each do |category| %>
+        <% Item::CYBERWARE_SUBTYPES.each do |subtype| %>
           <label class="inline-flex cursor-pointer items-center select-none">
-            <%= radio_button_tag "item[item_category]", category, selected_category == category,
-                  id: "item_category_#{category}",
-                  class: "peer sr-only",
+            <%= check_box_tag "item[cyberware_subtypes][]", subtype, selected_subtypes.include?(subtype),
+                  id: "item_cyberware_subtype_#{subtype}",
+                  disabled: selected_category != "cyberware",
                   data: {
-                    item_dialog_target: "categoryRadio",
-                    action: "change->item-dialog#selectCategory"
-                  } %>
-            <span class="rounded-full border border-stone-700 bg-stone-950 px-3 py-1 text-xs font-medium text-stone-300 transition hover:border-stone-500 peer-checked:border-amber-500/70 peer-checked:bg-amber-500/20 peer-checked:text-amber-200 peer-focus-visible:ring-2 peer-focus-visible:ring-amber-400">
-              <%= Item::CATEGORY_LABELS[category] %>
+                    item_dialog_target: "cyberwareSubtypeCheckbox",
+                    action: "change->item-dialog#selectCyberwareSubtype"
+                  },
+                  class: "peer sr-only" %>
+            <span class="inline-flex min-h-10 sm:min-h-0 items-center rounded-full border border-stone-700 bg-stone-950 px-3.5 py-2 sm:px-3 sm:py-1 text-xs font-medium text-stone-300 transition hover:border-stone-500 peer-checked:border-amber-500/70 peer-checked:bg-amber-500/20 peer-checked:text-amber-200 peer-focus-visible:ring-2 peer-focus-visible:ring-amber-400">
+              <%= Item::CYBERWARE_SUBTYPE_LABELS[subtype] %>
             </span>
           </label>
         <% end %>
       </div>
     </div>
 
-    <%# Weapon Panel (Die) %>
-    <div data-item-dialog-target="categoryPanel"
-         data-category="weapon"
-         class="<%= 'hidden' unless selected_category == 'weapon' %>">
-      <span class="block text-xs font-semibold uppercase tracking-wider text-stone-400">Die</span>
-      <div class="mt-2 flex flex-wrap gap-2">
-        <% Item::DIE_SIDES.each do |sides| %>
-          <label class="inline-flex cursor-pointer items-center select-none">
-            <%= radio_button_tag "item[die_sides]", sides, item.die_sides == sides,
-                  id: "item_die_sides_#{sides}",
-                  disabled: selected_category != "weapon",
-                  class: "peer sr-only" %>
-            <span class="inline-flex items-center gap-1 rounded-full border border-stone-700 bg-stone-950 px-3 py-1 font-mono text-xs font-semibold text-stone-300 transition hover:border-stone-500 peer-checked:border-violet-400/70 peer-checked:bg-violet-500/20 peer-checked:text-violet-200 peer-focus-visible:ring-2 peer-focus-visible:ring-violet-400">
-              <%= die_icon(classes: "h-3 w-3 opacity-80") %>
-              <span>d<%= sides %></span>
-            </span>
-          </label>
-        <% end %>
+    <%# Die Panel (Weapon, Hack, or Cyberware Weapon) %>
+    <% initial_die_sides = Item::DIE_SIDES.include?(item.die_sides) ? item.die_sides : Item::DIE_SIDES.first %>
+    <% initial_dual_wield = show_dual_wield && item.dual_wield? %>
+    <% initial_die_label = initial_dual_wield ? "d#{initial_die_sides}+d#{initial_die_sides}" : "d#{initial_die_sides}" %>
+    <div data-item-dialog-target="diePanel"
+         class="space-y-3 <%= 'hidden' unless show_die %>">
+      <%= f.hidden_field :die_sides,
+            value: initial_die_sides,
+            disabled: !show_die,
+            data: { item_dialog_target: "dieSidesInput" } %>
+
+      <div class="flex items-center justify-between gap-4 rounded-2xl border border-violet-400/35 bg-violet-500/10 px-4 py-3">
+        <button type="button"
+                data-item-dialog-target="dieDecrement"
+                data-action="click->item-dialog#decrementDie"
+                <%= "disabled" if initial_die_sides <= Item::DIE_SIDES.first %>
+                title="Decrease die size"
+                aria-label="Decrease die size"
+                class="inline-flex h-14 w-14 cursor-pointer items-center justify-center rounded-xl border border-violet-400/40 bg-stone-900 font-mono text-2xl font-bold text-violet-200 transition hover:bg-violet-500/20 active:scale-95 disabled:cursor-not-allowed disabled:opacity-35">
+          −
+        </button>
+
+        <div class="text-center select-none">
+          <span class="inline-flex items-center gap-1.5 font-mono text-2xl font-bold text-violet-200">
+            <%= die_icon(classes: "h-5 w-5 text-violet-300") %>
+            <span data-item-dialog-target="dieDisplay"><%= initial_die_label %></span>
+          </span>
+          <span class="mt-0.5 block text-[11px] uppercase tracking-wider text-stone-400">Die</span>
+        </div>
+
+        <button type="button"
+                data-item-dialog-target="dieIncrement"
+                data-action="click->item-dialog#incrementDie"
+                <%= "disabled" if initial_die_sides >= Item::DIE_SIDES.last %>
+                title="Increase die size"
+                aria-label="Increase die size"
+                class="inline-flex h-14 w-14 cursor-pointer items-center justify-center rounded-xl border border-violet-400/40 bg-stone-900 font-mono text-2xl font-bold text-violet-200 transition hover:bg-violet-500/20 active:scale-95 disabled:cursor-not-allowed disabled:opacity-35">
+          +
+        </button>
+      </div>
+
+      <div data-item-dialog-target="dualWieldWrapper" class="<%= 'hidden' unless show_dual_wield %>">
+        <label for="item_dual_wield_toggle"
+               class="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-stone-800 bg-stone-950/70 px-3.5 py-2.5 transition hover:border-violet-400/40">
+          <%= f.check_box :dual_wield,
+                id: "item_dual_wield_toggle",
+                checked: initial_dual_wield,
+                disabled: !show_dual_wield,
+                data: {
+                  item_dialog_target: "dualWieldToggle",
+                  action: "change->item-dialog#toggleDualWield"
+                },
+                class: "h-5 w-5 shrink-0 cursor-pointer rounded accent-violet-400" %>
+          <span class="min-w-0">
+            <span class="block text-xs font-semibold text-stone-200">Dual wield</span>
+            <span class="block text-[11px] text-stone-400">Rolls two weapon dice (e.g. d6+d6)</span>
+          </span>
+        </label>
       </div>
     </div>
 
-    <%# Armor Panel %>
-    <div data-item-dialog-target="categoryPanel"
-         data-category="armor"
-         class="<%= 'hidden' unless selected_category == 'armor' %>">
-      <span class="block text-xs font-semibold uppercase tracking-wider text-stone-400">Armor Value</span>
-      <div class="mt-2 flex flex-wrap gap-2">
-        <% Item::Armorable::ARMOR_OPTIONS.each do |label, value| %>
-          <% armor_id = value.start_with?("+") ? "bonus_#{value.delete('+')}" : value %>
-          <label class="inline-flex cursor-pointer items-center select-none">
-            <%= radio_button_tag "item[armor_option]", value, item.armor_option == value,
-                  id: "item_armor_option_#{armor_id}",
-                  disabled: selected_category != "armor",
+    <%# Protection Panel (Armor or Buffer) %>
+    <%
+      initial_protection_type = Item::Protectable::PROTECTION_TYPES.include?(item.protection_type) ? item.protection_type : "armor"
+      initial_protection_value = Item::Protectable::PROTECTION_VALUE_RANGE.include?(item.protection_value) ? item.protection_value : Item::Protectable::PROTECTION_VALUE_RANGE.min
+      initial_protection_bonus = item.bonus_protection?
+      initial_protection_option = initial_protection_bonus ? "+#{initial_protection_value}" : initial_protection_value.to_s
+      initial_protection_label = "#{initial_protection_option} #{Item::Protectable::PROTECTION_TYPE_LABELS[initial_protection_type]}"
+      initial_protection_sublabel = "#{Item::Protectable::PROTECTION_TYPE_LABELS[initial_protection_type]} Value"
+    %>
+    <div data-item-dialog-target="protectionPanel"
+         class="space-y-3 <%= 'hidden' unless show_protection %>">
+      <div class="grid grid-cols-2 gap-2">
+        <% Item::Protectable::PROTECTION_TYPES.each do |ptype| %>
+          <label class="cursor-pointer select-none">
+            <%= radio_button_tag "item[protection_type]", ptype, initial_protection_type == ptype,
+                  id: "item_protection_type_#{ptype}",
+                  disabled: !show_protection,
+                  data: {
+                    item_dialog_target: "protectionTypeRadio",
+                    action: "change->item-dialog#selectProtectionType"
+                  },
                   class: "peer sr-only" %>
-            <span class="rounded-full border border-stone-700 bg-stone-950 px-3 py-1 text-xs font-medium text-stone-300 transition hover:border-stone-500 peer-checked:border-sky-400/70 peer-checked:bg-sky-500/20 peer-checked:text-sky-200 peer-focus-visible:ring-2 peer-focus-visible:ring-sky-400">
-              <%= label %>
+            <span class="flex min-h-10 items-center justify-center rounded-xl border border-stone-700 bg-stone-950 px-3 py-2 text-xs font-semibold text-stone-300 transition hover:border-stone-500 <%= ptype == 'buffer' ? 'peer-checked:border-teal-400/70 peer-checked:bg-teal-500/20 peer-checked:text-teal-200' : 'peer-checked:border-sky-400/70 peer-checked:bg-sky-500/20 peer-checked:text-sky-200' %>">
+              <%= Item::Protectable::PROTECTION_TYPE_LABELS[ptype] %>
             </span>
           </label>
         <% end %>
       </div>
+
+      <div>
+        <%= hidden_field_tag "item[protection_option]",
+              initial_protection_option,
+              disabled: !show_protection,
+              data: { item_dialog_target: "protectionOptionInput" } %>
+
+        <div data-item-dialog-target="protectionStepperBox"
+             class="flex items-center justify-between gap-4 rounded-2xl border px-4 py-3 <%= initial_protection_type == 'buffer' ? 'border-teal-400/35 bg-teal-500/10' : 'border-sky-400/35 bg-sky-500/10' %>">
+          <button type="button"
+                  data-item-dialog-target="protectionDecrement"
+                  data-action="click->item-dialog#decrementProtection"
+                  <%= "disabled" if initial_protection_value <= Item::Protectable::PROTECTION_VALUE_RANGE.min %>
+                  title="Decrease protection value"
+                  aria-label="Decrease protection value"
+                  class="inline-flex h-14 w-14 cursor-pointer items-center justify-center rounded-xl border bg-stone-900 font-mono text-2xl font-bold transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-35 <%= initial_protection_type == 'buffer' ? 'border-teal-400/40 text-teal-200 hover:bg-teal-500/20' : 'border-sky-400/40 text-sky-200 hover:bg-sky-500/20' %>">
+            −
+          </button>
+
+          <div class="text-center select-none">
+            <span data-item-dialog-target="protectionDisplay"
+                  class="font-mono text-2xl font-bold <%= initial_protection_type == 'buffer' ? 'text-teal-200' : 'text-sky-200' %>"><%= initial_protection_label %></span>
+            <span data-item-dialog-target="protectionSublabel"
+                  class="mt-0.5 block text-[11px] uppercase tracking-wider text-stone-400"><%= initial_protection_sublabel %></span>
+          </div>
+
+          <button type="button"
+                  data-item-dialog-target="protectionIncrement"
+                  data-action="click->item-dialog#incrementProtection"
+                  <%= "disabled" if initial_protection_value >= Item::Protectable::PROTECTION_VALUE_RANGE.max %>
+                  title="Increase protection value"
+                  aria-label="Increase protection value"
+                  class="inline-flex h-14 w-14 cursor-pointer items-center justify-center rounded-xl border bg-stone-900 font-mono text-2xl font-bold transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-35 <%= initial_protection_type == 'buffer' ? 'border-teal-400/40 text-teal-200 hover:bg-teal-500/20' : 'border-sky-400/40 text-sky-200 hover:bg-sky-500/20' %>">
+            +
+          </button>
+        </div>
+      </div>
+
+      <label for="item_protection_bonus_toggle"
+             class="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-stone-800 bg-stone-950/70 px-3.5 py-2.5 transition hover:border-sky-400/40">
+        <input type="checkbox"
+               id="item_protection_bonus_toggle"
+               <%= "checked" if initial_protection_bonus %>
+               <%= "disabled" unless show_protection %>
+               data-item-dialog-target="protectionBonusToggle"
+               data-action="change->item-dialog#toggleProtectionBonus"
+               class="h-5 w-5 shrink-0 cursor-pointer rounded accent-sky-400">
+        <span class="min-w-0">
+          <span class="block text-xs font-semibold text-stone-200">Bonus defense when held or worn</span>
+          <span class="block text-[11px] text-stone-400">Stacks with base protection (e.g. +1 Armor or +1 Buffer)</span>
+        </span>
+      </label>
     </div>
 
     <%# Consumable Panel (Uses) %>
-    <div data-item-dialog-target="categoryPanel"
-         data-category="consumable"
-         class="<%= 'hidden' unless selected_category == 'consumable' %>">
-      <span class="block text-xs font-semibold uppercase tracking-wider text-stone-400">Uses</span>
-      <div class="mt-1 grid grid-cols-2 gap-3">
-        <div>
-          <%= f.label :uses, "Current", class: "block text-[11px] text-stone-400" %>
-          <%= f.number_field :uses,
-                min: 0,
-                max: 999,
-                placeholder: "Auto",
-                disabled: selected_category != "consumable",
-                data: { item_dialog_target: "usesInput" },
-                class: "mt-1 w-full rounded-lg border border-stone-700 bg-stone-950 px-3 py-1.5 font-mono text-sm text-stone-100 placeholder-stone-500 focus:border-amber-500 focus:outline-none" %>
+    <% initial_uses_max = item.uses_max || 1 %>
+    <div data-item-dialog-target="consumablePanel"
+         class="<%= 'hidden' unless show_consumable %>">
+      <%= f.hidden_field :uses_max,
+            value: initial_uses_max,
+            disabled: !show_consumable,
+            data: { item_dialog_target: "usesMaxInput" } %>
+
+      <div class="flex items-center justify-between gap-4 rounded-2xl border border-stone-700 bg-stone-950/80 px-4 py-3">
+        <button type="button"
+                data-item-dialog-target="usesMaxDecrement"
+                data-action="click->item-dialog#decrementUsesMax"
+                <%= "disabled" if initial_uses_max <= 1 %>
+                title="Decrease max uses"
+                aria-label="Decrease max uses"
+                class="inline-flex h-14 w-14 cursor-pointer items-center justify-center rounded-xl border border-stone-700 bg-stone-800 font-mono text-2xl font-bold text-stone-100 transition hover:border-amber-500/60 hover:text-amber-300 active:scale-95 disabled:cursor-not-allowed disabled:opacity-35">
+          −
+        </button>
+
+        <div class="text-center select-none">
+          <span data-item-dialog-target="usesMaxDisplay" class="font-mono text-2xl font-bold text-stone-100"><%= initial_uses_max %></span>
+          <span class="mt-0.5 block text-[11px] uppercase tracking-wider text-stone-400">Max Uses</span>
         </div>
 
-        <div>
-          <%= f.label :uses_max, "Max", class: "block text-[11px] text-stone-400" %>
-          <%= f.number_field :uses_max,
-                min: 1,
-                max: 999,
-                placeholder: "e.g. 3",
-                disabled: selected_category != "consumable",
-                data: { action: "input->item-dialog#onUsesMaxInput" },
-                class: "mt-1 w-full rounded-lg border border-stone-700 bg-stone-950 px-3 py-1.5 font-mono text-sm text-stone-100 placeholder-stone-500 focus:border-amber-500 focus:outline-none" %>
-        </div>
+        <button type="button"
+                data-item-dialog-target="usesMaxIncrement"
+                data-action="click->item-dialog#incrementUsesMax"
+                <%= "disabled" if initial_uses_max >= 999 %>
+                title="Increase max uses"
+                aria-label="Increase max uses"
+                class="inline-flex h-14 w-14 cursor-pointer items-center justify-center rounded-xl border border-stone-700 bg-stone-800 font-mono text-2xl font-bold text-stone-100 transition hover:border-amber-500/60 hover:text-amber-300 active:scale-95 disabled:cursor-not-allowed disabled:opacity-35">
+          +
+        </button>
       </div>
-      <p class="mt-1 text-[11px] text-stone-500">Set Max only to start full.</p>
     </div>
 
     <% unless item.petty? %>
@@ -169,19 +351,22 @@
         <span class="block text-xs font-semibold uppercase tracking-wider text-stone-400">Tags</span>
         <%= hidden_field_tag "item[tag_names][]", "" %>
         <div class="mt-2 flex flex-wrap gap-2">
-          <label class="inline-flex cursor-pointer items-center select-none" title="Takes 2 slots">
-            <%= f.check_box :bulky, class: "peer sr-only" %>
-            <span class="rounded-full border border-stone-700 bg-stone-950 px-3 py-1 text-xs font-medium text-stone-300 transition hover:border-stone-500 peer-checked:border-amber-500/70 peer-checked:bg-amber-500/20 peer-checked:text-amber-200 peer-focus-visible:ring-2 peer-focus-visible:ring-amber-400">
-              Bulky
-            </span>
-          </label>
+          <% unless cyberware_only %>
+            <label class="inline-flex cursor-pointer items-center select-none" title="Takes 2 slots">
+              <%= f.check_box :bulky, data: { item_dialog_target: "bulkyInput" }, class: "peer sr-only" %>
+              <span class="inline-flex min-h-10 sm:min-h-0 items-center rounded-full border border-stone-700 bg-stone-950 px-3.5 py-2 sm:px-3 sm:py-1 text-xs font-medium text-stone-300 transition hover:border-stone-500 peer-checked:border-amber-500/70 peer-checked:bg-amber-500/20 peer-checked:text-amber-200 peer-focus-visible:ring-2 peer-focus-visible:ring-amber-400">
+                Bulky
+              </span>
+            </label>
+          <% end %>
 
           <% Item::Taggable::TAGS.each do |tag| %>
             <label class="inline-flex cursor-pointer items-center select-none">
               <%= check_box_tag "item[tag_names][]", tag, item.tag_names.include?(tag),
                     id: "item_tag_#{tag}",
+                    data: { item_dialog_target: "tagCheckbox" },
                     class: "peer sr-only" %>
-              <span class="rounded-full border border-stone-700 bg-stone-950 px-3 py-1 text-xs font-medium italic text-stone-300 transition hover:border-stone-500 peer-checked:border-amber-500/70 peer-checked:bg-amber-500/20 peer-checked:text-amber-200 peer-focus-visible:ring-2 peer-focus-visible:ring-amber-400">
+              <span class="inline-flex min-h-10 sm:min-h-0 items-center rounded-full border border-stone-700 bg-stone-950 px-3.5 py-2 sm:px-3 sm:py-1 text-xs font-medium italic text-stone-300 transition hover:border-stone-500 peer-checked:border-amber-500/70 peer-checked:bg-amber-500/20 peer-checked:text-amber-200 peer-focus-visible:ring-2 peer-focus-visible:ring-amber-400">
                 <%= item.tag_label(tag) %>
               </span>
             </label>
@@ -190,14 +375,32 @@
       </div>
     <% end %>
 
-    <footer class="flex items-center justify-end gap-2 border-t border-stone-800 pt-3">
-      <button type="button"
-              data-action="click->item-dialog#close"
-              class="cursor-pointer rounded-lg border border-stone-700 bg-stone-800 px-3 py-1.5 text-xs font-semibold text-stone-300 transition hover:border-stone-500 hover:text-stone-100">
-        Cancel
-      </button>
-      <%= f.submit item.persisted? ? "Save Changes" : "Add Item",
-            class: "cursor-pointer rounded-lg bg-amber-500 px-4 py-1.5 text-xs font-semibold text-stone-950 transition hover:bg-amber-400" %>
+    <footer class="flex items-center <%= item.persisted? ? 'justify-between' : 'justify-end' %> gap-2 border-t border-stone-800 pt-3">
+      <% if item.persisted? %>
+        <button type="submit"
+                form="item_delete_form"
+                class="min-h-11 sm:min-h-0 cursor-pointer rounded-lg border border-rose-500/40 bg-rose-600/15 px-4 py-2 sm:px-3 sm:py-1.5 text-xs font-semibold text-rose-300 transition hover:bg-rose-600 hover:text-white">
+          Delete
+        </button>
+      <% end %>
+
+      <div class="flex items-center gap-2">
+        <button type="button"
+                data-action="click->item-dialog#close"
+                class="min-h-11 sm:min-h-0 cursor-pointer rounded-lg border border-stone-700 bg-stone-800 px-4 py-2 sm:px-3 sm:py-1.5 text-xs font-semibold text-stone-300 transition hover:border-stone-500 hover:text-stone-100">
+          Cancel
+        </button>
+        <%= f.submit item.persisted? ? "Save Changes" : "Add Item",
+              class: "min-h-11 sm:min-h-0 cursor-pointer rounded-lg bg-amber-500 px-4 py-2 sm:py-1.5 text-xs font-semibold text-stone-950 transition hover:bg-amber-400" %>
+      </div>
     </footer>
+  <% end %>
+
+  <% if item.persisted? %>
+    <%= form_with url: (item.trashed? ? item_path(item) : item_trashing_path(item)),
+          method: (item.trashed? ? :delete : :post),
+          id: "item_delete_form",
+          class: "hidden" do %>
+    <% end %>
   <% end %>
 </div>

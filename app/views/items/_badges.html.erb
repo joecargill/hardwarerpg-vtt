@@ -1,15 +1,16 @@
 <%# locals: (item:, overflow_target: false) %>
-<% if item.armor? %>
-  <% armor_data = overflow_target ? { tag_overflow_target: "tag", tag_label: item.armor_label } : {} %>
+<% if item.protection? %>
+  <% is_buffer = item.buffer? %>
+  <% protection_data = overflow_target ? { tag_overflow_target: "tag", tag_label: item.protection_label } : {} %>
+  <% badge_classes = is_buffer ? "border-teal-400/45 bg-teal-500/15 text-teal-200" : "border-sky-400/45 bg-sky-500/15 text-sky-200" %>
+  <% icon_classes = is_buffer ? "h-2.5 w-2.5 text-teal-300" : "h-2.5 w-2.5 text-sky-300" %>
   <%= tag.span(
-        class: "inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded border border-sky-400/45 bg-sky-500/15 px-1.5 py-0.5 font-mono text-[10px] leading-tight font-semibold text-sky-200",
-        title: item.armor_label,
-        data: armor_data
+        class: "inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded border px-1.5 py-0.5 font-mono text-[10px] leading-tight font-semibold #{badge_classes}",
+        title: item.protection_label,
+        data: protection_data
       ) do %>
-    <svg class="h-2.5 w-2.5 text-sky-300" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-      <path fill-rule="evenodd" d="M9.661 2.237a.531.531 0 01.678 0 11.947 11.947 0 007.078 2.749.5.5 0 01.479.425c.069.52.104 1.05.104 1.59 0 5.162-3.26 9.563-7.834 11.256a.48.48 0 01-.332 0C5.26 16.564 2 12.163 2 7c0-.538.035-1.069.104-1.589a.5.5 0 01.48-.425 11.947 11.947 0 007.077-2.75z" clip-rule="evenodd" />
-    </svg>
-    <span><%= item.armor_short_label %></span>
+    <%= is_buffer ? buffer_icon(classes: icon_classes) : shield_icon(classes: icon_classes) %>
+    <span><%= item.protection_short_label %></span>
   <% end %>
 <% end %>
 <% if item.has_uses? %>

@@ -1,0 +1,120 @@
+<%= turbo_frame_tag "item_editor_frame" do %>
+  <div data-item-dialog-content class="p-5 space-y-5">
+    <header class="flex items-start justify-between gap-3 border-b border-stone-800 pb-3">
+      <div class="min-w-0">
+        <h2 class="truncate text-base font-bold text-stone-100">Manage Party</h2>
+        <p class="mt-0.5 text-xs text-stone-400"><%= @party.name %></p>
+      </div>
+
+      <button type="button"
+              data-action="click->item-dialog#close"
+              title="Close"
+              aria-label="Close"
+              class="inline-flex h-11 w-11 sm:h-9 sm:w-9 cursor-pointer items-center justify-center rounded-lg text-stone-400 transition hover:bg-stone-800 hover:text-stone-100">
+        <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
+        </svg>
+      </button>
+    </header>
+
+    <section class="space-y-2">
+      <h3 class="text-xs font-semibold uppercase tracking-wider text-stone-400">
+        Party Name
+      </h3>
+
+      <% if @party.errors.any? %>
+        <div role="alert" class="rounded-xl border border-rose-500/40 bg-rose-950/60 px-3 py-2 text-xs text-rose-200">
+          <%= @party.errors.full_messages.to_sentence %>
+        </div>
+      <% end %>
+
+      <%= form_with model: @party,
+            url: party_path(@party),
+            method: :patch,
+            data: { keep_dialog_open: "true" },
+            class: "flex items-center gap-2" do |f| %>
+        <%= f.label :name, "Party Name", class: "sr-only" %>
+        <%= f.text_field :name,
+              required: true,
+              maxlength: 120,
+              class: "min-w-0 flex-1 rounded-lg border border-stone-700 bg-stone-950 px-3 py-2 text-sm text-stone-100 placeholder-stone-500 focus:border-amber-500 focus:outline-none" %>
+        <%= f.submit "Save",
+              class: "min-h-10 sm:min-h-9 shrink-0 cursor-pointer rounded-lg bg-amber-500 px-4 py-2 sm:py-1.5 text-xs font-semibold text-stone-950 transition hover:bg-amber-400" %>
+      <% end %>
+    </section>
+
+    <section class="space-y-2.5">
+      <h3 class="text-xs font-semibold uppercase tracking-wider text-stone-400">
+        Characters (<%= @characters.size %>)
+      </h3>
+
+      <% if @characters.any? %>
+        <ul class="divide-y divide-stone-800 rounded-xl border border-stone-800 bg-stone-950/60">
+          <% @characters.each do |character| %>
+            <li class="flex items-center justify-between gap-3 px-3.5 py-2.5">
+              <div class="min-w-0">
+                <p class="truncate text-sm font-medium text-stone-100"><%= character.name %></p>
+                <p class="truncate text-xs text-stone-400">
+                  <%= character.user ? "Played by #{character.user.display_name}" : "Unassigned" %>
+                </p>
+              </div>
+
+              <%= button_to "Delete",
+                    party_character_path(@party, character),
+                    method: :delete,
+                    form: { class: "inline-flex shrink-0", data: { keep_dialog_open: "true" } },
+                    data: { turbo_confirm: "Delete #{character.name} and their inventory?" },
+                    "aria-label": "Delete #{character.name}",
+                    class: "min-h-10 sm:min-h-8 cursor-pointer rounded-lg border border-rose-500/40 bg-rose-600/15 px-3 py-1.5 text-xs font-semibold text-rose-300 transition hover:bg-rose-600 hover:text-white" %>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p class="rounded-xl border border-dashed border-stone-800 px-3.5 py-4 text-center text-xs text-stone-500">
+          No characters in this party.
+        </p>
+      <% end %>
+    </section>
+
+    <section class="space-y-2.5">
+      <h3 class="text-xs font-semibold uppercase tracking-wider text-stone-400">
+        Players (<%= @memberships.count(&:player?) %>)
+      </h3>
+
+      <% player_memberships = @memberships.select(&:player?) %>
+      <% if player_memberships.any? %>
+        <ul class="divide-y divide-stone-800 rounded-xl border border-stone-800 bg-stone-950/60">
+          <% player_memberships.each do |membership| %>
+            <li class="flex items-center justify-between gap-3 px-3.5 py-2.5">
+              <div class="min-w-0">
+                <p class="truncate text-sm font-medium text-stone-100"><%= membership.user.display_name %></p>
+                <% if membership.user.name.present? %>
+                  <p class="truncate text-xs text-stone-400"><%= membership.user.email_address %></p>
+                <% end %>
+              </div>
+
+              <%= button_to "Remove",
+                    party_membership_path(@party, membership),
+                    method: :delete,
+                    form: { class: "inline-flex shrink-0", data: { keep_dialog_open: "true" } },
+                    data: { turbo_confirm: "Remove #{membership.user.display_name} from #{@party.name}? Any characters assigned to them will become unassigned." },
+                    "aria-label": "Remove #{membership.user.display_name}",
+                    class: "min-h-10 sm:min-h-8 cursor-pointer rounded-lg border border-rose-500/40 bg-rose-600/15 px-3 py-1.5 text-xs font-semibold text-rose-300 transition hover:bg-rose-600 hover:text-white" %>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p class="rounded-xl border border-dashed border-stone-800 px-3.5 py-4 text-center text-xs text-stone-500">
+          No players have joined this party yet.
+        </p>
+      <% end %>
+
+      <% gm_memberships = @memberships.select(&:game_master?) %>
+      <% if gm_memberships.any? %>
+        <p class="text-[11px] text-stone-500">
+          Game Master: <%= gm_memberships.map { |m| m.user.display_name }.join(", ") %>
+        </p>
+      <% end %>
+    </section>
+  </div>
+<% end %>

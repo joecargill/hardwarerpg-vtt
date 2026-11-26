@@ -1,10 +1,12 @@
 class Container < ApplicationRecord
   CHARACTER_PACK_CAPACITY = 10
+  CYBERWARE_CAPACITY = 20
 
   PRESETS = {
-    "wagon" => { name: "Wagon", capacity: 6 },
-    "vault" => { name: "Vault", capacity: 30 },
-    "mule" => { name: "Mule", capacity: 4 }
+    "motorcycle" => { name: "Motorcycle", capacity: 2 },
+    "car" => { name: "Car", capacity: 6 },
+    "van" => { name: "Van", capacity: 10 },
+    "vault" => { name: "Vault", capacity: 30 }
   }.freeze
 
   Slot = Data.define(:position, :span, :item)
@@ -18,7 +20,11 @@ class Container < ApplicationRecord
   validates :kind, presence: true
 
   def character_pack?
-    owner_type == "Character"
+    owner_type == "Character" && kind == "pack"
+  end
+
+  def character_cyberware?
+    owner_type == "Character" && kind == "cyberware"
   end
 
   def party_storage?
@@ -29,8 +35,18 @@ class Container < ApplicationRecord
     character_pack?
   end
 
+  def accepts_item?(item)
+    character_cyberware? ? item.cyberware? : true
+  end
+
   def display_label
-    character_pack? ? "#{owner.name}'s Pack" : name
+    if character_pack?
+      "#{owner.name}'s Pack"
+    elsif character_cyberware?
+      "#{owner.name}'s Installed Cyberware"
+    else
+      name
+    end
   end
 
   def active_items
@@ -38,11 +54,21 @@ class Container < ApplicationRecord
   end
 
   def slotted_items
-    items.active.slotted.includes(:item_tags).order(:slot_position)
+    if items.loaded?
+      items.select { |item| item.active? && !item.petty? && item.slot_position.present? }
+           .sort_by(&:slot_position)
+    else
+      items.active.slotted.includes(:item_tags).order(:slot_position)
+    end
   end
 
   def petty_items
-    items.active.petty.includes(:item_tags).order(:created_at, :id)
+    if items.loaded?
+      items.select { |item| item.active? && item.petty? }
+           .sort_by { |item| [ item.created_at || Time.at(0), item.id || 0 ] }
+    else
+      items.active.petty.includes(:item_tags).order(:created_at, :id)
+    end
   end
 
   def slots
@@ -75,7 +101,11 @@ class Container < ApplicationRecord
   end
 
   def occupied_slot_count(excluding: nil)
-    occupied_slot_positions(excluding: excluding).size
+    if excluding.nil? && items.loaded?
+      slotted_items.sum(&:slot_size)
+    else
+      occupied_slot_positions(excluding: excluding).size
+    end
   end
 
   def available_slot_count(excluding: nil)
@@ -96,6 +126,15 @@ class Container < ApplicationRecord
 
     occupied = occupied_slot_positions(excluding: excluding)
     (0..(capacity - size)).find do |start_pos|
+      (start_pos...(start_pos + size)).none? { |pos| occupied.include?(pos) }
+    end
+  end
+
+  def last_available_slot(size: 1, excluding: nil)
+    return nil if size > capacity
+
+    occupied = occupied_slot_positions(excluding: excluding)
+    (capacity - size).downto(0).find do |start_pos|
       (start_pos...(start_pos + size)).none? { |pos| occupied.include?(pos) }
     end
   end
@@ -126,29 +165,36 @@ class Container < ApplicationRecord
     slot_position: nil,
     petty: false,
     bulky: false,
+    dual_wield: false,
     description: nil,
     item_category: nil,
-    armor_option: nil,
+    protection_type: nil,
+    protection_option: nil,
+    cyberware_subtypes: nil,
     die_sides: nil,
     uses: nil,
     uses_max: nil,
     tag_names: nil
   )
-    is_petty = ActiveModel::Type::Boolean.new.cast(petty) == true
-    is_bulky = is_petty ? false : (ActiveModel::Type::Boolean.new.cast(bulky) == true)
+    is_petty = character_cyberware? ? false : (ActiveModel::Type::Boolean.new.cast(petty) == true)
+    is_bulky = (is_petty || character_cyberware?) ? false : (ActiveModel::Type::Boolean.new.cast(bulky) == true)
 
     item_attributes = {
       party: party,
       name: name.to_s.strip,
       petty: is_petty,
       bulky: is_bulky,
+      dual_wield: ActiveModel::Type::Boolean.new.cast(dual_wield) == true,
       description: description,
-      armor_option: armor_option,
+      protection_type: protection_type.presence,
+      protection_option: protection_option,
       die_sides: die_sides.presence,
       uses: uses.presence,
       uses_max: uses_max.presence
     }
-    item_attributes[:item_category] = item_category if item_category.present?
+    resolved_category = item_category.presence || (character_cyberware? ? "cyberware" : nil)
+    item_attributes[:item_category] = resolved_category if resolved_category.present?
+    item_attributes[:cyberware_subtypes] = cyberware_subtypes unless cyberware_subtypes.nil?
     item_attributes[:tag_names] = tag_names unless tag_names.nil?
 
     transaction do
@@ -172,23 +218,40 @@ class Container < ApplicationRecord
     end
   end
 
-  def add_condition!(kind, value: 1)
+  def add_condition!(kind, value: 1, source: nil)
     normalized_kind = kind.to_s
-    unless Item::CONDITION_KINDS.include?(normalized_kind)
+    unless Item::Conditionable::CONDITION_KINDS.include?(normalized_kind)
       raise ArgumentError, "Unknown condition kind: #{kind}"
     end
 
     label = normalized_kind.capitalize
+    normalized_source = if normalized_kind == "strain"
+      "stress"
+    else
+      source.presence || "gunshot"
+    end
 
     unless character_pack?
-      invalid_item = items.build(party: party, name: label, condition_kind: normalized_kind, condition_value: value)
+      invalid_item = items.build(
+        party: party,
+        name: label,
+        condition_kind: normalized_kind,
+        condition_value: value,
+        condition_source: normalized_source
+      )
       invalid_item.errors.add(:base, "#{label} can only be added to a character inventory")
       raise ActiveRecord::RecordInvalid, invalid_item
     end
 
-    slot = first_available_slot(size: 1)
+    slot = last_available_slot(size: 1)
     if slot.nil?
-      invalid_item = items.build(party: party, name: label, condition_kind: normalized_kind, condition_value: value)
+      invalid_item = items.build(
+        party: party,
+        name: label,
+        condition_kind: normalized_kind,
+        condition_value: value,
+        condition_source: normalized_source
+      )
       invalid_item.errors.add(:base, "#{display_label} is full")
       raise ActiveRecord::RecordInvalid, invalid_item
     end
@@ -199,6 +262,8 @@ class Container < ApplicationRecord
       slot_position: slot,
       condition_kind: normalized_kind,
       condition_value: value,
+      condition_source: normalized_source,
+      item_category: nil,
       petty: false,
       bulky: false
     )

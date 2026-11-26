@@ -28,10 +28,10 @@ module Item::Trashable
     end
 
     needed_size = bulky? ? 2 : 1
-    target_container = if container.has_space_for?(needed_size)
+    target_container = if container.accepts_item?(self) && container.has_space_for?(needed_size)
       container
     else
-      party.all_containers.order(:id).detect { |c| c.has_space_for?(needed_size) }
+      party.all_containers.order(:id).detect { |c| c.accepts_item?(self) && c.has_space_for?(needed_size) }
     end
 
     if target_container.nil?

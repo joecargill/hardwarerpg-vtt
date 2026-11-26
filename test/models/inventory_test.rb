@@ -5,24 +5,29 @@ class InventoryTest < ActiveSupport::TestCase
     @party = parties(:iron_lanterns)
     @bram = characters(:bram)
     @lyra = characters(:lyra)
-    @wagon = containers(:wagon)
+    @car = containers(:car)
     @vault = containers(:vault)
-    @mule = containers(:mule)
+    @motorcycle = containers(:motorcycle)
   end
 
-  test "character automatically gets a 10-slot pack" do
+  test "character automatically gets a 10-slot pack and an installed cyberware container" do
     torin = @party.characters.create!(name: "Torin")
     assert_not_nil torin.pack
+    assert_not_nil torin.installed_cyberware
     assert_equal 10, torin.capacity
     assert_equal 10, torin.slots.size
     assert torin.pack.character_pack?
+    assert torin.installed_cyberware.character_cyberware?
+    assert_equal "Installed Cyberware", torin.installed_cyberware.name
   end
 
   test "party container presets have expected capacities" do
-    assert_equal 6, @wagon.capacity
+    assert_equal 2, @motorcycle.capacity
+    assert_equal 6, @car.capacity
     assert_equal 30, @vault.capacity
-    assert_equal 4, @mule.capacity
-    assert @wagon.party_storage?
+    van = @party.create_container_from_preset!("van")
+    assert_equal 10, van.capacity
+    assert @car.party_storage?
   end
 
   test "adding slotted and petty items" do
@@ -39,7 +44,7 @@ class InventoryTest < ActiveSupport::TestCase
 
   test "petty items cannot be added to party storage containers" do
     assert_raises(ActiveRecord::RecordInvalid) do
-      @wagon.add_item!(name: "Chalk", petty: true)
+      @car.add_item!(name: "Chalk", petty: true)
     end
   end
 
@@ -49,8 +54,8 @@ class InventoryTest < ActiveSupport::TestCase
     torch.move_to!(target_container: @bram.pack, slot_position: 4)
     assert_equal 4, torch.reload.slot_position
 
-    torch.move_to!(target_container: @wagon, slot_position: 2)
-    assert_equal @wagon, torch.reload.container
+    torch.move_to!(target_container: @car, slot_position: 2)
+    assert_equal @car, torch.reload.container
     assert_equal 2, torch.slot_position
 
     torch.move_to!(target_container: @lyra.pack, slot_position: 1)
@@ -97,17 +102,17 @@ class InventoryTest < ActiveSupport::TestCase
     assert_equal 0, lantern.slot_position
   end
 
-  test "restoring item falls back to another party container when original container is full" do
-    rope = @mule.add_item!(name: "Rope", slot_position: 0)
+  test "restoring item falls back to another party container when original container is full and skips cyberware" do
+    rope = @motorcycle.add_item!(name: "Rope", slot_position: 0)
     rope.trash!
 
-    # Fill all 4 slots of the mule
-    4.times { |i| @mule.add_item!(name: "Crate #{i}", slot_position: i) }
-    assert @mule.full?
+    2.times { |i| @motorcycle.add_item!(name: "Crate #{i}", slot_position: i) }
+    assert @motorcycle.full?
 
     rope.restore!
     assert rope.reload.active?
-    assert_not_equal @mule, rope.container
+    assert_not_equal @motorcycle, rope.container
+    assert_not rope.container.character_cyberware?
     assert_not_nil rope.slot_position
   end
 
@@ -131,7 +136,14 @@ class InventoryTest < ActiveSupport::TestCase
   end
 
   test "bulky items occupy 2 slots in data and render with span 2" do
-    armor = @bram.pack.add_item!(name: "Plate Armor", slot_position: 2, bulky: true)
+    armor = @bram.pack.add_item!(
+      name: "Plate Armor",
+      slot_position: 2,
+      bulky: true,
+      item_category: "protection",
+      protection_type: "armor",
+      protection_option: "2"
+    )
 
     assert armor.bulky?
     assert_equal 2, armor.slot_size
@@ -152,27 +164,25 @@ class InventoryTest < ActiveSupport::TestCase
   end
 
   test "adding a bulky item to a fragmented container places it at the target slot with minimal item movement" do
-    # 6-slot wagon with items at 0, 2, 4 -> 3 free slots (1, 3, 5), none adjacent
-    a = @wagon.add_item!(name: "Crate A", slot_position: 0)
-    b = @wagon.add_item!(name: "Crate B", slot_position: 2)
-    c = @wagon.add_item!(name: "Crate C", slot_position: 4)
+    a = @car.add_item!(name: "Crate A", slot_position: 0)
+    b = @car.add_item!(name: "Crate B", slot_position: 2)
+    c = @car.add_item!(name: "Crate C", slot_position: 4)
 
-    barrel = @wagon.add_item!(name: "Heavy Barrel", slot_position: 1, bulky: true)
+    barrel = @car.add_item!(name: "Heavy Barrel", slot_position: 1, bulky: true)
 
     assert_equal 0, a.reload.slot_position
     assert_equal [ 1, 2 ], barrel.reload.occupied_slots
     assert_equal 3, b.reload.slot_position
     assert_equal 4, c.reload.slot_position
-    assert_equal 5, @wagon.occupied_slot_count
+    assert_equal 5, @car.occupied_slot_count
   end
 
   test "dragging a bulky item to the last slot shifts only nearby items and leaves distant items untouched" do
     a = @bram.pack.add_item!(name: "Torch", slot_position: 0)
     b = @bram.pack.add_item!(name: "Rope", slot_position: 7)
     c = @bram.pack.add_item!(name: "Rations", slot_position: 8)
-    halberd = @wagon.add_item!(name: "Halberd", slot_position: 0, bulky: true)
+    halberd = @car.add_item!(name: "Halberd", slot_position: 0, bulky: true)
 
-    # Drop Halberd on empty slot 9 (last slot) -> ideal start is 8..9
     halberd.move_to!(target_container: @bram.pack, slot_position: 9)
 
     assert_equal 0, a.reload.slot_position
@@ -182,221 +192,289 @@ class InventoryTest < ActiveSupport::TestCase
   end
 
   test "bulky item lands as close as possible when exact target slot cannot fit another bulky item" do
-    # 4-slot mule with bulky Crate at 0..1; empty slots 2..3
-    crate = @mule.add_item!(name: "Heavy Crate", slot_position: 0, bulky: true)
-    barrel = @wagon.add_item!(name: "Heavy Barrel", slot_position: 0, bulky: true)
+    crate = @car.add_item!(name: "Heavy Crate", slot_position: 0, bulky: true)
+    barrel = @vault.add_item!(name: "Heavy Barrel", slot_position: 0, bulky: true)
 
-    # Dropping on slot 2 fits directly at 2..3 without moving Crate
-    barrel.move_to!(target_container: @mule, slot_position: 2)
+    barrel.move_to!(target_container: @car, slot_position: 2)
     assert_equal [ 0, 1 ], crate.reload.occupied_slots
     assert_equal [ 2, 3 ], barrel.reload.occupied_slots
   end
 
   test "editing an item updates name and bulky status with auto-reorganization" do
-    a = @mule.add_item!(name: "Rope", slot_position: 0)
-    b = @mule.add_item!(name: "Lantern", slot_position: 2)
+    cargo = @party.containers.create!(party: @party, name: "Crate", capacity: 4, kind: "custom", position: 9)
+    a = cargo.add_item!(name: "Rope", slot_position: 0)
+    b = cargo.add_item!(name: "Lantern", slot_position: 2)
 
-    # Mule has 4 slots: 0 (Rope), 1 (empty), 2 (Lantern), 3 (empty)
-    # Making Lantern bulky at slot 2 takes slots 2..3
     b.update_details!(name: "Heavy Lantern", bulky: true)
     assert_equal "Heavy Lantern", b.reload.name
     assert b.bulky?
     assert_equal [ 2, 3 ], b.occupied_slots
-    assert_equal 3, @mule.occupied_slot_count
+    assert_equal 3, cargo.occupied_slot_count
 
-    # Making Rope bulky now fails because only 1 free slot remains (needs 2 total, only 1 extra)
-    # Wait: Rope already holds 1 slot, and slot 1 is free -> total 2 slots available for Rope!
     a.update_details!(name: "Huge Rope", bulky: true)
     assert a.reload.bulky?
     assert_equal [ 0, 1 ], a.occupied_slots
-    assert_equal 4, @mule.occupied_slot_count
+    assert_equal 4, cargo.occupied_slot_count
 
-    # Unchecking bulky frees the second slot
     a.update_details!(name: "Normal Rope", bulky: false)
     assert_not a.reload.bulky?
-    assert_equal 3, @mule.occupied_slot_count
+    assert_equal 3, cargo.occupied_slot_count
   end
 
   test "swapping a 1-slot item with a bulky item succeeds when space allows and fails when full" do
+    cargo = @party.containers.create!(party: @party, name: "Crate", capacity: 4, kind: "custom", position: 9)
     greatsword = @bram.pack.add_item!(name: "Greatsword", slot_position: 0, bulky: true)
-    dagger = @mule.add_item!(name: "Dagger", slot_position: 0)
+    dagger = cargo.add_item!(name: "Dagger", slot_position: 0)
 
-    # Mule has 4 slots (1 occupied by Dagger, 3 free) -> can hold Greatsword
-    greatsword.move_to!(target_container: @mule, slot_position: 0)
-    assert_equal @mule, greatsword.reload.container
+    greatsword.move_to!(target_container: cargo, slot_position: 0)
+    assert_equal cargo, greatsword.reload.container
     assert_equal @bram.pack, dagger.reload.container
 
-    # Fill remaining 2 slots of Mule (Greatsword takes 2, + 2 items = 4/4 full)
-    @mule.add_item!(name: "Sack 1", slot_position: 2)
-    @mule.add_item!(name: "Sack 2", slot_position: 3)
-    assert_equal 4, @mule.occupied_slot_count
+    cargo.add_item!(name: "Sack 1", slot_position: 2)
+    cargo.add_item!(name: "Sack 2", slot_position: 3)
+    assert_equal 4, cargo.occupied_slot_count
 
-    # Now fill Bram's pack completely (10/10)
     9.times { |i| @bram.pack.add_item!(name: "Gear #{i}", slot_position: i + 1) }
     assert_equal 10, @bram.occupied_slot_count
 
-    # Swapping Greatsword (2 slots) into full Bram's pack (only 1 slot freed by Dagger) must fail
     assert_raises(ActiveRecord::RecordInvalid) do
       greatsword.move_to!(target_container: @bram.pack, slot_position: 0)
     end
   end
 
-  test "rolling stats produces 3d6 attributes and 1d6 hp" do
+  test "rolling stats produces 3d6 attributes with Base/Max/Current and 1d6 stamina without Base" do
     stats = Character.roll_stats
 
-    %i[strength dexterity willpower].each do |attr|
+    %i[body agility control].each do |attr|
       assert_includes 3..18, stats[attr]
+      assert_equal stats[attr], stats[:"#{attr}_base"]
       assert_equal stats[attr], stats[:"#{attr}_max"]
     end
 
-    assert_includes 1..6, stats[:hp]
-    assert_equal stats[:hp], stats[:hp_max]
+    assert_includes 1..6, stats[:stamina]
+    assert_equal stats[:stamina], stats[:stamina_max]
+    assert_nil stats[:stamina_base]
   end
 
-  test "adjusting character attributes and hp clamps between 0 and max" do
-    @bram.adjust_stat!(:strength, -20)
-    assert_equal 0, @bram.reload.strength
+  test "adjusting character attributes and stamina clamps between 0 and max" do
+    @bram.adjust_stat!(:body, -20)
+    assert_equal 0, @bram.reload.body
 
-    @bram.adjust_stat!(:strength, 99)
-    assert_equal @bram.strength_max, @bram.reload.strength
+    @bram.adjust_stat!(:body, 99)
+    assert_equal @bram.body_max, @bram.reload.body
 
-    @bram.adjust_stat!(:hp, -2)
-    assert_equal 3, @bram.reload.hp
+    @bram.adjust_stat!(:stamina, -2)
+    assert_equal 3, @bram.reload.stamina
   end
 
-  test "full 10-slot inventory overrides effective_hp to 0 and restores previous hp when freed" do
-    @bram.adjust_stat!(:hp, -1)
-    assert_equal 4, @bram.reload.effective_hp
+  test "full 10-slot inventory overrides effective_stamina to 0 and restores previous stamina when freed" do
+    @bram.adjust_stat!(:stamina, -1)
+    assert_equal 4, @bram.reload.effective_stamina
 
     8.times { |i| @bram.pack.add_item!(name: "Gear #{i}", slot_position: i) }
     @bram.add_condition!(:wound)
     assert_not @bram.inventory_full?
-    assert_equal 4, @bram.effective_hp
+    assert_equal 4, @bram.effective_stamina
 
     strain = @bram.add_condition!(:strain)
     assert @bram.inventory_full?
-    assert_equal 0, @bram.effective_hp
-    assert_equal 4, @bram.hp
+    assert_equal 0, @bram.effective_stamina
+    assert_equal 4, @bram.stamina
 
     @bram.remove_condition!(strain.id)
     assert_not @bram.inventory_full?
-    assert_equal 4, @bram.effective_hp
+    assert_equal 4, @bram.effective_stamina
   end
 
-  test "wound and strain default to 1, validate range 1..12, and format display_name" do
-    wound = @bram.add_condition!(:wound)
-    strain = @bram.add_condition!(:strain)
+  test "wound and strain fill from bottom, support 1..12 severity, source, and ruleset effects" do
+    wound = @bram.add_condition!(:wound, value: 4, source: "cutting")
+    strain = @bram.add_condition!(:strain, value: 8)
+
+    assert_equal 9, wound.slot_position
+    assert_equal 8, strain.slot_position
 
     assert wound.condition?
     assert wound.wound?
-    assert_not wound.strain?
-    assert_equal 1, wound.condition_value
-    assert_equal "Wound (1)", wound.display_name
+    assert_equal 4, wound.condition_value
+    assert_equal "cutting", wound.condition_source
+    assert_equal "Cutting", wound.condition_source_label
+    assert_equal "Wound (4)", wound.display_name
+    assert_equal "Serious", wound.condition_tier
+    assert_equal "Heavy blood loss", wound.condition_injury
+    assert_equal "Deprived until you rest for a few hours.", wound.condition_effect
 
-    assert strain.condition?
     assert strain.strain?
-    assert_not strain.wound?
-    assert_equal 1, strain.condition_value
-    assert_equal "Strain (1)", strain.display_name
+    assert_equal 8, strain.condition_value
+    assert_equal "stress", strain.condition_source
+    assert_equal "Stress", strain.condition_source_label
+    assert_equal "Strain (8)", strain.display_name
+    assert_equal "Critical", strain.condition_tier
+    assert_equal "Dissociation", strain.condition_injury
+    assert_equal "Out of action, and catatonic in one hour without intervention.", strain.condition_effect
 
-    @bram.update_condition!(strain.id, value: 9)
-    assert_equal 9, strain.reload.condition_value
-    assert_equal "Strain (9)", strain.display_name
-
-    @bram.update_condition!(wound.id, value: 12)
+    @bram.update_condition!(wound.id, value: 12, source: "crushing")
     assert_equal 12, wound.reload.condition_value
-    assert_equal "Wound (12)", wound.display_name
+    assert_equal "crushing", wound.condition_source
+    assert_equal "Lethal", wound.condition_tier
+    assert_equal "Shattered skull", wound.condition_injury
+
+    @bram.adjust_condition!(wound.id, delta: 20)
+    assert_equal 12, wound.reload.condition_value
+
+    @bram.adjust_condition!(wound.id, delta: -25)
+    assert_equal 1, wound.reload.condition_value
 
     [ 0, 13, -1, 2.5, "abc" ].each do |bad_value|
       assert_raises(ActiveRecord::RecordInvalid) do
         @bram.update_condition!(strain.id, value: bad_value)
       end
     end
+
+    assert_raises(ActiveRecord::RecordInvalid) do
+      @bram.add_condition!(:wound, value: 1, source: "laser")
+    end
   end
 
-  test "wound and strain cannot be renamed, added to party containers, or moved out of character inventory" do
+  test "wound and strain are immovable manually but auto-shift when bulky items need contiguous space" do
     wound = @bram.add_condition!(:wound)
     strain = @bram.add_condition!(:strain)
+    assert_equal 9, wound.slot_position
+    assert_equal 8, strain.slot_position
 
     assert_raises(ActiveRecord::RecordInvalid) do
       wound.update_details!(name: "Renamed", bulky: false)
     end
-
     assert_raises(ActiveRecord::RecordInvalid) do
-      @wagon.add_condition!(:wound)
+      @car.add_condition!(:wound)
     end
-
     assert_raises(ActiveRecord::RecordInvalid) do
-      @wagon.add_condition!(:strain)
+      strain.move_to!(target_container: @car, slot_position: 0)
     end
-
-    assert_raises(ActiveRecord::RecordInvalid) do
-      strain.move_to!(target_container: @wagon, slot_position: 0)
-    end
-
     assert_raises(ActiveRecord::RecordInvalid) do
       strain.move_to!(target_container: @bram.pack, petty: true)
     end
-
     assert_raises(ActiveRecord::RecordInvalid) do
       wound.move_to!(target_container: @lyra.pack, slot_position: 0)
     end
+    assert_raises(ActiveRecord::RecordInvalid) do
+      strain.move_to!(target_container: @bram.pack, slot_position: 5)
+    end
 
-    # Wound and Strain can still be reordered within the character's own pack
-    strain.move_to!(target_container: @bram.pack, slot_position: 5)
-    assert_equal 5, strain.reload.slot_position
+    sword = @bram.pack.add_item!(name: "Sword", slot_position: 0)
+    assert_raises(ActiveRecord::RecordInvalid) do
+      sword.move_to!(target_container: @bram.pack, slot_position: 9)
+    end
 
-    # Trashing a condition removes it directly instead of moving to trash
+    # Bulky item dropped at slot 9 shifts Strain/Wound upward automatically
+    rifle = @bram.pack.add_item!(name: "Heavy Rifle", slot_position: 9, bulky: true)
+    assert_equal [ 8, 9 ], rifle.reload.occupied_slots
+    assert_includes [ 6, 7 ], strain.reload.slot_position
+    assert_includes [ 6, 7 ], wound.reload.slot_position
+
     wound.trash!
     assert_not Item.exists?(wound.id)
   end
 
-  test "character armor calculation applies Cairn stacking rules and cap at 3" do
+  test "character armor and buffer compute independently with base/bonus stacking and cap at 3" do
     assert_equal 0, @bram.armor
+    assert_equal 0, @bram.buffer
 
-    # 1. Item 1 (2 Armor) = 2 Armor
-    chainmail = @bram.pack.add_item!(name: "Chainmail", slot_position: 0, bulky: true, armor_option: "2")
-    assert_equal "base", chainmail.armor_kind
-    assert_equal 2, chainmail.armor_value
-    assert_equal "2", chainmail.armor_short_label
-    assert_equal "2 Armor", chainmail.armor_label
-    assert_equal 2, @bram.armor
-
-    # 2. Item 1 (2 Armor) & Item 2 (+1 Armor) = 3 Armor
-    shield = @bram.pack.add_item!(name: "Shield", slot_position: 2, armor_option: "+1")
-    assert shield.bonus_armor?
-    assert_equal "+1 Armor", shield.armor_label
-    assert_equal 3, @bram.armor
-
-    # Extra bonus armor still caps at 3
-    helm = @bram.pack.add_item!(name: "Helm", slot_position: 3, armor_option: "+1")
-    assert_equal 3, @bram.armor
-    helm.destroy!
-
-    # 3. Item 1 (2 Armor) & Item 3 (1 Armor) = 2 Armor (highest base wins)
-    shield.destroy!
-    gambeson = @bram.pack.add_item!(name: "Gambeson", slot_position: 2, armor_option: "1")
-    assert_equal 2, @bram.armor
-    gambeson.destroy!
-
-    # 4. Item 2 (+1 Armor) & Item 4 (+2 Armor) = 3 Armor
-    chainmail.destroy!
-    @bram.pack.add_item!(name: "Shield", slot_position: 0, armor_option: "+1")
-    tower_shield = @bram.pack.add_item!(name: "Ward Ring", petty: true, armor_option: "+2")
-    assert_equal 3, @bram.armor
-
-    # Moving to party storage or trashing stops counting toward character armor
-    tower_shield.trash!
+    jacket = @bram.pack.add_item!(
+      name: "Combat Jacket",
+      slot_position: 0,
+      item_category: "protection",
+      protection_type: "armor",
+      protection_option: "1"
+    )
     assert_equal 1, @bram.armor
+    assert_equal 0, @bram.buffer
 
-    @bram.pack.item_at(0).move_to!(target_container: @wagon, slot_position: 0)
-    assert_equal 0, @bram.armor
+    cyberdeck = @bram.pack.add_item!(
+      name: "Kuang MK.1 Cyberdeck",
+      slot_position: 1,
+      bulky: true,
+      item_category: "protection",
+      protection_type: "buffer",
+      protection_option: "+1"
+    )
+    assert_equal 1, @bram.armor
+    assert_equal 1, @bram.buffer
 
-    [ "0", "4", "+4", "heavy" ].each do |bad_armor|
-      assert_raises(ActiveRecord::RecordInvalid) do
-        @bram.pack.add_item!(name: "Bad Armor", slot_position: 5, armor_option: bad_armor)
-      end
+    helm = @bram.pack.add_item!(
+      name: "Helmet",
+      slot_position: 3,
+      item_category: "protection",
+      protection_type: "armor",
+      protection_option: "+1"
+    )
+    assert_equal 2, @bram.armor
+
+    # Cyberware in pack does NOT count until installed
+    subdermal = @bram.pack.add_item!(
+      name: "Subdermal Armor",
+      slot_position: 4,
+      item_category: "cyberware",
+      cyberware_subtypes: [ "protection" ],
+      protection_type: "armor",
+      protection_option: "+1"
+    )
+    assert_equal 2, @bram.armor
+
+    subdermal.move_to!(target_container: @bram.installed_cyberware)
+    assert_equal 3, @bram.armor
+
+    self_ice = @bram.installed_cyberware.add_item!(
+      name: "Self ICE",
+      item_category: "cyberware",
+      cyberware_subtypes: [ "protection" ],
+      protection_type: "buffer",
+      protection_option: "+3"
+    )
+    assert_equal 3, @bram.buffer
+
+    self_ice.trash!
+    cyberdeck.move_to!(target_container: @car, slot_position: 0)
+    assert_equal 0, @bram.buffer
+
+    jacket.destroy!
+    helm.destroy!
+    assert_equal 1, @bram.armor
+  end
+
+  test "installed cyberware container enforces cyberware-only items and reduces Max CTL by 1 per item" do
+    assert_equal 9, @bram.max_stat("control")
+    assert_equal 9, @bram.effective_stat("control")
+
+    assert_raises(ActiveRecord::RecordInvalid) do
+      @bram.installed_cyberware.add_item!(name: "Crowbar", item_category: "gear")
     end
+
+    pistol = @bram.pack.add_item!(name: "Pistol", slot_position: 0, item_category: "weapon", die_sides: 6)
+    assert_raises(ActiveRecord::RecordInvalid) do
+      pistol.move_to!(target_container: @bram.installed_cyberware)
+    end
+
+    @bram.installed_cyberware.add_item!(
+      name: "Smartlink",
+      item_category: "cyberware",
+      cyberware_subtypes: [ "utility" ]
+    )
+    @bram.installed_cyberware.add_item!(
+      name: "Kinetic Barrier",
+      item_category: "cyberware",
+      cyberware_subtypes: [ "protection", "weapon" ],
+      protection_type: "armor",
+      protection_option: "+1",
+      die_sides: 4
+    )
+
+    assert_equal 2, @bram.installed_cyberware_count
+    assert_equal 7, @bram.max_stat("control")
+    assert_equal 7, @bram.effective_stat("control")
+    assert_equal 9, @bram.base_stat("control")
+
+    @bram.adjust_stat!(:control, -2)
+    assert_equal 5, @bram.reload.control
   end
 
   test "die options validate d4 through d12" do
@@ -411,6 +489,30 @@ class InventoryTest < ActiveSupport::TestCase
         @bram.pack.add_item!(name: "Bad Weapon", slot_position: 9, die_sides: bad_sides)
       end
     end
+
+    dual_pistols = @bram.pack.add_item!(
+      name: "Twin Pistols",
+      slot_position: 5,
+      item_category: "weapon",
+      die_sides: 6,
+      dual_wield: true
+    )
+    assert dual_pistols.dual_wield?
+    assert_equal "d6+d6", dual_pistols.die_label
+
+    dual_blades = @bram.installed_cyberware.add_item!(
+      name: "Arm Blades",
+      item_category: "cyberware",
+      cyberware_subtypes: [ "weapon" ],
+      die_sides: 8,
+      dual_wield: true
+    )
+    assert dual_blades.dual_wield?
+    assert_equal "d8+d8", dual_blades.die_label
+
+    dual_pistols.update_details!(name: "Ping", item_category: "hack", die_sides: 4)
+    assert_not dual_pistols.reload.dual_wield?
+    assert_equal "d4", dual_pistols.die_label
   end
 
   test "fixed item tags are validated, preserved on partial edits, and stripped when moved to petty" do
@@ -422,29 +524,24 @@ class InventoryTest < ActiveSupport::TestCase
     )
     assert_equal %w[ autofire precise ], rifle.reload.tag_names
 
-    # Partial update_details! omitting tag_names keeps existing tags
     rifle.update_details!(name: "Heavy Pulse Rifle", bulky: true)
     assert_equal %w[ autofire precise ], rifle.reload.tag_names
 
-    # Explicit empty tag_names clears tags
     rifle.update_details!(name: "Heavy Pulse Rifle", tag_names: [])
     assert_equal [], rifle.reload.tag_names
 
-    # Re-assign tags and test moving to petty strips them cleanly
     rifle.update_details!(name: "Carbine", bulky: false, tag_names: %w[ slow blast ])
-    assert_equal %w[ slow blast ], rifle.reload.tag_names
+    assert_equal %w[ blast slow ], rifle.reload.tag_names
 
     rifle.move_to!(target_container: @bram.pack, petty: true)
     assert rifle.reload.petty?
     assert_equal [], rifle.tag_names
 
-    # Swapping a tagged slotted item into a petty slot also strips tags cleanly
     grenade = @bram.pack.add_item!(name: "Grenade", slot_position: 2, tag_names: [ "blast" ])
     rifle.move_to!(target_container: @bram.pack, slot_position: 2)
     assert grenade.reload.petty?
     assert_equal [], grenade.tag_names
 
-    # Unknown tags and tags on petty items are rejected
     assert_raises(ActiveRecord::RecordInvalid) do
       @bram.pack.add_item!(name: "Custom", slot_position: 5, tag_names: [ "cursed" ])
     end
@@ -487,32 +584,25 @@ class InventoryTest < ActiveSupport::TestCase
     end
   end
 
-  test "conditions cannot have armor, die, uses, description, or tags" do
+  test "conditions cannot have protection, die, uses, description, or tags" do
     wound = @bram.add_condition!(:wound)
 
-    assert_raises(ActiveRecord::RecordInvalid) { wound.update!(armor_option: "1") }
+    assert_raises(ActiveRecord::RecordInvalid) { wound.update!(protection_type: "armor", protection_option: "1") }
     assert_raises(ActiveRecord::RecordInvalid) { wound.update!(die_sides: 6) }
     assert_raises(ActiveRecord::RecordInvalid) { wound.update!(uses_max: 3) }
     assert_raises(ActiveRecord::RecordInvalid) { wound.update!(description: "Ouch") }
     assert_raises(ActiveRecord::RecordInvalid) { wound.update!(tag_names: [ "slow" ]) }
   end
 
-  test "item categories are mutually exclusive, switch cleanly, and validate required category fields" do
-    assert_raises(ActiveRecord::RecordInvalid) do
-      @bram.pack.add_item!(name: "Hybrid 1", slot_position: 0, armor_option: "1", die_sides: 6)
-    end
-    assert_raises(ActiveRecord::RecordInvalid) do
-      @bram.pack.add_item!(name: "Hybrid 2", slot_position: 0, die_sides: 6, uses_max: 2)
-    end
-    assert_raises(ActiveRecord::RecordInvalid) do
-      @bram.pack.add_item!(name: "Hybrid 3", slot_position: 0, armor_option: "+1", uses_max: 2)
-    end
-
+  test "item categories switch cleanly, support cyberware multi-subtypes and hacks, and validate required fields" do
     assert_raises(ActiveRecord::RecordInvalid) do
       @bram.pack.add_item!(name: "Missing Die", slot_position: 0, item_category: "weapon")
     end
     assert_raises(ActiveRecord::RecordInvalid) do
-      @bram.pack.add_item!(name: "Missing Armor", slot_position: 0, item_category: "armor")
+      @bram.pack.add_item!(name: "Missing Hack Die", slot_position: 0, item_category: "hack")
+    end
+    assert_raises(ActiveRecord::RecordInvalid) do
+      @bram.pack.add_item!(name: "Missing Protection", slot_position: 0, item_category: "protection")
     end
     assert_raises(ActiveRecord::RecordInvalid) do
       @bram.pack.add_item!(name: "Missing Uses", slot_position: 0, item_category: "consumable")
@@ -521,34 +611,49 @@ class InventoryTest < ActiveSupport::TestCase
       @bram.pack.add_item!(name: "Unknown Cat", slot_position: 0, item_category: "artifact")
     end
 
+    hack = @bram.pack.add_item!(name: "Blackout", slot_position: 1, item_category: "hack", die_sides: 10)
+    assert hack.hack?
+    assert_equal "Hack", hack.category_label
+    assert_equal 10, hack.die_sides
+
+    cyber = @bram.installed_cyberware.add_item!(
+      name: "Kinetic Barrier",
+      item_category: "cyberware",
+      cyberware_subtypes: %w[ utility weapon protection ],
+      die_sides: 4,
+      protection_type: "armor",
+      protection_option: "+1"
+    )
+    assert cyber.cyberware?
+    assert_equal %w[ utility weapon protection ], cyber.cyberware_subtypes
+
     item = @bram.pack.add_item!(
       name: "Plate",
       slot_position: 0,
-      item_category: "armor",
-      armor_option: "2",
+      item_category: "protection",
+      protection_type: "armor",
+      protection_option: "2",
       description: "  Heavy plate armor  "
     )
-    assert_equal "armor", item.item_category
-    assert_equal "Armor", item.category_label
+    assert_equal "protection", item.item_category
+    assert_equal "Protection", item.category_label
     assert_equal "Heavy plate armor", item.description
-    assert_equal 2, @bram.armor
+    assert_equal 3, @bram.armor
 
-    # Switch Armor -> Weapon (clears armor fields)
     item.update_details!(name: "Halberd", item_category: "weapon", die_sides: 10, tag_names: [ "slow" ])
     assert_equal "weapon", item.reload.item_category
-    assert_nil item.armor_kind
-    assert_nil item.armor_value
+    assert_nil item.protection_type
+    assert_nil item.protection_kind
+    assert_nil item.protection_value
     assert_equal 10, item.die_sides
-    assert_equal 0, @bram.armor
+    assert_equal 1, @bram.armor
 
-    # Switch Weapon -> Consumable (clears die_sides)
     item.update_details!(name: "Rations", item_category: "consumable", uses_max: 3)
     assert_equal "consumable", item.reload.item_category
     assert_nil item.die_sides
     assert_equal 3, item.uses
     assert_equal 3, item.uses_max
 
-    # Switch Consumable -> Gear (clears uses and blank description normalizes to nil)
     item.update_details!(name: "Crowbar", item_category: "gear", description: "   ")
     assert_equal "gear", item.reload.item_category
     assert_nil item.uses
@@ -558,5 +663,46 @@ class InventoryTest < ActiveSupport::TestCase
     assert_raises(ActiveRecord::RecordInvalid) do
       item.update_details!(name: "Too Long", description: "a" * 1001)
     end
+  end
+
+  test "preloaded pack and cyberware items serve slots, petty_items, armor, buffer, and max CTL without extra queries" do
+    @bram.pack.add_item!(
+      name: "Combat Jacket",
+      slot_position: 0,
+      item_category: "protection",
+      protection_type: "armor",
+      protection_option: "1",
+      tag_names: [ "slow" ]
+    )
+    @bram.pack.add_item!(name: "Lighter", petty: true)
+    @bram.installed_cyberware.add_item!(
+      name: "Self ICE",
+      item_category: "cyberware",
+      cyberware_subtypes: [ "protection" ],
+      protection_type: "buffer",
+      protection_option: "+1"
+    )
+
+    preloaded = Character.includes(pack: { items: :item_tags }, installed_cyberware: { items: :item_tags }).find(@bram.id)
+
+    queries = []
+    subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, payload|
+      next if payload[:name] == "SCHEMA"
+
+      queries << payload[:sql]
+    end
+
+    begin
+      assert_equal 10, preloaded.slots.size
+      assert_equal 1, preloaded.petty_items.size
+      assert_equal 1, preloaded.occupied_slot_count
+      assert_equal 1, preloaded.armor
+      assert_equal 1, preloaded.buffer
+      assert_equal 8, preloaded.max_stat("control")
+    ensure
+      ActiveSupport::Notifications.unsubscribe(subscriber)
+    end
+
+    assert_empty queries
   end
 end

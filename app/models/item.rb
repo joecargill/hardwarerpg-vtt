@@ -1,18 +1,25 @@
 class Item < ApplicationRecord
   include Item::Movable
   include Item::Trashable
-  include Item::Armorable
+  include Item::Conditionable
+  include Item::Protectable
   include Item::Usable
   include Item::Taggable
 
-  CONDITION_KINDS = %w[ wound strain ].freeze
-  CONDITION_VALUE_RANGE = (1..12).freeze
-  CATEGORIES = %w[ gear weapon armor consumable ].freeze
+  CATEGORIES = %w[ gear weapon protection consumable cyberware hack ].freeze
   CATEGORY_LABELS = {
     "gear" => "Gear",
     "weapon" => "Weapon",
-    "armor" => "Armor",
-    "consumable" => "Consumable"
+    "protection" => "Protection",
+    "consumable" => "Consumable",
+    "cyberware" => "Cyberware",
+    "hack" => "Hack"
+  }.freeze
+  CYBERWARE_SUBTYPES = %w[ utility weapon protection ].freeze
+  CYBERWARE_SUBTYPE_LABELS = {
+    "utility" => "Utility",
+    "weapon" => "Weapon",
+    "protection" => "Protection"
   }.freeze
   DIE_SIDES = [ 4, 6, 8, 10, 12 ].freeze
   DIE_OPTIONS = DIE_SIDES.map { |sides| [ "d#{sides}", sides ] }.freeze
@@ -23,45 +30,22 @@ class Item < ApplicationRecord
 
   scope :slotted, -> { where(petty: false).where.not(slot_position: nil) }
   scope :petty, -> { where(petty: true) }
-  scope :conditions, -> { where.not(condition_kind: nil) }
-  scope :wounds, -> { where(condition_kind: "wound") }
-  scope :strains, -> { where(condition_kind: "strain") }
 
-  before_validation :apply_item_category_exclusivity, prepend: true
+  before_validation :normalize_item_category_and_exclusivity, prepend: true
   before_validation :normalize_description
-  before_validation :clear_bulky_if_petty
+  before_validation :clear_bulky_if_petty_or_cyberware_container
 
   validates :name, presence: true, length: { maximum: 120 }
   validates :description, length: { maximum: 1000 }, allow_nil: true
-  validates :condition_kind, inclusion: { in: CONDITION_KINDS }, allow_nil: true
-  validates :condition_value, numericality: { only_integer: true, in: CONDITION_VALUE_RANGE }, if: :condition?
-  validates :condition_value, absence: true, unless: :condition?
   validates :die_sides, inclusion: { in: DIE_SIDES }, allow_nil: true
+  validates :item_category, inclusion: { in: CATEGORIES }, unless: :condition?
+  validates :item_category, absence: true, if: :condition?
   validate :slot_within_container_capacity
   validate :no_slot_overlap_in_container
   validate :petty_only_in_character_pack
-  validate :condition_only_in_character_pack
-  validate :condition_cannot_be_petty_or_bulky
-  validate :condition_cannot_have_die
-  validate :condition_cannot_have_description
+  validate :only_cyberware_in_cyberware_container
   validate :valid_item_category_and_exclusivity
   validate :active_slotted_item_has_position
-
-  def condition?
-    condition_kind.present?
-  end
-
-  def wound?
-    condition_kind == "wound"
-  end
-
-  def strain?
-    condition_kind == "strain"
-  end
-
-  def condition_label
-    condition_kind&.capitalize
-  end
 
   def display_name
     condition? ? "#{condition_label} (#{condition_value})" : name
@@ -72,28 +56,49 @@ class Item < ApplicationRecord
   end
 
   def die_label
-    "d#{die_sides}" if die_sides.present?
+    return nil unless die_sides.present?
+
+    dual_wield? ? "d#{die_sides}+d#{die_sides}" : "d#{die_sides}"
   end
 
-  def item_category
-    return @item_category if @item_category.present?
-    return "armor" if armor_kind.present? || armor_value.present?
-    return "weapon" if die_sides.present?
-    return "consumable" if uses.present? || uses_max.present?
-
-    "gear"
+  def cyberware?
+    !condition? && item_category == "cyberware"
   end
 
-  def item_category=(value)
-    @item_category = value.to_s.strip.downcase.presence
+  def hack?
+    !condition? && item_category == "hack"
+  end
+
+  def cyberware_subtypes
+    return [] unless cyberware?
+
+    if @pending_cyberware_subtypes_assigned
+      @pending_cyberware_subtypes
+    else
+      subtypes = []
+      subtypes << "utility" if cyberware_utility?
+      subtypes << "weapon" if die_sides.present?
+      subtypes << "protection" if protection?
+      subtypes
+    end
+  end
+
+  def cyberware_subtypes=(values)
+    @pending_cyberware_subtypes_assigned = true
+    @pending_cyberware_subtypes = Array(values)
+      .map { |value| value.to_s.strip.downcase }
+      .reject(&:blank?)
+      .uniq
+      .select { |value| CYBERWARE_SUBTYPES.include?(value) }
   end
 
   def category_label
-    CATEGORY_LABELS[item_category] || item_category.titleize
+    CATEGORY_LABELS[item_category] || item_category.to_s.titleize
   end
 
   def reload(*)
-    @item_category = nil
+    @pending_cyberware_subtypes_assigned = false
+    @pending_cyberware_subtypes = nil
     super
   end
 
@@ -109,21 +114,15 @@ class Item < ApplicationRecord
     (slot_position...(slot_position + slot_size)).to_a
   end
 
-  def update_condition_value!(value)
-    unless condition?
-      errors.add(:base, "Only Wounds and Strains have a value")
-      raise ActiveRecord::RecordInvalid, self
-    end
-
-    update!(condition_value: value)
-  end
-
   def update_details!(
     name:,
     bulky: UNCHANGED,
+    dual_wield: UNCHANGED,
     description: UNCHANGED,
     item_category: UNCHANGED,
-    armor_option: UNCHANGED,
+    protection_type: UNCHANGED,
+    protection_option: UNCHANGED,
+    cyberware_subtypes: UNCHANGED,
     die_sides: UNCHANGED,
     uses: UNCHANGED,
     uses_max: UNCHANGED,
@@ -135,15 +134,24 @@ class Item < ApplicationRecord
     end
 
     new_name = name.to_s.strip
-    new_bulky = petty? ? false : (bulky.equal?(UNCHANGED) || bulky.nil? ? self.bulky : ActiveModel::Type::Boolean.new.cast(bulky) == true)
+    new_bulky = (petty? || container&.character_cyberware?) ? false : (bulky.equal?(UNCHANGED) || bulky.nil? ? self.bulky : ActiveModel::Type::Boolean.new.cast(bulky) == true)
 
     attributes = { name: new_name, bulky: new_bulky }
+    attributes[:dual_wield] = (ActiveModel::Type::Boolean.new.cast(dual_wield) == true) unless dual_wield.equal?(UNCHANGED)
     attributes[:description] = description unless description.equal?(UNCHANGED)
     attributes[:item_category] = item_category unless item_category.equal?(UNCHANGED)
-    attributes[:armor_option] = armor_option unless armor_option.equal?(UNCHANGED)
+    attributes[:cyberware_subtypes] = cyberware_subtypes unless cyberware_subtypes.equal?(UNCHANGED)
+    attributes[:protection_type] = protection_type unless protection_type.equal?(UNCHANGED)
+    attributes[:protection_option] = protection_option unless protection_option.equal?(UNCHANGED)
     attributes[:die_sides] = die_sides.presence unless die_sides.equal?(UNCHANGED)
     attributes[:uses_max] = uses_max.presence unless uses_max.equal?(UNCHANGED)
-    attributes[:uses] = uses.presence unless uses.equal?(UNCHANGED)
+    if uses.equal?(UNCHANGED)
+      if !uses_max.equal?(UNCHANGED) && uses_max.present? && self.uses.present? && self.uses > uses_max.to_i
+        attributes[:uses] = uses_max.to_i
+      end
+    else
+      attributes[:uses] = uses.presence
+    end
     attributes[:tag_names] = tag_names unless tag_names.equal?(UNCHANGED)
 
     if active? && !petty? && new_bulky && !self.bulky?
@@ -168,36 +176,83 @@ class Item < ApplicationRecord
   end
 
   private
-    def apply_item_category_exclusivity
-      case @item_category
-      when "gear"
-        self.armor_kind = nil
-        self.armor_value = nil
-        self.die_sides = nil
-        self.uses = nil
-        self.uses_max = nil
-      when "weapon"
-        self.armor_kind = nil
-        self.armor_value = nil
-        self.uses = nil
-        self.uses_max = nil
-      when "armor"
-        self.die_sides = nil
-        self.uses = nil
-        self.uses_max = nil
-      when "consumable"
-        self.armor_kind = nil
-        self.armor_value = nil
-        self.die_sides = nil
+    def normalize_item_category_and_exclusivity
+      if condition?
+        self.item_category = nil
+        self.cyberware_utility = false
+        self.dual_wield = false
+        return
       end
+
+      normalized_category = self[:item_category].to_s.strip.downcase.presence
+      if normalized_category.nil?
+        normalized_category = if protection_type.present? || protection_kind.present? || protection_value.present?
+          "protection"
+        elsif die_sides.present?
+          "weapon"
+        elsif uses.present? || uses_max.present?
+          "consumable"
+        else
+          "gear"
+        end
+      end
+      self.item_category = normalized_category
+
+      case normalized_category
+      when "gear"
+        clear_protection_fields
+        self.die_sides = nil
+        self.dual_wield = false
+        self.uses = nil
+        self.uses_max = nil
+        self.cyberware_utility = false
+      when "weapon", "hack"
+        clear_protection_fields
+        self.uses = nil
+        self.uses_max = nil
+        self.cyberware_utility = false
+        self.dual_wield = false if normalized_category == "hack"
+      when "protection"
+        self.die_sides = nil
+        self.dual_wield = false
+        self.uses = nil
+        self.uses_max = nil
+        self.cyberware_utility = false
+      when "consumable"
+        clear_protection_fields
+        self.die_sides = nil
+        self.dual_wield = false
+        self.cyberware_utility = false
+      when "cyberware"
+        self.uses = nil
+        self.uses_max = nil
+        if @pending_cyberware_subtypes_assigned
+          self.cyberware_utility = @pending_cyberware_subtypes.include?("utility")
+          unless @pending_cyberware_subtypes.include?("weapon")
+            self.die_sides = nil
+            self.dual_wield = false
+          end
+          clear_protection_fields unless @pending_cyberware_subtypes.include?("protection")
+        elsif !cyberware_utility? && die_sides.blank? && !protection?
+          self.cyberware_utility = true
+        end
+      end
+
+      self.dual_wield = false if die_sides.blank?
+    end
+
+    def clear_protection_fields
+      self.protection_type = nil
+      self.protection_kind = nil
+      self.protection_value = nil
     end
 
     def normalize_description
       self.description = description.to_s.strip.presence
     end
 
-    def clear_bulky_if_petty
-      self.bulky = false if petty?
+    def clear_bulky_if_petty_or_cyberware_container
+      self.bulky = false if petty? || container&.character_cyberware?
     end
 
     def slot_within_container_capacity
@@ -223,55 +278,30 @@ class Item < ApplicationRecord
       errors.add(:petty, "items can only be stored in a character pack")
     end
 
-    def condition_only_in_character_pack
-      return unless condition? && container.present? && !container.character_pack?
+    def only_cyberware_in_cyberware_container
+      return unless container&.character_cyberware? && !cyberware?
 
-      errors.add(:base, "#{condition_label} can only be added to a character inventory")
-    end
-
-    def condition_cannot_be_petty_or_bulky
-      return unless condition?
-
-      errors.add(:base, "#{condition_label} cannot be petty or bulky") if petty? || bulky?
-    end
-
-    def condition_cannot_have_die
-      return unless condition? && die_sides.present?
-
-      errors.add(:base, "#{condition_label} cannot have a die")
-    end
-
-    def condition_cannot_have_description
-      return unless condition? && description.present?
-
-      errors.add(:base, "#{condition_label} cannot have a description")
+      errors.add(:base, "Only Cyberware items can be placed in Installed Cyberware")
     end
 
     def valid_item_category_and_exclusivity
-      if @item_category.present?
-        unless CATEGORIES.include?(@item_category)
-          errors.add(:item_category, "is not included in the list")
-          return
+      return if condition?
+
+      case item_category
+      when "weapon", "hack"
+        errors.add(:die_sides, "must be selected for a #{category_label.downcase}") if die_sides.blank?
+      when "protection"
+        errors.add(:protection_option, "must be selected for protection") unless protection?
+      when "consumable"
+        errors.add(:uses_max, "must be set for a consumable") if uses_max.blank?
+      when "cyberware"
+        subtypes = cyberware_subtypes
+        if subtypes.empty?
+          errors.add(:base, "Select at least one Cyberware subtype (Utility, Weapon, or Protection)")
+        else
+          errors.add(:die_sides, "must be selected for weapon cyberware") if subtypes.include?("weapon") && die_sides.blank?
+          errors.add(:protection_option, "must be selected for protection cyberware") if subtypes.include?("protection") && !protection?
         end
-
-        case @item_category
-        when "weapon"
-          errors.add(:die_sides, "must be selected for a weapon") if die_sides.blank?
-        when "armor"
-          errors.add(:armor_option, "must be selected for armor") if armor_kind.blank? && armor_value.blank?
-        when "consumable"
-          errors.add(:uses_max, "must be set for a consumable") if uses_max.blank?
-        end
-      end
-
-      active_categories = [
-        armor_kind.present? || armor_value.present?,
-        die_sides.present?,
-        uses.present? || uses_max.present?
-      ].count(true)
-
-      if active_categories > 1
-        errors.add(:base, "An item can only be one of Weapon, Armor, or Consumable")
       end
     end
 

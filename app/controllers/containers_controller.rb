@@ -1,6 +1,10 @@
 class ContainersController < ApplicationController
   before_action :set_party
 
+  def new
+    @container = @party.containers.new(capacity: 8, kind: "custom")
+  end
+
   def create
     if params[:preset].present? && Container::PRESETS.key?(params[:preset])
       @party.create_container_from_preset!(params[:preset])
@@ -13,6 +17,8 @@ class ContainersController < ApplicationController
 
       if @container.save
         redirect_to @party
+      elsif turbo_frame_request?
+        render :new, status: :unprocessable_entity
       else
         redirect_to @party, alert: @container.errors.full_messages.to_sentence
       end

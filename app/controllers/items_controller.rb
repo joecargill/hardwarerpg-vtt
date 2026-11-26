@@ -14,7 +14,9 @@ class ItemsController < ApplicationController
       party: @container.party,
       name: params[:name].to_s,
       slot_position: params[:slot_position].presence&.to_i,
-      petty: is_petty
+      petty: is_petty,
+      item_category: @container.character_cyberware? ? "cyberware" : nil,
+      cyberware_utility: @container.character_cyberware?
     )
   end
 
@@ -78,8 +80,11 @@ class ItemsController < ApplicationController
     def assign_optional_trait_attributes(attrs)
       attrs[:description] = item_params[:description] if item_params.key?(:description)
       attrs[:item_category] = item_params[:item_category] if item_params.key?(:item_category)
-      attrs[:armor_option] = item_params[:armor_option] if item_params.key?(:armor_option)
+      attrs[:cyberware_subtypes] = item_params[:cyberware_subtypes] if item_params.key?(:cyberware_subtypes)
+      attrs[:protection_type] = item_params[:protection_type] if item_params.key?(:protection_type)
+      attrs[:protection_option] = item_params[:protection_option] if item_params.key?(:protection_option)
       attrs[:die_sides] = item_params[:die_sides] if item_params.key?(:die_sides)
+      attrs[:dual_wield] = item_params[:dual_wield] if item_params.key?(:dual_wield)
       attrs[:uses] = item_params[:uses] if item_params.key?(:uses)
       attrs[:uses_max] = item_params[:uses_max] if item_params.key?(:uses_max)
       attrs[:tag_names] = item_params[:tag_names] if item_params.key?(:tag_names)
@@ -94,10 +99,13 @@ class ItemsController < ApplicationController
         :slot_position,
         :petty,
         :bulky,
-        :armor_option,
+        :protection_type,
+        :protection_option,
         :die_sides,
+        :dual_wield,
         :uses,
         :uses_max,
+        cyberware_subtypes: [],
         tag_names: []
       )
     end

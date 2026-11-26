@@ -9,6 +9,8 @@ export default class extends Controller {
   connect() {
     this.selectedItemId = null
     this.selectedEl = null
+    this.selectedZoneEl = null
+    this.selectedImmovable = false
     this.dragState = null
     this.ghostEl = null
     this.hoveredTarget = null
@@ -22,33 +24,30 @@ export default class extends Controller {
     this.boundHandlePointerUp = this.handlePointerUp.bind(this)
     this.boundHandlePointerCancel = this.handlePointerCancel.bind(this)
 
-    this.element.addEventListener("click", this.boundHandleTargetTap, true)
     document.addEventListener("keydown", this.boundHandleKeydown)
   }
 
   disconnect() {
     this.cleanupDrag()
-    this.element.removeEventListener("click", this.boundHandleTargetTap, true)
+    document.removeEventListener("click", this.boundHandleTargetTap, true)
     document.removeEventListener("keydown", this.boundHandleKeydown)
   }
 
-  openView(event) {
-    if (this.selectedItemId || this.dragState?.dragging || this.suppressNextClick) return
-    if (event.target.closest("button, a, form, input, label")) return
-
-    const viewLink = event.currentTarget.querySelector("a[data-turbo-frame='item_editor_frame']")
-    if (viewLink) {
-      viewLink.click()
-    }
+  preventNativeDrag(event) {
+    event.preventDefault()
   }
 
   handlePointerDown(event) {
     if (!event.isPrimary) return
+    if (event.pointerType === "touch" || this.isTouchOnlyDevice()) return
     if (event.pointerType === "mouse" && event.button !== 0) return
     if (this.selectedItemId) return
+    if (event.target.closest("button, form, input, label, [data-move-view-trigger]")) return
+    if (event.currentTarget.closest("[data-swipe-revealed='true']")) return
+    if (event.currentTarget.dataset.itemImmovable === "true") return
 
-    const itemEl = event.currentTarget.closest("[data-item-id]")
-    if (!itemEl) return
+    const itemEl = event.currentTarget
+    if (!itemEl?.dataset?.itemId) return
 
     this.cleanupDrag()
 
@@ -59,21 +58,18 @@ export default class extends Controller {
       lastX: event.clientX,
       lastY: event.clientY,
       dragging: false,
-      handleEl: event.currentTarget,
       itemEl,
       itemId: itemEl.dataset.itemId,
       itemName: itemEl.dataset.itemName || "item"
     }
 
-    try {
-      event.currentTarget.setPointerCapture(event.pointerId)
-    } catch (_) {
-      // Synthetic pointer events without active OS pointers can skip capture safely.
-    }
-
     window.addEventListener("pointermove", this.boundHandlePointerMove)
     window.addEventListener("pointerup", this.boundHandlePointerUp)
     window.addEventListener("pointercancel", this.boundHandlePointerCancel)
+  }
+
+  isTouchOnlyDevice() {
+    return window.matchMedia?.("(hover: none) and (pointer: coarse)")?.matches === true
   }
 
   handlePointerMove(event) {
@@ -113,7 +109,7 @@ export default class extends Controller {
 
     this.cleanupDragVisuals(state)
 
-    const target = document.elementFromPoint(event.clientX, event.clientY)?.closest("[data-drop-kind]")
+    const target = this.findDropTargetAt(event.clientX, event.clientY)
     const currentZone = state.itemEl?.closest("[data-drop-kind]")
     if (target && target !== currentZone) {
       this.performMove(state.itemId, state.itemEl, target, target.dataset.dropKind)
@@ -126,17 +122,32 @@ export default class extends Controller {
     this.cleanupDrag()
   }
 
-  handleMoveClick(event) {
+  handleItemClick(event) {
+    if (this.selectedItemId || this.dragState?.dragging || this.suppressNextClick) return
+    if (event.target.closest("button, form, input, label, [data-move-view-trigger]")) return
+    if (event.currentTarget.closest("[data-swipe-revealed='true']")) return
+
     event.preventDefault()
     event.stopPropagation()
 
-    if (this.suppressNextClick) return
-    if (this.selectedItemId) return
+    if (event.currentTarget.dataset.itemImmovable === "true") {
+      this.selectImmovable(event.currentTarget)
+    } else {
+      this.selectForMove(event.currentTarget)
+    }
+  }
 
-    const itemEl = event.currentTarget.closest("[data-item-id]")
-    if (!itemEl) return
+  selectImmovable(itemEl) {
+    const itemId = itemEl.dataset.itemId
+    if (!itemId) return
 
-    this.selectForMove(itemEl)
+    this.selectedItemId = itemId
+    this.selectedEl = itemEl
+    this.selectedZoneEl = null
+    this.selectedImmovable = true
+
+    itemEl.dataset.moveSelected = "true"
+    document.addEventListener("click", this.boundHandleTargetTap, true)
   }
 
   selectForMove(itemEl) {
@@ -145,10 +156,16 @@ export default class extends Controller {
 
     this.selectedItemId = itemId
     this.selectedEl = itemEl
+    this.selectedZoneEl = itemEl.closest("[data-drop-kind='slot']")
+    this.selectedImmovable = false
 
     const itemName = itemEl.dataset.itemName || "item"
-    itemEl.classList.add("ring-2", "ring-amber-400", "bg-amber-500/15")
+    itemEl.dataset.moveSelected = "true"
+    if (this.selectedZoneEl) {
+      this.selectedZoneEl.dataset.moveSelectedZone = "true"
+    }
     this.element.dataset.moving = "true"
+    document.addEventListener("click", this.boundHandleTargetTap, true)
 
     if (this.hasBannerNameTarget) {
       this.bannerNameTarget.textContent = itemName
@@ -158,10 +175,22 @@ export default class extends Controller {
     }
   }
 
+  findDropTargetAt(x, y) {
+    const target = document.elementFromPoint(x, y)?.closest("[data-drop-kind]") || null
+    if (target && target.dataset.immovableSlot === "true") return null
+    return target
+  }
+
   startDrag(event) {
     this.dragState.dragging = true
     this.cancelMove()
     window.getSelection()?.removeAllRanges()
+
+    try {
+      this.dragState.itemEl.setPointerCapture(this.dragState.pointerId)
+    } catch (_) {
+      // Synthetic pointer events without active OS pointers can skip capture safely.
+    }
 
     this.dragState.itemEl.classList.add("opacity-40")
     this.element.dataset.moving = "true"
@@ -184,7 +213,7 @@ export default class extends Controller {
   }
 
   updateDropHover(x, y) {
-    const target = document.elementFromPoint(x, y)?.closest("[data-drop-kind]") || null
+    const target = this.findDropTargetAt(x, y)
     if (this.hoveredTarget === target) return
 
     if (this.hoveredTarget) {
@@ -227,10 +256,10 @@ export default class extends Controller {
     window.removeEventListener("pointerup", this.boundHandlePointerUp)
     window.removeEventListener("pointercancel", this.boundHandlePointerCancel)
 
-    if (state?.handleEl && state.pointerId !== undefined) {
+    if (state?.itemEl && state.pointerId !== undefined) {
       try {
-        if (state.handleEl.hasPointerCapture?.(state.pointerId)) {
-          state.handleEl.releasePointerCapture(state.pointerId)
+        if (state.itemEl.hasPointerCapture?.(state.pointerId)) {
+          state.itemEl.releasePointerCapture(state.pointerId)
         }
       } catch (_) {
         // Ignore capture release errors on detached elements.
@@ -278,11 +307,17 @@ export default class extends Controller {
     }
 
     if (this.selectedEl) {
-      this.selectedEl.classList.remove("ring-2", "ring-amber-400", "bg-amber-500/15")
+      delete this.selectedEl.dataset.moveSelected
+    }
+    if (this.selectedZoneEl) {
+      delete this.selectedZoneEl.dataset.moveSelectedZone
     }
     this.selectedItemId = null
     this.selectedEl = null
+    this.selectedZoneEl = null
+    this.selectedImmovable = false
     delete this.element.dataset.moving
+    document.removeEventListener("click", this.boundHandleTargetTap, true)
 
     if (this.hasBannerTarget) {
       this.bannerTarget.classList.add("hidden")
@@ -307,13 +342,56 @@ export default class extends Controller {
   handleTargetTap(event) {
     if (!this.selectedItemId) return
 
+    const viewTrigger = event.target.closest("[data-move-view-trigger]")
+    if (viewTrigger && this.selectedEl?.contains(viewTrigger)) {
+      event.preventDefault()
+      event.stopPropagation()
+
+      const url = viewTrigger.getAttribute("href") || this.selectedEl?.dataset?.itemUrl
+      this.cancelMove()
+      const frame = document.getElementById("item_editor_frame")
+      if (url && frame) {
+        frame.removeAttribute("src")
+        frame.src = url
+      }
+      return
+    }
+
+    if (this.selectedImmovable) {
+      event.preventDefault()
+      event.stopPropagation()
+      this.cancelMove()
+      return
+    }
+
     // Let the Cancel button on the banner work normally
     if (this.hasBannerTarget && this.bannerTarget.contains(event.target)) {
       return
     }
 
+    const clickedItem = event.target.closest("[data-item-id]")
+    if (clickedItem && clickedItem.dataset.itemId === this.selectedItemId) {
+      event.preventDefault()
+      event.stopPropagation()
+      this.cancelMove()
+      return
+    }
+
     const target = event.target.closest("[data-drop-kind]")
-    if (!target) return
+    if (!target || !this.element.contains(target) || target.dataset.immovableSlot === "true") {
+      event.preventDefault()
+      event.stopPropagation()
+      this.cancelMove()
+      return
+    }
+
+    const currentZone = this.selectedEl?.closest("[data-drop-kind]")
+    if (currentZone === target) {
+      event.preventDefault()
+      event.stopPropagation()
+      this.cancelMove()
+      return
+    }
 
     event.preventDefault()
     event.stopPropagation()
@@ -321,13 +399,6 @@ export default class extends Controller {
     const itemId = this.selectedItemId
     const itemEl = this.selectedEl
     const dropKind = target.dataset.dropKind
-
-    // Tapping the item's own current slot/zone cancels move
-    const currentZone = itemEl?.closest("[data-drop-kind]")
-    if (currentZone === target) {
-      this.cancelMove()
-      return
-    }
 
     this.cancelMove()
     this.performMove(itemId, itemEl, target, dropKind)
@@ -349,6 +420,13 @@ export default class extends Controller {
       body = JSON.stringify({
         container_id: target.dataset.containerId,
         petty: true
+      })
+    } else if (dropKind === "cyberware") {
+      url = `/items/${itemId}/move`
+      method = "PATCH"
+      body = JSON.stringify({
+        container_id: target.dataset.containerId,
+        petty: false
       })
     } else if (dropKind === "slot") {
       url = `/items/${itemId}/move`
@@ -395,6 +473,7 @@ export default class extends Controller {
     const sourceSlot = itemEl.closest("[data-drop-kind='slot']")
     const sourcePetty = itemEl.closest("[data-drop-kind='petty']")
     const sourceTrash = itemEl.closest("[data-drop-kind='trash']")
+    const sourceCyberware = itemEl.closest("[data-drop-kind='cyberware']")
 
     // Case 1: Slot -> Slot (move to empty slot OR swap with occupied slot)
     if (sourceSlot && dropKind === "slot") {
@@ -420,27 +499,27 @@ export default class extends Controller {
       }
     }
 
-    // Case 2: Any item -> Trash
-    if (dropKind === "trash") {
-      const wrapper = itemEl.closest("[data-item-card], [data-controller='inline-edit'], [data-trash-item]") || itemEl
+    // Case 2: Any item -> Trash or Cyberware container
+    if (dropKind === "trash" || dropKind === "cyberware") {
+      const wrapper = itemEl.closest("[data-item-card], [data-trash-item]") || itemEl
       wrapper.classList.add("hidden")
       return () => wrapper.classList.remove("hidden")
     }
 
-    // Case 3: Slot or Trash -> Petty zone
+    // Case 3: Slot, Cyberware, or Trash -> Petty zone
     if (dropKind === "petty") {
       if (sourcePetty === target) return () => {}
 
-      const wrapper = itemEl.closest("[data-item-card], [data-controller='inline-edit'], [data-trash-item]") || itemEl
+      const wrapper = itemEl.closest("[data-item-card], [data-trash-item]") || itemEl
       const itemName = itemEl.dataset.itemName || itemEl.textContent.trim()
-      const pillList = target.querySelector(".flex.flex-wrap")
+      const pillList = target.querySelector("[data-petty-list]")
 
       wrapper.classList.add("hidden")
 
       let tempPill = null
       if (pillList) {
         tempPill = document.createElement("div")
-        tempPill.className = "inline-flex items-center rounded-full border border-amber-500/40 bg-stone-800/80 px-2.5 py-1 text-xs text-stone-200"
+        tempPill.className = "inline-flex items-center rounded-full border border-amber-500/40 bg-stone-800/80 px-3 py-1 text-xs text-stone-200"
         tempPill.textContent = itemName
         pillList.insertBefore(tempPill, pillList.lastElementChild)
       }
@@ -451,9 +530,9 @@ export default class extends Controller {
       }
     }
 
-    // Case 4: Petty or Trash -> Slot
-    if ((sourcePetty || sourceTrash) && dropKind === "slot") {
-      const wrapper = itemEl.closest("[data-item-card], [data-controller='inline-edit'], [data-trash-item]") || itemEl
+    // Case 4: Petty, Trash, or Cyberware -> Slot
+    if ((sourcePetty || sourceTrash || sourceCyberware) && dropKind === "slot") {
+      const wrapper = itemEl.closest("[data-item-card], [data-trash-item]") || itemEl
       const itemName = itemEl.dataset.itemName || itemEl.textContent.trim()
       const targetChild = target.firstElementChild
 

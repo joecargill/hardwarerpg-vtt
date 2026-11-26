@@ -1,17 +1,20 @@
 <%# locals: (item:) %>
-<div class="inline-flex shrink-0 items-center rounded-lg border <%= item.depleted? ? 'border-rose-500/45 bg-rose-950/40 text-rose-300' : 'border-stone-700 bg-stone-950 text-stone-200' %>">
-  <%= button_to "-", item_uses_path(item),
+<%
+  panel_classes = item.depleted? ? "border-rose-500/45 bg-rose-950/35 text-rose-200" : "border-stone-700 bg-stone-950/80 text-stone-200"
+  btn_classes = item.depleted? ? "border-rose-500/45 bg-rose-950/60 text-rose-200 hover:bg-rose-500/25" : "border-stone-700 bg-stone-800 text-stone-100 hover:border-amber-500/60 hover:text-amber-300"
+%>
+<div class="flex items-center justify-between gap-4 rounded-2xl border px-4 py-3 <%= panel_classes %>">
+  <%= button_to "−", item_uses_path(item),
         method: :patch,
         params: { delta: -1 },
         disabled: item.uses <= 0,
         title: "Decrease uses",
         "aria-label": "Decrease uses for #{item.name}",
         form: { class: "inline-flex", data: { keep_dialog_open: "true" } },
-        class: "inline-flex h-7 w-7 cursor-pointer items-center justify-center font-mono text-xs font-bold transition hover:text-amber-300 disabled:cursor-not-allowed disabled:opacity-35" %>
-  <span class="px-2 font-mono text-xs font-semibold select-none"
-        title="<%= item.uses_label %> uses">
-    <%= item.uses_label %> uses
-  </span>
+        class: "inline-flex h-14 w-14 cursor-pointer items-center justify-center rounded-xl border font-mono text-2xl font-bold transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-35 #{btn_classes}" %>
+  <div class="text-center select-none">
+    <span class="font-mono text-xl font-bold" title="<%= item.uses_label %> uses"><%= item.uses_label %> uses</span>
+  </div>
   <%= button_to "+", item_uses_path(item),
         method: :patch,
         params: { delta: 1 },
@@ -19,5 +22,5 @@
         title: "Increase uses",
         "aria-label": "Increase uses for #{item.name}",
         form: { class: "inline-flex", data: { keep_dialog_open: "true" } },
-        class: "inline-flex h-7 w-7 cursor-pointer items-center justify-center font-mono text-xs font-bold transition hover:text-amber-300 disabled:cursor-not-allowed disabled:opacity-35" %>
+        class: "inline-flex h-14 w-14 cursor-pointer items-center justify-center rounded-xl border font-mono text-2xl font-bold transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-35 #{btn_classes}" %>
 </div>

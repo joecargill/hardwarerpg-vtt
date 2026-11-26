@@ -12,10 +12,10 @@
 
     <% if @memberships.any? %>
       <details class="relative">
-        <summary class="cursor-pointer list-none rounded-lg bg-amber-500 px-3.5 py-2 text-xs font-semibold text-stone-950 transition hover:bg-amber-400">
+        <summary class="inline-flex min-h-11 sm:min-h-0 items-center cursor-pointer list-none rounded-lg bg-amber-500 px-3.5 py-2 text-xs font-semibold text-stone-950 transition hover:bg-amber-400">
           + New Party
         </summary>
-        <div class="absolute right-0 z-20 mt-2 w-72 rounded-xl border border-stone-700 bg-stone-900 p-4 shadow-2xl">
+        <div class="absolute right-0 z-20 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-stone-700 bg-stone-900 p-4 shadow-2xl">
           <p class="mb-2.5 text-xs text-stone-400">You will be the Game Master of the new party.</p>
           <%= form_with model: @party, class: "space-y-2.5" do |f| %>
             <%= f.text_field :name, required: true, placeholder: "Party name...",
@@ -56,8 +56,8 @@
               <dd class="inline font-semibold text-stone-200"><%= party.characters.size %></dd>
             </div>
             <div>
-              <dt class="inline text-stone-500">Party Gold:</dt>
-              <dd class="inline font-semibold text-amber-300"><%= party.gold %> GP</dd>
+              <dt class="inline text-stone-500">Party Creds:</dt>
+              <dd class="inline font-semibold text-amber-300"><%= party.gold %> Creds</dd>
             </div>
           </dl>
 
@@ -68,7 +68,7 @@
                 <div class="mt-2 flex flex-wrap gap-1.5">
                   <% assigned_characters.each do |character| %>
                     <%= link_to character.name, character_path(character),
-                          class: "rounded-lg border border-stone-700 bg-stone-800/80 px-2.5 py-1 font-medium text-stone-200 transition hover:border-amber-500/50 hover:text-amber-300" %>
+                          class: "inline-flex min-h-10 sm:min-h-0 items-center rounded-lg border border-stone-700 bg-stone-800/80 px-3 py-1.5 sm:px-2.5 sm:py-1 font-medium text-stone-200 transition hover:border-amber-500/50 hover:text-amber-300" %>
                   <% end %>
                 </div>
               <% else %>
@@ -83,7 +83,7 @@
 
           <div class="mt-5 pt-2">
             <%= link_to party_path(party),
-                  class: "inline-flex items-center gap-1.5 rounded-lg border border-stone-700 bg-stone-800 px-3 py-1.5 text-xs font-semibold text-stone-200 transition hover:border-amber-500/60 hover:text-amber-300" do %>
+                  class: "inline-flex min-h-10 sm:min-h-0 items-center gap-1.5 rounded-lg border border-stone-700 bg-stone-800 px-3.5 py-2 sm:px-3 sm:py-1.5 text-xs font-semibold text-stone-200 transition hover:border-amber-500/60 hover:text-amber-300" do %>
               <span>Open Party</span>
               <span aria-hidden="true">&rarr;</span>
             <% end %>

@@ -1,7 +1,10 @@
 class Characters::GoldsController < ApplicationController
-  def update
-    @character = Current.user.accessible_characters.find(params[:character_id])
+  before_action :set_character
 
+  def edit
+  end
+
+  def update
     if params[:delta].present?
       @character.adjust_gold!(params[:delta])
     else
@@ -10,4 +13,9 @@ class Characters::GoldsController < ApplicationController
 
     redirect_back_or_to @character.party
   end
+
+  private
+    def set_character
+      @character = Current.user.accessible_characters.find(params[:character_id])
+    end
 end

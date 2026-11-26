@@ -3,52 +3,64 @@ bram:
   user: alice
   name: Bram
   gold: 25
-  strength: 14
-  strength_max: 14
-  dexterity: 11
-  dexterity_max: 11
-  willpower: 9
-  willpower_max: 9
-  hp: 5
-  hp_max: 5
+  body: 14
+  body_base: 14
+  body_max: 14
+  agility: 11
+  agility_base: 11
+  agility_max: 11
+  control: 9
+  control_base: 9
+  control_max: 9
+  stamina: 5
+  stamina_max: 5
 
 lyra:
   party: iron_lanterns
   user: bob
   name: Lyra
   gold: 10
-  strength: 9
-  strength_max: 9
-  dexterity: 15
-  dexterity_max: 15
-  willpower: 12
-  willpower_max: 12
-  hp: 4
-  hp_max: 4
+  body: 9
+  body_base: 9
+  body_max: 9
+  agility: 15
+  agility_base: 15
+  agility_max: 15
+  control: 12
+  control_base: 12
+  control_max: 12
+  stamina: 4
+  stamina_max: 4
 
 pip:
   party: iron_lanterns
   name: Pip
   gold: 5
-  strength: 10
-  strength_max: 10
-  dexterity: 12
-  dexterity_max: 12
-  willpower: 10
-  willpower_max: 10
-  hp: 3
-  hp_max: 3
+  body: 10
+  body_base: 10
+  body_max: 10
+  agility: 12
+  agility_base: 12
+  agility_max: 12
+  control: 10
+  control_base: 10
+  control_max: 10
+  stamina: 3
+  stamina_max: 3
 
 vex:
   party: rust_syndicate
   user: gm
   name: Vex
   gold: 40
-  strength: 11
-  strength_max: 11
-  dexterity: 14
-  dexterity_max: 14
-  willpower: 13
-  willpower_max: 13
-  hp: 6
-  hp_max: 6
+  body: 11
+  body_base: 11
+  body_max: 11
+  agility: 14
+  agility_base: 14
+  agility_max: 14
+  control: 13
+  control_base: 13
+  control_max: 13
+  stamina: 6
+  stamina_max: 6

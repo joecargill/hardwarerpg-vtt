@@ -10,22 +10,25 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_21_141327) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_26_162300) do
   create_table "characters", force: :cascade do |t|
     t.integer "party_id", null: false
     t.string "name", null: false
     t.integer "gold", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.integer "strength", default: 10, null: false
-    t.integer "strength_max", default: 10, null: false
-    t.integer "dexterity", default: 10, null: false
-    t.integer "dexterity_max", default: 10, null: false
-    t.integer "willpower", default: 10, null: false
-    t.integer "willpower_max", default: 10, null: false
-    t.integer "hp", default: 4, null: false
-    t.integer "hp_max", default: 4, null: false
+    t.integer "body", default: 10, null: false
+    t.integer "body_max", default: 10, null: false
+    t.integer "agility", default: 10, null: false
+    t.integer "agility_max", default: 10, null: false
+    t.integer "control", default: 10, null: false
+    t.integer "control_max", default: 10, null: false
+    t.integer "stamina", default: 4, null: false
+    t.integer "stamina_max", default: 4, null: false
     t.integer "user_id"
+    t.integer "body_base", default: 10, null: false
+    t.integer "agility_base", default: 10, null: false
+    t.integer "control_base", default: 10, null: false
     t.index ["party_id"], name: "index_characters_on_party_id"
     t.index ["user_id"], name: "index_characters_on_user_id"
   end
@@ -66,12 +69,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_21_141327) do
     t.boolean "bulky", default: false, null: false
     t.string "condition_kind"
     t.integer "condition_value"
-    t.string "armor_kind"
-    t.integer "armor_value"
+    t.string "protection_kind"
+    t.integer "protection_value"
     t.integer "die_sides"
     t.integer "uses"
     t.integer "uses_max"
     t.text "description"
+    t.string "protection_type"
+    t.string "item_category"
+    t.boolean "cyberware_utility", default: false, null: false
+    t.string "condition_source"
+    t.boolean "dual_wield", default: false, null: false
     t.index ["container_id", "slot_position"], name: "index_items_on_active_container_slot", unique: true, where: "trashed_at IS NULL AND slot_position IS NOT NULL"
     t.index ["container_id"], name: "index_items_on_container_id"
     t.index ["party_id"], name: "index_items_on_party_id"

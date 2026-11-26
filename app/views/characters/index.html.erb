@@ -33,7 +33,7 @@
           <div class="mt-4 grid grid-cols-4 gap-2">
             <% Character::Stats::STATS.each do |stat| %>
               <div class="rounded-xl border border-stone-800 bg-stone-950/70 px-2 py-2 text-center">
-                <p class="text-[10px] font-bold uppercase tracking-wider <%= stat == 'hp' ? 'text-amber-400' : 'text-stone-500' %>">
+                <p class="text-[10px] font-bold uppercase tracking-wider <%= stat == 'stamina' ? 'text-amber-400' : 'text-stone-500' %>">
                   <%= Character::Stats::STAT_LABELS[stat] %>
                 </p>
                 <p class="mt-0.5 font-mono text-sm font-bold text-stone-100">
@@ -43,7 +43,7 @@
             <% end %>
           </div>
 
-          <dl class="mt-4 flex items-center justify-between border-t border-stone-800/80 pt-3 text-xs text-stone-400">
+          <dl class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-stone-800/80 pt-3 text-xs text-stone-400">
             <div>
               <dt class="inline text-stone-500">Slots:</dt>
               <dd class="inline font-semibold text-stone-200">
@@ -55,16 +55,20 @@
               <dd class="inline font-semibold text-sky-300"><%= character.armor %> / <%= Character::Stats::MAX_ARMOR %></dd>
             </div>
             <div>
-              <dt class="inline text-stone-500">Gold:</dt>
-              <dd class="inline font-semibold text-amber-300"><%= character.gold %> GP</dd>
+              <dt class="inline text-stone-500">Buffer:</dt>
+              <dd class="inline font-semibold text-teal-300"><%= character.buffer %> / <%= Character::Stats::MAX_BUFFER %></dd>
+            </div>
+            <div>
+              <dt class="inline text-stone-500">Creds:</dt>
+              <dd class="inline font-semibold text-amber-300"><%= character.gold %> Creds</dd>
             </div>
           </dl>
 
           <div class="mt-4 flex flex-wrap items-center gap-2 pt-1">
             <%= link_to "Open Sheet", character_path(character),
-                  class: "rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-stone-950 transition hover:bg-amber-400" %>
+                  class: "inline-flex min-h-10 sm:min-h-0 items-center rounded-lg bg-amber-500 px-3.5 py-2 sm:px-3 sm:py-1.5 text-xs font-semibold text-stone-950 transition hover:bg-amber-400" %>
             <%= link_to "Party View", party_path(character.party),
-                  class: "rounded-lg border border-stone-700 bg-stone-800 px-3 py-1.5 text-xs font-semibold text-stone-200 transition hover:border-amber-500/60 hover:text-amber-300" %>
+                  class: "inline-flex min-h-10 sm:min-h-0 items-center rounded-lg border border-stone-700 bg-stone-800 px-3.5 py-2 sm:px-3 sm:py-1.5 text-xs font-semibold text-stone-200 transition hover:border-amber-500/60 hover:text-amber-300" %>
           </div>
         </article>
       <% end %>

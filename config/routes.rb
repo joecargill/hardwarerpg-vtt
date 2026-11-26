@@ -12,18 +12,20 @@ Rails.application.routes.draw do
 
   root "parties#index"
 
-  resources :parties, only: %i[ index show create ] do
-    resource :gold, only: :update, module: :parties
+  resources :parties, only: %i[ index show create update ] do
+    resource :gold, only: %i[ edit update ], module: :parties
     resource :invite, only: %i[ create destroy ], module: :parties
+    resource :management, only: :show, module: :parties
+    resources :memberships, only: :destroy, module: :parties
     resources :characters, only: %i[ create destroy ]
-    resources :containers, only: %i[ create destroy ]
+    resources :containers, only: %i[ new create destroy ]
   end
 
   resources :characters, only: %i[ index show ] do
     resource :assignment, only: %i[ create destroy ], module: :characters
-    resource :gold, only: :update, module: :characters
+    resource :gold, only: %i[ edit update ], module: :characters
     resources :stats, only: :update, module: :characters, param: :name
-    resources :conditions, only: %i[ create update destroy ], module: :characters
+    resources :conditions, only: %i[ new show create update destroy ], module: :characters
   end
 
   resources :containers, only: [] do

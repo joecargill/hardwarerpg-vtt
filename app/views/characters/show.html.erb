@@ -18,14 +18,14 @@
             Yours
           </span>
           <%= button_to "Unassign", character_assignment_path(@character), method: :delete,
-                class: "cursor-pointer rounded-lg border border-stone-700 bg-stone-900 px-2 py-0.5 text-[11px] font-medium text-stone-400 transition hover:border-stone-500 hover:text-stone-200" %>
+                class: "min-h-10 px-3 py-1.5 sm:min-h-0 sm:px-2 sm:py-0.5 cursor-pointer rounded-lg border border-stone-700 bg-stone-900 text-xs sm:text-[11px] font-medium text-stone-400 transition hover:border-stone-500 hover:text-stone-200" %>
         <% elsif @character.user.present? %>
           <span class="rounded-full border border-stone-700 bg-stone-800/80 px-2.5 py-0.5 text-[11px] text-stone-300">
             Played by <%= @character.user.display_name %>
           </span>
           <% if @membership&.game_master? %>
             <%= button_to "Unassign", character_assignment_path(@character), method: :delete,
-                  class: "cursor-pointer rounded-lg border border-stone-700 bg-stone-900 px-2 py-0.5 text-[11px] font-medium text-stone-400 transition hover:border-stone-500 hover:text-stone-200" %>
+                  class: "min-h-10 px-3 py-1.5 sm:min-h-0 sm:px-2 sm:py-0.5 cursor-pointer rounded-lg border border-stone-700 bg-stone-900 text-xs sm:text-[11px] font-medium text-stone-400 transition hover:border-stone-500 hover:text-stone-200" %>
           <% end %>
         <% else %>
           <span class="rounded-full border border-stone-700 bg-stone-800/80 px-2.5 py-0.5 text-[11px] font-medium text-stone-400">
@@ -33,7 +33,7 @@
           </span>
           <% if @membership&.player? %>
             <%= button_to "Adopt Character", character_assignment_path(@character), method: :post,
-                  class: "cursor-pointer rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-300 transition hover:bg-amber-500/25" %>
+                  class: "min-h-10 px-3 py-1.5 sm:min-h-0 sm:px-2.5 sm:py-0.5 cursor-pointer rounded-lg border border-amber-500/40 bg-amber-500/15 text-xs sm:text-[11px] font-semibold text-amber-300 transition hover:bg-amber-500/25" %>
           <% end %>
         <% end %>
       </div>
@@ -41,73 +41,21 @@
 
     <%= render "shared/gold_control",
           holder: @character,
-          url: character_gold_path(@character),
-          label: "GP" %>
+          edit_url: edit_character_gold_path(@character),
+          label: "Creds" %>
   </header>
 
-  <%# Attributes, HP & Armor %>
-  <section aria-label="Attributes, HP, and Armor" class="grid grid-cols-2 sm:grid-cols-5 gap-3">
-    <% Character::Stats::STATS.each do |stat| %>
-      <% current = @character.effective_stat(stat) %>
-      <% maximum = @character.max_stat(stat) %>
-      <% hp_locked = stat == "hp" && @character.inventory_full? %>
-      <div id="<%= dom_id(@character, stat) %>"
-           class="flex flex-col items-center justify-between rounded-2xl border border-stone-800 bg-stone-900/75 px-3 py-3.5 shadow-lg">
-        <span class="text-xs font-bold uppercase tracking-widest <%= stat == 'hp' ? 'text-amber-400' : 'text-stone-400' %>">
-          <%= Character::Stats::STAT_LABELS[stat] %>
-        </span>
-
-        <div class="mt-2 flex items-center gap-2">
-          <%= button_to "-", character_stat_path(@character, stat),
-                method: :patch,
-                params: { delta: -1 },
-                disabled: hp_locked || current <= 0,
-                title: "Decrease #{Character::Stats::STAT_LABELS[stat]}",
-                "aria-label": "Decrease #{Character::Stats::STAT_LABELS[stat]}",
-                class: "inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-stone-700 bg-stone-800 font-mono text-sm font-bold text-stone-200 transition hover:border-amber-500/60 hover:text-amber-300 disabled:cursor-not-allowed disabled:opacity-30" %>
-
-          <div class="min-w-[3.25rem] text-center font-mono">
-            <span class="text-xl font-bold text-stone-100"><%= current %></span>
-            <span class="text-xs text-stone-500">/ <%= maximum %></span>
-          </div>
-
-          <%= button_to "+", character_stat_path(@character, stat),
-                method: :patch,
-                params: { delta: 1 },
-                disabled: hp_locked || current >= maximum,
-                title: "Increase #{Character::Stats::STAT_LABELS[stat]}",
-                "aria-label": "Increase #{Character::Stats::STAT_LABELS[stat]}",
-                class: "inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-stone-700 bg-stone-800 font-mono text-sm font-bold text-stone-200 transition hover:border-amber-500/60 hover:text-amber-300 disabled:cursor-not-allowed disabled:opacity-30" %>
-        </div>
-
-        <div class="mt-1.5 flex items-center gap-3 text-[10px] uppercase tracking-wider text-stone-500">
-          <span>Cur / Max</span>
-        </div>
-      </div>
-    <% end %>
-
-    <div id="<%= dom_id(@character, :armor) %>"
-         class="col-span-2 sm:col-span-1 flex flex-col items-center justify-between rounded-2xl border border-stone-800 bg-stone-900/75 px-3 py-3.5 shadow-lg">
-      <span class="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-widest text-sky-400">
-        <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-          <path fill-rule="evenodd" d="M9.661 2.237a.531.531 0 01.678 0 11.947 11.947 0 007.078 2.749.5.5 0 01.479.425c.069.52.104 1.05.104 1.59 0 5.162-3.26 9.563-7.834 11.256a.48.48 0 01-.332 0C5.26 16.564 2 12.163 2 7c0-.538.035-1.069.104-1.589a.5.5 0 01.48-.425 11.947 11.947 0 007.077-2.75z" clip-rule="evenodd" />
-        </svg>
-        <span>Armor</span>
-      </span>
-
-      <div class="mt-2 text-center font-mono">
-        <span class="text-xl font-bold text-stone-100"><%= @character.armor %></span>
-        <span class="text-xs text-stone-500">/ <%= Character::Stats::MAX_ARMOR %></span>
-      </div>
-
-      <div class="mt-1.5 text-[10px] uppercase tracking-wider text-stone-500">
-        <span>From Gear</span>
-      </div>
-    </div>
-  </section>
+  <%# Attributes, Stamina, Armor & Buffer %>
+  <%= render "characters/stats", character: @character %>
 
   <%# Character Inventory %>
-  <%= render "characters/character", character: @character, show_remove: false, show_gold: false, viewer_membership: @membership %>
+  <%= render "characters/character", character: @character, show_gold: false, viewer_membership: @membership %>
+
+  <%# Installed Cyberware (PC view only) %>
+  <%= render "characters/installed_cyberware", character: @character %>
+
+  <%# Shared Party Trash %>
+  <%= render "parties/trash", party: @character.party, trashed_items: @trashed_items %>
 
   <%# Sticky Tap-to-Move Banner %>
   <div data-inventory-move-target="banner" class="hidden">
@@ -115,7 +63,7 @@
       <div class="min-w-0">
         <span class="text-xs font-semibold uppercase tracking-wider text-amber-400">Moving</span>
         <span data-inventory-move-target="bannerName" class="ml-1.5 font-semibold text-stone-100"></span>
-        <p class="text-xs text-stone-400">Click or tap any slot or petty area to place it.</p>
+        <p class="text-xs text-stone-400">Tap a slot, petty area, or Trash to move. Tap the eye icon to view details, or tap elsewhere to cancel.</p>
       </div>
       <%= cancel_icon_button(action: "click->inventory-move#cancelMove", title: "Cancel move") %>
     </div>

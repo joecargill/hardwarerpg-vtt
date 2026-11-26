@@ -2,6 +2,7 @@ trashed_vial:
   party: iron_lanterns
   container: bram_pack
   name: Cracked Vial
+  item_category: gear
   slot_position:
   petty: false
   bulky: false

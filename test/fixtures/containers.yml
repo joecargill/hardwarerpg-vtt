@@ -6,6 +6,14 @@ bram_pack:
   kind: pack
   position: 0
 
+bram_cyberware:
+  party: iron_lanterns
+  owner: bram (Character)
+  name: Installed Cyberware
+  capacity: 20
+  kind: cyberware
+  position: 1
+
 lyra_pack:
   party: iron_lanterns
   owner: lyra (Character)
@@ -13,6 +21,14 @@ lyra_pack:
   capacity: 10
   kind: pack
   position: 0
+
+lyra_cyberware:
+  party: iron_lanterns
+  owner: lyra (Character)
+  name: Installed Cyberware
+  capacity: 20
+  kind: cyberware
+  position: 1
 
 pip_pack:
   party: iron_lanterns
@@ -22,6 +38,14 @@ pip_pack:
   kind: pack
   position: 0
 
+pip_cyberware:
+  party: iron_lanterns
+  owner: pip (Character)
+  name: Installed Cyberware
+  capacity: 20
+  kind: cyberware
+  position: 1
+
 vex_pack:
   party: rust_syndicate
   owner: vex (Character)
@@ -30,12 +54,20 @@ vex_pack:
   kind: pack
   position: 0
 
-wagon:
+vex_cyberware:
+  party: rust_syndicate
+  owner: vex (Character)
+  name: Installed Cyberware
+  capacity: 20
+  kind: cyberware
+  position: 1
+
+car:
   party: iron_lanterns
   owner: iron_lanterns (Party)
-  name: Wagon
+  name: Car
   capacity: 6
-  kind: wagon
+  kind: car
   position: 0
 
 vault:
@@ -46,10 +78,10 @@ vault:
   kind: vault
   position: 1
 
-mule:
+motorcycle:
   party: iron_lanterns
   owner: iron_lanterns (Party)
-  name: Mule
-  capacity: 4
-  kind: mule
+  name: Motorcycle
+  capacity: 2
+  kind: motorcycle
   position: 2

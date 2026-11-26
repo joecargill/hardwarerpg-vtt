@@ -1,7 +1,69 @@
 import { Controller } from "@hotwired/stimulus"
 
+const MAX_SUGGESTIONS = 12
+const DIE_SIDES = [4, 6, 8, 10, 12]
+const CONDITION_MIN = 1
+const CONDITION_MAX = 12
+
 export default class extends Controller {
-  static targets = ["frame", "usesInput", "categoryRadio", "categoryPanel"]
+  static targets = [
+    "frame",
+    "catalogData",
+    "catalogListWrapper",
+    "catalogList",
+    "nameInput",
+    "descriptionInput",
+    "usesMaxInput",
+    "usesMaxDisplay",
+    "usesMaxDecrement",
+    "usesMaxIncrement",
+    "diePanel",
+    "dieSidesInput",
+    "dieDisplay",
+    "dieDecrement",
+    "dieIncrement",
+    "dualWieldWrapper",
+    "dualWieldToggle",
+    "protectionPanel",
+    "protectionTypeRadio",
+    "protectionOptionInput",
+    "protectionStepperBox",
+    "protectionDisplay",
+    "protectionSublabel",
+    "protectionDecrement",
+    "protectionIncrement",
+    "protectionBonusToggle",
+    "consumablePanel",
+    "cyberwareSubtypesPanel",
+    "cyberwareSubtypeCheckbox",
+    "fixedCategoryInput",
+    "numberInput",
+    "bulkyInput",
+    "tagCheckbox",
+    "categoryRadio",
+    "conditionPreviewData",
+    "conditionSeverityInput",
+    "conditionSeverityDisplay",
+    "conditionSeverityDecrement",
+    "conditionSeverityIncrement",
+    "conditionSourceRadio",
+    "conditionSourceInput",
+    "conditionPreviewInjury",
+    "conditionPreviewTier",
+    "conditionPreviewEffect"
+  ]
+
+  connect() {
+    this.catalogItems = []
+    this.filteredCatalogItems = []
+    this.activeCatalogIndex = -1
+    this.closeCatalogTimer = null
+    this.conditionTable = []
+  }
+
+  disconnect() {
+    this.clearCloseCatalogTimer()
+  }
 
   open() {
     if (!this.frameTarget.querySelector("[data-item-dialog-content]")) {
@@ -13,7 +75,14 @@ export default class extends Controller {
       this.element.showModal()
     }
 
+    this.loadCatalogItems()
+    this.loadConditionTable()
+    this.closeCatalog()
     this.syncCategoryPanels()
+    this.syncDieStepper()
+    this.syncProtectionStepper()
+    this.syncUsesMaxStepper()
+    this.syncConditionPreview()
 
     const autofocusEl = this.frameTarget.querySelector("[data-autofocus]")
     if (autofocusEl) {
@@ -25,20 +94,329 @@ export default class extends Controller {
     }
   }
 
+  loadCatalogItems() {
+    if (!this.hasCatalogDataTarget) {
+      this.catalogItems = []
+      return
+    }
+
+    try {
+      const parsed = JSON.parse(this.catalogDataTarget.dataset.catalogItems || "[]")
+      this.catalogItems = Array.isArray(parsed) ? parsed : []
+    } catch (_) {
+      this.catalogItems = []
+    }
+  }
+
+  loadConditionTable() {
+    if (!this.hasConditionPreviewDataTarget) {
+      this.conditionTable = []
+      return
+    }
+
+    try {
+      const parsed = JSON.parse(this.conditionPreviewDataTarget.dataset.conditionTable || "[]")
+      this.conditionTable = Array.isArray(parsed) ? parsed : []
+    } catch (_) {
+      this.conditionTable = []
+    }
+  }
+
+  searchCatalog() {
+    this.clearCloseCatalogTimer()
+    if (!this.hasNameInputTarget || !this.hasCatalogListTarget || !this.hasCatalogListWrapperTarget) return
+
+    const query = this.nameInputTarget.value.trim().toLowerCase()
+    if (query === "") {
+      this.closeCatalog()
+      return
+    }
+
+    const words = query.split(/\s+/)
+    const matches = this.catalogItems.filter((item) => {
+      const haystack = [
+        item.name || "",
+        item.group_label || "",
+        Array.isArray(item.tag_names) ? item.tag_names.join(" ") : ""
+      ].join(" ").toLowerCase()
+
+      return words.every((word) => haystack.includes(word))
+    })
+
+    matches.sort((a, b) => this.rankCatalogMatch(a, query) - this.rankCatalogMatch(b, query))
+    this.filteredCatalogItems = matches.slice(0, MAX_SUGGESTIONS)
+
+    if (this.filteredCatalogItems.length === 0) {
+      this.closeCatalog()
+      return
+    }
+
+    this.activeCatalogIndex = -1
+    this.renderCatalogSuggestions()
+    this.catalogListWrapperTarget.classList.remove("hidden")
+    this.nameInputTarget.setAttribute("aria-expanded", "true")
+    this.nameInputTarget.removeAttribute("aria-activedescendant")
+  }
+
+  rankCatalogMatch(item, query) {
+    const name = (item.name || "").toLowerCase()
+    if (name.startsWith(query)) return 0
+    if (name.includes(query)) return 1
+    return 2
+  }
+
+  renderCatalogSuggestions() {
+    const fragment = document.createDocumentFragment()
+
+    this.filteredCatalogItems.forEach((item, index) => {
+      const li = document.createElement("li")
+      li.role = "option"
+      li.id = `catalog_option_${index}`
+      li.setAttribute("aria-selected", "false")
+
+      const button = document.createElement("button")
+      button.type = "button"
+      button.className = "flex w-full min-h-11 cursor-pointer flex-col items-start justify-center gap-0.5 px-3 py-2 text-left transition hover:bg-stone-800"
+
+      const topRow = document.createElement("div")
+      topRow.className = "flex w-full items-baseline justify-between gap-2"
+
+      const nameSpan = document.createElement("span")
+      nameSpan.className = "truncate text-sm font-medium text-stone-100"
+      nameSpan.textContent = item.name || ""
+
+      const groupSpan = document.createElement("span")
+      groupSpan.className = "shrink-0 text-[11px] text-stone-400"
+      groupSpan.textContent = item.group_label || ""
+
+      topRow.appendChild(nameSpan)
+      topRow.appendChild(groupSpan)
+      button.appendChild(topRow)
+
+      if (item.traits_summary) {
+        const traitsSpan = document.createElement("span")
+        traitsSpan.className = "truncate text-[11px] font-mono text-amber-300/80"
+        traitsSpan.textContent = item.traits_summary
+        button.appendChild(traitsSpan)
+      }
+
+      button.addEventListener("pointerdown", (event) => {
+        event.preventDefault()
+        this.clearCloseCatalogTimer()
+      })
+      button.addEventListener("click", (event) => {
+        event.preventDefault()
+        this.selectCatalogItem(item)
+      })
+
+      li.appendChild(button)
+      fragment.appendChild(li)
+    })
+
+    this.catalogListTarget.replaceChildren(fragment)
+  }
+
+  handleCatalogKeydown(event) {
+    if (event.isComposing) return
+    if (!this.hasCatalogListWrapperTarget || this.catalogListWrapperTarget.classList.contains("hidden")) return
+    if (this.filteredCatalogItems.length === 0) return
+
+    if (event.key === "ArrowDown") {
+      event.preventDefault()
+      const nextIndex = (this.activeCatalogIndex + 1) % this.filteredCatalogItems.length
+      this.setActiveCatalogIndex(nextIndex)
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault()
+      const prevIndex = this.activeCatalogIndex <= 0
+        ? this.filteredCatalogItems.length - 1
+        : this.activeCatalogIndex - 1
+      this.setActiveCatalogIndex(prevIndex)
+    } else if (event.key === "Enter" && this.activeCatalogIndex >= 0) {
+      event.preventDefault()
+      const selected = this.filteredCatalogItems[this.activeCatalogIndex]
+      if (selected) {
+        this.selectCatalogItem(selected)
+      }
+    } else if (event.key === "Escape") {
+      event.preventDefault()
+      event.stopPropagation()
+      this.closeCatalog()
+    }
+  }
+
+  setActiveCatalogIndex(index) {
+    this.activeCatalogIndex = index
+    const options = Array.from(this.catalogListTarget.querySelectorAll("[role='option']"))
+
+    options.forEach((option, idx) => {
+      const isActive = idx === index
+      option.setAttribute("aria-selected", isActive ? "true" : "false")
+      const button = option.querySelector("button")
+      if (button) {
+        button.classList.toggle("bg-stone-800", isActive)
+      }
+      if (isActive) {
+        this.nameInputTarget.setAttribute("aria-activedescendant", option.id)
+        option.scrollIntoView({ block: "nearest" })
+      }
+    })
+  }
+
+  selectCatalogItem(item) {
+    this.clearCloseCatalogTimer()
+
+    if (this.hasNameInputTarget) {
+      this.nameInputTarget.value = item.name || ""
+    }
+    if (this.hasDescriptionInputTarget) {
+      this.descriptionInputTarget.value = item.description || ""
+    }
+
+    const category = this.hasFixedCategoryInputTarget
+      ? this.fixedCategoryInputTarget.value
+      : (item.item_category || "gear")
+
+    if (this.hasCategoryRadioTarget) {
+      this.categoryRadioTargets.forEach((radio) => {
+        radio.checked = radio.value === category
+      })
+    }
+
+    const subtypes = Array.isArray(item.cyberware_subtypes) && item.cyberware_subtypes.length > 0
+      ? item.cyberware_subtypes
+      : ["utility"]
+    this.cyberwareSubtypeCheckboxTargets.forEach((checkbox) => {
+      checkbox.checked = subtypes.includes(checkbox.value)
+    })
+
+    this.syncCategoryPanels()
+
+    if (this.hasDualWieldToggleTarget) {
+      this.dualWieldToggleTarget.checked = Boolean(item.dual_wield)
+    }
+
+    if (this.hasDieSidesInputTarget) {
+      this.setDieSides(item.die_sides != null ? item.die_sides : DIE_SIDES[0])
+    }
+
+    if (this.hasProtectionOptionInputTarget) {
+      const ptype = item.protection_type || "armor"
+      this.protectionTypeRadioTargets.forEach((radio) => {
+        radio.checked = radio.value === ptype
+      })
+      const parsed = this.parseProtectionOption(item.protection_option)
+      this.setProtection(parsed.value, parsed.bonus)
+    }
+
+    if (this.hasUsesMaxInputTarget) {
+      this.setUsesMax(item.uses_max != null ? item.uses_max : 1)
+    }
+
+    if (this.hasBulkyInputTarget) {
+      this.bulkyInputTarget.checked = Boolean(item.bulky)
+    }
+
+    const tags = Array.isArray(item.tag_names) ? item.tag_names : []
+    this.tagCheckboxTargets.forEach((checkbox) => {
+      checkbox.checked = tags.includes(checkbox.value)
+    })
+
+    this.closeCatalog()
+  }
+
+  scheduleCloseCatalog() {
+    this.clearCloseCatalogTimer()
+    this.closeCatalogTimer = setTimeout(() => {
+      this.closeCatalog()
+    }, 150)
+  }
+
+  clearCloseCatalogTimer() {
+    if (this.closeCatalogTimer) {
+      clearTimeout(this.closeCatalogTimer)
+      this.closeCatalogTimer = null
+    }
+  }
+
+  closeCatalog() {
+    this.clearCloseCatalogTimer()
+    this.filteredCatalogItems = []
+    this.activeCatalogIndex = -1
+
+    if (this.hasCatalogListTarget) {
+      this.catalogListTarget.replaceChildren()
+    }
+    if (this.hasCatalogListWrapperTarget) {
+      this.catalogListWrapperTarget.classList.add("hidden")
+    }
+    if (this.hasNameInputTarget) {
+      this.nameInputTarget.setAttribute("aria-expanded", "false")
+      this.nameInputTarget.removeAttribute("aria-activedescendant")
+    }
+  }
+
   selectCategory() {
     this.syncCategoryPanels()
   }
 
-  syncCategoryPanels() {
-    if (!this.hasCategoryRadioTarget) return
+  selectCyberwareSubtype() {
+    const anyChecked = this.cyberwareSubtypeCheckboxTargets.some((cb) => cb.checked)
+    if (!anyChecked && this.hasCyberwareSubtypeCheckboxTarget) {
+      const utility = this.cyberwareSubtypeCheckboxTargets.find((cb) => cb.value === "utility")
+      if (utility) utility.checked = true
+    }
+    this.syncCategoryPanels()
+  }
 
-    const selected = this.categoryRadioTargets.find((radio) => radio.checked)?.value || "gear"
-    this.categoryPanelTargets.forEach((panel) => {
-      const active = panel.dataset.category === selected
-      panel.classList.toggle("hidden", !active)
-      panel.querySelectorAll("input, select, textarea").forEach((el) => {
-        el.disabled = !active
-      })
+  selectedCategory() {
+    if (this.hasFixedCategoryInputTarget) {
+      return this.fixedCategoryInputTarget.value || "cyberware"
+    }
+    if (!this.hasCategoryRadioTarget) return null
+
+    return this.categoryRadioTargets.find((radio) => radio.checked)?.value || "gear"
+  }
+
+  syncCategoryPanels() {
+    const selected = this.selectedCategory()
+    if (!selected) return
+
+    const isCyberware = selected === "cyberware"
+    const activeSubtypes = isCyberware
+      ? this.cyberwareSubtypeCheckboxTargets.filter((cb) => cb.checked).map((cb) => cb.value)
+      : []
+
+    if (this.hasCyberwareSubtypesPanelTarget) {
+      this.togglePanel(this.cyberwareSubtypesPanelTarget, isCyberware)
+    }
+
+    const showDie = selected === "weapon" || selected === "hack" || (isCyberware && activeSubtypes.includes("weapon"))
+    const showDualWield = showDie && selected !== "hack"
+    if (this.hasDiePanelTarget) {
+      this.togglePanel(this.diePanelTarget, showDie)
+      if (this.hasDualWieldWrapperTarget) {
+        this.togglePanel(this.dualWieldWrapperTarget, showDualWield)
+      }
+      if (showDie) this.syncDieStepper()
+    }
+
+    const showProtection = selected === "protection" || (isCyberware && activeSubtypes.includes("protection"))
+    if (this.hasProtectionPanelTarget) {
+      this.togglePanel(this.protectionPanelTarget, showProtection)
+      if (showProtection) this.syncProtectionStepper()
+    }
+
+    const showConsumable = selected === "consumable"
+    if (this.hasConsumablePanelTarget) {
+      this.togglePanel(this.consumablePanelTarget, showConsumable)
+      if (showConsumable) this.syncUsesMaxStepper()
+    }
+  }
+
+  togglePanel(panel, active) {
+    panel.classList.toggle("hidden", !active)
+    panel.querySelectorAll("input, select, textarea").forEach((el) => {
+      el.disabled = !active
     })
   }
 
@@ -74,13 +452,290 @@ export default class extends Controller {
   }
 
   clearFrame() {
+    this.clearCloseCatalogTimer()
+    this.catalogItems = []
+    this.filteredCatalogItems = []
+    this.activeCatalogIndex = -1
+    this.conditionTable = []
     this.frameTarget.innerHTML = ""
     this.frameTarget.removeAttribute("src")
   }
 
-  onUsesMaxInput(event) {
-    if (event.target.value === "" && this.hasUsesInputTarget) {
-      this.usesInputTarget.value = ""
+  decrementDie(event) {
+    event.preventDefault()
+    const index = DIE_SIDES.indexOf(this.currentDieSides())
+    if (index > 0) {
+      this.setDieSides(DIE_SIDES[index - 1])
     }
+  }
+
+  incrementDie(event) {
+    event.preventDefault()
+    const index = DIE_SIDES.indexOf(this.currentDieSides())
+    if (index >= 0 && index < DIE_SIDES.length - 1) {
+      this.setDieSides(DIE_SIDES[index + 1])
+    }
+  }
+
+  currentDieSides() {
+    if (!this.hasDieSidesInputTarget) return DIE_SIDES[0]
+
+    const parsed = parseInt(this.dieSidesInputTarget.value, 10)
+    return DIE_SIDES.includes(parsed) ? parsed : DIE_SIDES[0]
+  }
+
+  syncDieStepper() {
+    if (!this.hasDieSidesInputTarget) return
+
+    this.setDieSides(this.currentDieSides())
+  }
+
+  toggleDualWield() {
+    this.syncDieStepper()
+  }
+
+  dualWieldActive() {
+    if (!this.hasDualWieldToggleTarget) return false
+    if (this.dualWieldToggleTarget.disabled) return false
+    if (this.hasDualWieldWrapperTarget && this.dualWieldWrapperTarget.classList.contains("hidden")) return false
+
+    return this.dualWieldToggleTarget.checked
+  }
+
+  setDieSides(sides) {
+    const parsed = parseInt(sides, 10)
+    const valid = DIE_SIDES.includes(parsed) ? parsed : DIE_SIDES[0]
+    const label = this.dualWieldActive() ? `d${valid}+d${valid}` : `d${valid}`
+
+    if (this.hasDieSidesInputTarget) {
+      this.dieSidesInputTarget.value = String(valid)
+    }
+    if (this.hasDieDisplayTarget) {
+      this.dieDisplayTarget.textContent = label
+    }
+    if (this.hasDieDecrementTarget) {
+      this.dieDecrementTarget.disabled = valid <= DIE_SIDES[0]
+    }
+    if (this.hasDieIncrementTarget) {
+      this.dieIncrementTarget.disabled = valid >= DIE_SIDES[DIE_SIDES.length - 1]
+    }
+  }
+
+  selectProtectionType() {
+    const { value, bonus } = this.currentProtectionState()
+    this.setProtection(value, bonus)
+  }
+
+  decrementProtection(event) {
+    event.preventDefault()
+    const { value, bonus } = this.currentProtectionState()
+    this.setProtection(value - 1, bonus)
+  }
+
+  incrementProtection(event) {
+    event.preventDefault()
+    const { value, bonus } = this.currentProtectionState()
+    this.setProtection(value + 1, bonus)
+  }
+
+  toggleProtectionBonus() {
+    const { value } = this.currentProtectionState()
+    const bonus = this.hasProtectionBonusToggleTarget ? this.protectionBonusToggleTarget.checked : false
+    this.setProtection(value, bonus)
+  }
+
+  currentProtectionType() {
+    if (!this.hasProtectionTypeRadioTarget) return "armor"
+
+    return this.protectionTypeRadioTargets.find((radio) => radio.checked)?.value || "armor"
+  }
+
+  parseProtectionOption(raw) {
+    const str = String(raw || "").trim()
+    const bonus = str.startsWith("+")
+    const num = parseInt(str.replace("+", ""), 10)
+    const value = Number.isNaN(num) ? 1 : Math.min(3, Math.max(1, num))
+    return { value, bonus }
+  }
+
+  currentProtectionState() {
+    if (!this.hasProtectionOptionInputTarget) return { value: 1, bonus: false }
+
+    return this.parseProtectionOption(this.protectionOptionInputTarget.value)
+  }
+
+  syncProtectionStepper() {
+    if (!this.hasProtectionOptionInputTarget) return
+
+    const { value, bonus } = this.currentProtectionState()
+    this.setProtection(value, bonus)
+  }
+
+  setProtection(value, bonus) {
+    const clamped = Math.min(3, Math.max(1, parseInt(value, 10) || 1))
+    const formatted = bonus ? `+${clamped}` : String(clamped)
+    const ptype = this.currentProtectionType()
+    const typeLabel = ptype === "buffer" ? "Buffer" : "Armor"
+    const isBuffer = ptype === "buffer"
+
+    if (this.hasProtectionOptionInputTarget) {
+      this.protectionOptionInputTarget.value = formatted
+    }
+    if (this.hasProtectionBonusToggleTarget) {
+      this.protectionBonusToggleTarget.checked = Boolean(bonus)
+    }
+    if (this.hasProtectionDisplayTarget) {
+      this.protectionDisplayTarget.textContent = `${formatted} ${typeLabel}`
+      this.protectionDisplayTarget.classList.toggle("text-teal-200", isBuffer)
+      this.protectionDisplayTarget.classList.toggle("text-sky-200", !isBuffer)
+    }
+    if (this.hasProtectionSublabelTarget) {
+      this.protectionSublabelTarget.textContent = `${typeLabel} Value`
+    }
+    if (this.hasProtectionStepperBoxTarget) {
+      this.protectionStepperBoxTarget.classList.toggle("border-teal-400/35", isBuffer)
+      this.protectionStepperBoxTarget.classList.toggle("bg-teal-500/10", isBuffer)
+      this.protectionStepperBoxTarget.classList.toggle("border-sky-400/35", !isBuffer)
+      this.protectionStepperBoxTarget.classList.toggle("bg-sky-500/10", !isBuffer)
+    }
+    [this.hasProtectionDecrementTarget ? this.protectionDecrementTarget : null,
+     this.hasProtectionIncrementTarget ? this.protectionIncrementTarget : null].forEach((btn) => {
+      if (!btn) return
+      btn.classList.toggle("border-teal-400/40", isBuffer)
+      btn.classList.toggle("text-teal-200", isBuffer)
+      btn.classList.toggle("hover:bg-teal-500/20", isBuffer)
+      btn.classList.toggle("border-sky-400/40", !isBuffer)
+      btn.classList.toggle("text-sky-200", !isBuffer)
+      btn.classList.toggle("hover:bg-sky-500/20", !isBuffer)
+    })
+    if (this.hasProtectionDecrementTarget) {
+      this.protectionDecrementTarget.disabled = clamped <= 1
+    }
+    if (this.hasProtectionIncrementTarget) {
+      this.protectionIncrementTarget.disabled = clamped >= 3
+    }
+  }
+
+  decrementUsesMax(event) {
+    event.preventDefault()
+    const current = this.currentUsesMax()
+    this.setUsesMax(current - 1)
+  }
+
+  incrementUsesMax(event) {
+    event.preventDefault()
+    const current = this.currentUsesMax()
+    this.setUsesMax(current + 1)
+  }
+
+  currentUsesMax() {
+    if (!this.hasUsesMaxInputTarget) return 1
+
+    const parsed = parseInt(this.usesMaxInputTarget.value, 10)
+    return Number.isNaN(parsed) ? 1 : parsed
+  }
+
+  syncUsesMaxStepper() {
+    if (!this.hasUsesMaxInputTarget) return
+
+    this.setUsesMax(this.currentUsesMax())
+  }
+
+  setUsesMax(value) {
+    const clamped = Math.min(999, Math.max(1, parseInt(value, 10) || 1))
+    if (this.hasUsesMaxInputTarget) {
+      this.usesMaxInputTarget.value = String(clamped)
+    }
+    if (this.hasUsesMaxDisplayTarget) {
+      this.usesMaxDisplayTarget.textContent = String(clamped)
+    }
+    if (this.hasUsesMaxDecrementTarget) {
+      this.usesMaxDecrementTarget.disabled = clamped <= 1
+    }
+    if (this.hasUsesMaxIncrementTarget) {
+      this.usesMaxIncrementTarget.disabled = clamped >= 999
+    }
+  }
+
+  decrementConditionSeverity(event) {
+    event.preventDefault()
+    this.setConditionSeverity(this.currentConditionSeverity() - 1)
+  }
+
+  incrementConditionSeverity(event) {
+    event.preventDefault()
+    this.setConditionSeverity(this.currentConditionSeverity() + 1)
+  }
+
+  selectConditionSource() {
+    this.syncConditionPreview()
+  }
+
+  currentConditionSeverity() {
+    if (!this.hasConditionSeverityInputTarget) return CONDITION_MIN
+
+    const parsed = parseInt(this.conditionSeverityInputTarget.value, 10)
+    return Number.isNaN(parsed) ? CONDITION_MIN : Math.min(CONDITION_MAX, Math.max(CONDITION_MIN, parsed))
+  }
+
+  setConditionSeverity(value) {
+    const clamped = Math.min(CONDITION_MAX, Math.max(CONDITION_MIN, parseInt(value, 10) || CONDITION_MIN))
+    if (this.hasConditionSeverityInputTarget) {
+      this.conditionSeverityInputTarget.value = String(clamped)
+    }
+    if (this.hasConditionSeverityDisplayTarget) {
+      this.conditionSeverityDisplayTarget.textContent = String(clamped)
+    }
+    if (this.hasConditionSeverityDecrementTarget) {
+      this.conditionSeverityDecrementTarget.disabled = clamped <= CONDITION_MIN
+    }
+    if (this.hasConditionSeverityIncrementTarget) {
+      this.conditionSeverityIncrementTarget.disabled = clamped >= CONDITION_MAX
+    }
+    this.syncConditionPreview()
+  }
+
+  syncConditionPreview() {
+    if (!this.hasConditionPreviewDataTarget || this.conditionTable.length === 0) return
+
+    const severity = this.currentConditionSeverity()
+    const source = this.hasConditionSourceRadioTarget
+      ? (this.conditionSourceRadioTargets.find((r) => r.checked)?.value || "gunshot")
+      : (this.hasConditionSourceInputTarget ? this.conditionSourceInputTarget.value : "stress")
+
+    const row = this.conditionTable.find((entry) => severity >= entry.min && severity <= entry.max)
+    if (!row) return
+
+    const injury = (row.injuries && row.injuries[source]) || ""
+    if (this.hasConditionPreviewInjuryTarget) {
+      this.conditionPreviewInjuryTarget.textContent = injury
+    }
+    if (this.hasConditionPreviewTierTarget) {
+      this.conditionPreviewTierTarget.textContent = row.tier || ""
+    }
+    if (this.hasConditionPreviewEffectTarget) {
+      this.conditionPreviewEffectTarget.textContent = row.effect || ""
+    }
+  }
+
+  decrementNumber(event) {
+    event.preventDefault()
+    this.adjustNumberInput(-1)
+  }
+
+  incrementNumber(event) {
+    event.preventDefault()
+    this.adjustNumberInput(1)
+  }
+
+  adjustNumberInput(delta) {
+    if (!this.hasNumberInputTarget) return
+
+    const min = this.numberInputTarget.min !== "" ? parseInt(this.numberInputTarget.min, 10) : 0
+    const max = this.numberInputTarget.max !== "" ? parseInt(this.numberInputTarget.max, 10) : Infinity
+    const parsed = parseInt(this.numberInputTarget.value, 10)
+    const current = Number.isNaN(parsed) ? min : parsed
+    const next = Math.min(max, Math.max(min, current + delta))
+    this.numberInputTarget.value = String(next)
   }
 }
