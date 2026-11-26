@@ -94,3 +94,28 @@ Use `delegated_type` only when subtypes share a common wrapper table **and** req
 
 - Prefer relational tables, foreign keys, partial unique indexes, and optimistic locking (`lock_version`) over serialized JSON blobs.
 - Wrap multi-row mutations (such as slot swaps or container compaction) in `ActiveRecord::Base.transaction`.
+
+---
+
+## 6. Code Comments
+
+Follow the 37signals convention: **let clean code, structure, and documentation carry the "what"; reserve inline comments for the non-obvious "why."**
+
+- **Default to zero comments.** Expressive domain method names, small concerns, `AGENTS.md`, guides, and ADRs should explain structure and intent without cluttering `.rb` files.
+- **Comment load-bearing invariants and traps:** Explain non-obvious constraints so neither humans nor coding agents accidentally refactor them away — e.g., callback ordering (`prepend: true`), DB-constraint workarounds (`update_columns` to avoid partial unique index collisions), transaction/in-memory rollback subtleties, and Turbo/Tailwind/browser quirks.
+- **Avoid narration and divider banners:** Never write comments that restate Ruby (`# Place occupant into source container`) or section headers (`# --- PRIVATE METHODS ---`).
+- **No YARD, RDoc, or Sorbet/RBS-inline type annotations:** Unchecked doc/type comments rot and mislead agents; static typecheckers (`sorbet`/`rbs`) add gem and toolchain overhead that isn't justified at this codebase's scale.
+- **Keep `annotaterb` out by default:** `db/schema.rb` is the single source of truth for columns and indexes, keeping model files focused and `Gemfile` minimal (revisit only if human contributors specifically want inline schema headers).
+
+```ruby
+# GOOD — explains the non-obvious invariant an agent might otherwise "clean up"
+# Clear both slots temporarily to prevent partial unique index collisions
+update_columns(slot_position: nil)
+occupant.update_columns(slot_position: nil)
+
+# BAD — narrates obvious Ruby or adds stale-prone ceremony
+# @param occupant [Item] the item currently in the target slot
+# @return [void]
+# Place occupant into source container
+occupant.update!(container: source_container, slot_position: occupant_slot, petty: false)
+```
