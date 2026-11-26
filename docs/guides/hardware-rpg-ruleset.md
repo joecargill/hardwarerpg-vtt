@@ -1,0 +1,75 @@
+# Hardware RPG Ruleset Reference for Agents
+
+This guide captures ruleset mechanics from `../hardwarerpg` that are essential for working on **Hardware RPG VTT** and are not obvious from the Rails codebase alone.
+
+---
+
+## 1. Attributes & Stamina
+
+- **Three Attributes:**
+  - **BOD** (*Body*, DB column `body`): Physical power, lifting, breaking, resisting toxins/Critical Damage.
+  - **AGL** (*Agility*, DB column `agility`): Poise, speed, reflexes, sneaking, dodging, acting first in combat.
+  - **CTL** (*Control*, DB column `control`): Persuasion, composure, technology/cyberware interface, hacking saves. *(Note: the ruleset markdown abbreviates Control as `CTR`, while the VTT UI uses `CTL`.)*
+- **Base / Max / Current Values:**
+  - **Base** (`*_base`): Natural baseline determined at character creation by rolling `3d6`.
+  - **Max** (`*_max` + dynamic modifiers): Operational ceiling. Initially equals Base, but can be modified by installed cyberware (e.g., each installed cyberware reduces Max CTL by 1).
+  - **Current** (`body`, `agility`, `control`): Effectiveness in the moment, capped at Max (`effective_stat` clamps `control` to `max_stat("control")`). Reduced by attribute damage.
+- **Stamina** (DB columns `stamina`, `stamina_max`; formerly HP):
+  - Rolled as `1d6` at character creation.
+  - Has **Current and Max only** (no `Base`).
+  - Represents ability to avoid damage and endure stress, not physical health.
+  - When all 10 Pack slots are occupied (`inventory_full?`), `effective_stamina` drops to `0` until a slot is freed.
+
+---
+
+## 2. Defenses: Armor & Buffer
+
+- **Armor** (physical damage reduction) and **Buffer** (stress reduction) are **independent resources**, each capped at **3** (`Character::Stats::MAX_ARMOR = 3`, `Character::Stats::MAX_BUFFER = 3`).
+- Both use the same stacking rule:
+  - **Base** values (`1`–`3`, e.g. Combat Jacket `1`, Assault Suit `2`) do **not** stack; the highest base value wins.
+  - **Bonus** values (`+1`–`+3`, e.g. Helmet `+1`, Riot Shield `+1`, Cyberdeck `+1`) stack additively on top of base protection, up to the cap of `3`.
+- **Where protection comes from:**
+  - Non-cyberware Protection items in the character's **Pack** contribute to Armor/Buffer.
+  - **Cyberware** items only contribute to Armor/Buffer when placed in the character's **Installed Cyberware** container (cyberware sitting in the Pack is carried, not installed).
+  - Trashed items and items in party containers do not contribute.
+
+---
+
+## 3. Cyberware & Installed Cyberware
+
+- **Cyberware** items can combine multiple subtypes simultaneously:
+  - **Utility** (`cyberware_utility: true`): Passive/utility implant with no die or protection value.
+  - **Weapon** (`die_sides`): Associated trigger or attack die (`d4`–`d12`).
+  - **Protection** (`protection_type` + `protection_kind` + `protection_value`): Grants Armor or Buffer when installed.
+- **Installed Cyberware Container:**
+  - Every character has a dedicated `Installed Cyberware` container (`kind: "cyberware"`), shown **only on the PC sheet** (`/characters/:id`), not on the Party view.
+  - Installed cyberware does **not** occupy Pack inventory slots.
+  - Only `cyberware` items can be placed in `Installed Cyberware` (enforced on create, move, swap, and trash restore).
+  - **Every active item in `Installed Cyberware` reduces the character's Max CTL by 1** (clamped to `>= 0`).
+
+---
+
+## 4. Hacks
+
+- **Hacks** (`item_category: "hack"`) occupy 1 Pack inventory slot and behave like Weapons in the item form (selecting a stress die `d4`–`d12` and optional tags).
+- In the ruleset, deploying a Hack requires holding a Cyberdeck and rolls the Hack's stress die.
+
+---
+
+## 5. Wounds & Strain
+
+- **Wounds** and **Strain** occupy 1 Pack slot each and **fill from the bottom of the Pack** (`last_available_slot`, slot 10 upward) rather than from the top.
+- **Immovable:** Players and GMs cannot drag, swap, or manually move Wounds or Strain. They only show the View (Eye) button when selected and the normal swipe-to-delete UI.
+- **Automatic Bulky Shift:** Wounds and Strain only move automatically within a Pack when adding or toggling a **bulky** (2-slot) item requires them to shift to make 2 contiguous slots available (assuming space exists).
+- **Severity, Source, and Effects:**
+  - **Wound (`Wound (X)`):** Severity `1..12`, Source is `Gunshot`, `Cutting`, or `Crushing`.
+  - **Strain (`Strain (X)`):** Severity `1..12`, Source is always `Stress`.
+  - Severity + Source map to the `../hardwarerpg/playtest/wounds-and-strain.md` Severity/Effect table (`Superficial` 1, `Minor` 2–3, `Serious` 4–5, `Major` 6–7, `Critical` 8–9, `Lethal` 10+).
+  - **VTT Scope:** Effects are displayed as reference text only (not mechanically applied by the app). Wound recovery tables and 1d8 wound locations are intentionally omitted.
+
+---
+
+## 6. Party Containers & Currency
+
+- Default party container presets are **Motorcycle** (2 slots), **Car** (6 slots), **Van** (10 slots), and **Vault** (30 slots), plus custom containers (`1..100` slots).
+- The ruleset currency is **Creds** (stored in the `gold` column on `parties` and `characters`, displayed as `Creds` in the UI).
