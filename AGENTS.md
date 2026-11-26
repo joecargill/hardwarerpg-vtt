@@ -12,6 +12,7 @@ This file holds project invariants only. Before working on a task, read the rele
 | :--- | :--- |
 | Models, concerns, POROs, controllers, routes | [docs/guides/vanilla-rails-architecture.md](docs/guides/vanilla-rails-architecture.md) |
 | Gems, JS/Stimulus, Hotwire, ERB, Tailwind CSS, tests | [docs/guides/stack-and-frontend.md](docs/guides/stack-and-frontend.md) |
+| UI tokens, typography, dark/light mode, `/styleguide` | [docs/guides/design-system.md](docs/guides/design-system.md) |
 | Users, party roles, invites, inventory rules, slots, bulky items, trash, gold | [docs/guides/domain-model.md](docs/guides/domain-model.md) |
 | Hardware RPG ruleset terms, attributes, cyberware, protection, wounds/strain | [docs/guides/hardware-rpg-ruleset.md](docs/guides/hardware-rpg-ruleset.md) |
 | Deploying, hosting, Kamal, DigitalOcean, Cloudflare DNS, production ops, costs | [docs/guides/hosting-and-deployment.md](docs/guides/hosting-and-deployment.md) (production: https://terminal.hardwarerpg.com, ~$6/mo budget) |

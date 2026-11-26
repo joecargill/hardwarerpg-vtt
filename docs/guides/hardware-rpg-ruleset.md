@@ -38,9 +38,10 @@ This guide captures ruleset mechanics from `../hardwarerpg` that are essential f
 ## 3. Cyberware & Installed Cyberware
 
 - **Cyberware** items can combine multiple subtypes simultaneously:
-  - **Utility** (`cyberware_utility: true`): Passive/utility implant with no die or protection value.
-  - **Weapon** (`die_sides`): Associated trigger or attack die (`d4`–`d12`).
+  - **Utility** (`cyberware_utility: true`): Passive/utility implant with no die, protection, or trigger.
+  - **Weapon** (`die_sides`): Associated attack die (`d4`–`d12`, optional `dual_wield`).
   - **Protection** (`protection_type` + `protection_kind` + `protection_value`): Grants Armor or Buffer when installed.
+  - **Trigger** (`trigger_die_sides` + `trigger_effect`): Active trigger die (`d4`–`d12`) and stress-activated effect text.
 - **Installed Cyberware Container:**
   - Every character has a dedicated `Installed Cyberware` container (`kind: "cyberware"`), shown **only on the PC sheet** (`/characters/:id`), not on the Party view.
   - Installed cyberware does **not** occupy Pack inventory slots.
@@ -58,9 +59,8 @@ This guide captures ruleset mechanics from `../hardwarerpg` that are essential f
 
 ## 5. Wounds & Strain
 
-- **Wounds** and **Strain** occupy 1 Pack slot each and **fill from the bottom of the Pack** (`last_available_slot`, slot 10 upward) rather than from the top.
-- **Immovable:** Players and GMs cannot drag, swap, or manually move Wounds or Strain. They only show the View (Eye) button when selected and the normal swipe-to-delete UI.
-- **Automatic Bulky Shift:** Wounds and Strain only move automatically within a Pack when adding or toggling a **bulky** (2-slot) item requires them to shift to make 2 contiguous slots available (assuming space exists).
+- **Wounds** and **Strain** occupy 1 Pack slot each and fill in normal top-down order (`first_available_slot`, slot 1 onward).
+- **Pack-Scoped Movement:** Players and GMs can move or swap Wounds and Strain within their character's own Pack (for example, to organize slots), but cannot move them into Petty or other containers. They also shift automatically when adding or toggling a **bulky** (2-slot) item requires contiguous space.
 - **Severity, Source, and Effects:**
   - **Wound (`Wound (X)`):** Severity `1..12`, Source is `Gunshot`, `Cutting`, or `Crushing`.
   - **Strain (`Strain (X)`):** Severity `1..12`, Source is always `Stress`.

@@ -7,7 +7,7 @@ Quick reference for the core domain models and rules in **Hardware RPG VTT**. Se
 ## Core Models
 
 - **`User`** (`app/models/user.rb`)
-  - Rails 8 built-in authentication (`has_secure_password`, normalized lowercase `email_address`, optional `name` up to 80 chars, `password >= 8` chars, `has_many :sessions`, expiring signed password reset tokens).
+  - Rails 8 built-in authentication (`has_secure_password`, normalized lowercase `email_address`, optional `name` up to 80 chars, `password >= 8` chars, `has_many :sessions`, expiring signed password reset tokens, `demo` boolean flag).
   - Exposes `display_name` (returns `name` when set, falling back to `email_address`) and touches joined parties on name change so Turbo 8 refreshes open party views.
   - Connected to parties through `party_memberships` and owns `characters` (`dependent: :nullify`).
   - Exposes `player_characters` (characters assigned to this user in parties where they hold the `player` role) plus `accessible_characters`, `accessible_containers`, and `accessible_items` scoped to joined parties.
@@ -22,7 +22,7 @@ Quick reference for the core domain models and rules in **Hardware RPG VTT**. Se
   - `accept!(user)` adds non-members as `player` (or leaves an existing member's role untouched).
 
 - **`Party`** (`app/models/party.rb`)
-  - Includes `GoldHolder` (`gold >= 0`, does not consume slots).
+  - Includes `GoldHolder` (`gold >= 0`, does not consume slots) and a `demo` boolean flag for the shared demo sandbox (`DemoSandbox`).
   - `broadcasts_refreshes` for real-time Turbo 8 morphing across party members.
   - Owns `party_memberships`, `party_invites`, `characters`, shared storage `containers` (`as: :owner`), `all_containers`, and `items`.
   - Exposes `Party.create_with_game_master`, role helpers (`member?`, `game_master?`, `player?`), `build_character_for`, `generate_invite!`, `revoke_active_invite!`, `remove_player!`, `trashed_items`, and `create_container_from_preset!`.
@@ -33,16 +33,17 @@ Quick reference for the core domain models and rules in **Hardware RPG VTT**. Se
   - Automatically creates two owned containers via `after_create :create_default_containers!`:
     - `has_one :pack` (`kind: "pack"`, `capacity: 10`)
     - `has_one :installed_cyberware` (`kind: "cyberware"`, `capacity: 20`)
-  - Supports free-to-carry **petty items** (`petty: true`, `slot_position: nil`, `bulky: false`), bottom-filling immovable **Wound** and **Strain** conditions (`add_condition!` / `update_condition!` / `remove_condition!`, values `1..12`), and player adoption/unassignment (`adopt_by!`, `unassign!`).
+  - Supports free-to-carry **petty items** (`petty: true`, `slot_position: nil`, `bulky: false`; mutually exclusive with Bulky, restricted to `gear` and `consumable`, no other tags), top-down pack-movable **Wound** and **Strain** conditions (`add_condition!` / `update_condition!` / `remove_condition!`, values `1..12`), and player adoption/unassignment (`adopt_by!`, `unassign!`).
   - `effective_stamina` returns `0` when all 10 pack slots are full (`inventory_full?`) and restores the underlying `stamina` once a slot is freed.
   - `max_stat("control")` subtracts `installed_cyberware_count` from `control_max` (clamped at `>= 0`).
   - `armor` and `buffer` compute `[highest_base + sum_bonus, 3].min` independently across active non-cyberware pack items and active `installed_cyberware` items (`MAX_ARMOR = 3`, `MAX_BUFFER = 3`).
+  - `Character::Draft` (`app/models/character/draft.rb`) handles full-page character creation: rolls starting attributes, Stamina, Creds, installed cyberware, and starter pack/petty items from `CatalogItem`, signs the preview state into a `draft_token`, and persists the confirmed character.
 
 - **`Container`** (`app/models/container.rb`)
   - `belongs_to :party, touch: true` and `belongs_to :owner, polymorphic: true` (`Character` or `Party`).
   - Presets (`Container::PRESETS`): `motorcycle` (2 slots), `car` (6 slots), `van` (10 slots), `vault` (30 slots), plus custom containers (`1..100` slots).
   - `character_pack?` (`owner_type == "Character" && kind == "pack"`), `character_cyberware?` (`owner_type == "Character" && kind == "cyberware"`), `party_storage?` (`owner_type == "Party"`).
-  - Only `character_pack?` containers support petty items (`supports_petty?`). Only `cyberware` items are accepted in `character_cyberware?` (`accepts_item?`).
+  - Only non-cyberware containers (`!character_cyberware?`, i.e. Character Packs and Shared Storage) support petty items (`supports_petty?`). Only `cyberware` items are accepted in `character_cyberware?` (`accepts_item?`). Container names are unique (case-insensitively) per `(party_id, owner_type, owner_id)`.
   - Exposes `slots`, `occupied_slot_count`, `available_slot_count`, `first_available_slot`, `last_available_slot`, `resolve_bulky_slot!`, and `add_item!`.
 
 - **`Item`** (`app/models/item.rb`)
@@ -52,7 +53,7 @@ Quick reference for the core domain models and rules in **Hardware RPG VTT**. Se
     - `weapon` and `hack`: `die_sides` (`4`, `6`, `8`, `10`, `12` -> `d4`–`d12`).
     - `protection`: `protection_type` (`armor` or `buffer`) + `protection_option` (`1..3` base or `+1..+3` bonus).
     - `consumable`: `uses` / `uses_max` (`1..999`).
-    - `cyberware`: multi-select `cyberware_subtypes` (`utility`, `weapon`, `protection`).
+    - `cyberware`: multi-select `cyberware_subtypes` (`utility`, `weapon`, `protection`, `trigger` with `trigger_die_sides` and `trigger_effect`).
   - Conditions (`wound` / `strain`) store `condition_kind`, `condition_value` (`1..12`), and `condition_source` (`gunshot`/`cutting`/`crushing` for wounds; `stress` for strain), exposing `condition_tier`, `condition_injury`, and `condition_effect`.
   - Uses optimistic locking (`lock_version`).
 
@@ -65,6 +66,7 @@ Quick reference for the core domain models and rules in **Hardware RPG VTT**. Se
 3. **Single Active Invite Per Party:** Enforced in SQLite via partial unique index on `party_invites.party_id WHERE revoked_at IS NULL`.
 4. **Active Slot Uniqueness:** Enforced in SQLite via partial unique index on `(container_id, slot_position) WHERE trashed_at IS NULL AND slot_position IS NOT NULL`, plus model-level overlap validation for 2-slot bulky items.
 5. **Same-Party Boundary & Cyberware Container Boundary:** Items can only move between containers in the same `Party`, and only `cyberware` items can enter `Installed Cyberware`.
-6. **Immovable Bottom-Filling Conditions:** Wounds and Strain are added to `last_available_slot`, cannot be manually moved or swapped (`Item::Movable`), and only shift automatically when `Container::BulkySlotPlanner` reorganizes slots for a bulky item.
-7. **Soft-Delete Trash:** `trash!` sets `trashed_at` and clears `slot_position` while preserving `container_id`, `petty`, and `bulky` for restoration (respecting `Container#accepts_item?`).
+6. **Pack-Scoped Top-Down Conditions:** Wounds and Strain are added to `first_available_slot`, can be moved or swapped within their own character's Pack (`Item::Movable`), and cannot be moved into petty, Trash, or other containers.
+7. **Two-Tier Tap-to-Move:** Tap-to-move (no drag-to-move) lets players pick a specific slot or petty area within the item's current container, or select another container as a whole for automatic slot placement.
+7. **Soft-Delete Trash:** `trash!` sets `trashed_at` and clears `slot_position` while preserving `container_id`, `petty`, and `bulky` for restoration (respecting `Container#accepts_item?`). Deleting a shared container (`Container#destroy_and_trash_items!`) moves its items to Trash with `container_id: nil` and `trashed_from_label` set to the deleted container's label. Trashed items are read-only (no edit, uses changes, or individual delete) and can only be restored or moved (`Items::MovesController#edit` picker via `Item#move_destinations`). Permanent deletion happens only when the GM empties the whole trash (`Party#empty_trash!`, `Parties::TrashesController#destroy`).
 8. **Protection Caps (`3` Armor / `3` Buffer):** Base protection does not stack (highest wins); bonus protection stacks additively; each resource is capped at `3` independently.

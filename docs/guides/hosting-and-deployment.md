@@ -57,7 +57,7 @@ Health check: `curl -s -o /dev/null -w '%{http_code}' https://terminal.hardwarer
 ## Data & Persistence
 
 - SQLite DBs (`production`, `cache`, `queue`, `cable`) live in Docker volume `hardwarerpg_vtt_storage` mounted at `/rails/storage` on the Droplet.
-- Solid Queue runs inside Puma (`SOLID_QUEUE_IN_PUMA=true`).
+- Solid Queue runs inside Puma (`SOLID_QUEUE_IN_PUMA=true`) and executes `ResetDemoSandboxJob` daily at `00:00 UTC` via [`config/recurring.yml`](../../config/recurring.yml) when `DEMO_MODE` is `"true"` in [`config/deploy.yml`](../../config/deploy.yml).
 - **Single node only.** SQLite means never add a second web server; scale vertically by resizing the Droplet.
 - **No backups are configured yet** (known gap). Planned: Litestream to Cloudflare R2, or scheduled `sqlite3 .backup`. Avoid DO paid backups unless the owner approves the cost.
 
