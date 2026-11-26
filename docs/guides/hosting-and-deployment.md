@@ -97,7 +97,9 @@ bin/kamal-docker app exec --reuse "env DISABLE_DATABASE_ENVIRONMENT_CHECK=1 bin/
 ## Common Operations
 
 - **DNS change:** Cloudflare REST API `https://api.cloudflare.com/client/v4/zones/<zone>/dns_records` with the Cloudflare token.
-- **Prune registry (500 MB cap):** `curl -X POST -H "Authorization: Bearer $DO_TOKEN" https://api.digitalocean.com/v2/registry/hardwarerpg/garbage-collection` after deleting old tags, or run `doctl registry garbage-collection start`.
+- **Prune registry (500 MB cap):** After deleting old tags, run GC including untagged manifests (otherwise untagged manifests keep blobs referenced and 0 bytes are freed):
+  `curl -X POST -H "Authorization: Bearer $DO_TOKEN" -H "Content-Type: application/json" -d '{"type":"untagged manifests and unreferenced blobs"}' https://api.digitalocean.com/v2/registry/hardwarerpg/garbage-collection`
+  or `doctl registry garbage-collection start --include-untagged-manifests`.
 - **Move to GHCR (free, no cap):** change `image`, `registry.server`, `registry.username`/`password` in `config/deploy.yml`, point `KAMAL_REGISTRY_PASSWORD` at a GitHub PAT (`write:packages`), redeploy. Server/DB/DNS untouched.
 - **Upgrade registry:** DOCR Basic is $5/mo (5 GB) — would put total at ~$11/mo; needs owner approval.
 - **Resize Droplet:** via DO API/dashboard; keep within budget and ask the owner first.
