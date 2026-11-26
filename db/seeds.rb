@@ -1,6 +1,28 @@
-# Seed sample Users, Parties, per-Party roles, Characters, Containers, Items, Gold, and Trash.
+# Seed sample Users, Parties, per-Party roles, Characters, Containers, Catalog Items, Gold, and Trash.
 
 seed_password = "Password123!"
+
+def add_catalog_item!(container, key, slot_position: nil, petty: nil, uses: nil)
+  entry = CatalogItem.find(key)
+  raise ArgumentError, "Unknown catalog item: #{key}" unless entry
+
+  container.add_item!(
+    name: entry.name,
+    description: entry.description,
+    item_category: entry.item_category,
+    cyberware_subtypes: entry.cyberware_subtypes,
+    die_sides: entry.die_sides,
+    dual_wield: entry.dual_wield,
+    protection_type: entry.protection_type,
+    protection_option: entry.protection_option,
+    uses: uses,
+    uses_max: entry.uses_max,
+    bulky: entry.bulky,
+    petty: petty.nil? ? entry.petty : petty,
+    slot_position: slot_position,
+    tag_names: (petty.nil? ? entry.petty : petty) ? [] : entry.tag_names
+  )
+end
 
 gm = User.find_or_create_by!(email_address: "gm@hardwarerpg.test") do |u|
   u.name = "Sam"
@@ -21,9 +43,9 @@ bob = User.find_or_create_by!(email_address: "bob@hardwarerpg.test") do |u|
   u.password_confirmation = seed_password
 end
 
-# Party 1: gm is Game Master; alice and bob are Players
-party = Party.find_or_create_by!(name: "The Iron Lanterns") do |p|
-  p.gold = 240
+# Party 1: Sam (GM), Alice & Bob (Players)
+party = Party.find_or_create_by!(name: "The Neon Jackals") do |p|
+  p.gold = 2400
 end
 
 party.party_memberships.find_or_create_by!(user: gm) { |m| m.role = :game_master }
@@ -31,326 +53,141 @@ party.party_memberships.find_or_create_by!(user: alice) { |m| m.role = :player }
 party.party_memberships.find_or_create_by!(user: bob) { |m| m.role = :player }
 
 if party.characters.empty?
-  bram = party.characters.create!(Character.roll_stats.merge(name: "Bram", gold: 35, user: alice))
-  lyra = party.characters.create!(Character.roll_stats.merge(name: "Lyra", gold: 52, user: bob))
-  torin = party.characters.create!(Character.roll_stats.merge(name: "Torin", gold: 18))
-
-  # Bram's Pack (10 slots) + Petty items (Armor: 2)
-  bram.pack.add_item!(
-    name: "Longsword",
-    slot_position: 0,
-    item_category: "weapon",
-    die_sides: 8,
-    description: "Well-balanced double-edged blade forged in the Iron Marches."
-  )
-  bram.pack.add_item!(
-    name: "Chainmail",
-    slot_position: 2,
-    bulky: true,
-    item_category: "armor",
-    armor_option: "2",
-    description: "Heavy riveted steel links protecting torso and shoulders."
-  )
-  bram.pack.add_item!(
-    name: "Torch",
-    slot_position: 4,
-    item_category: "consumable",
-    uses: 2,
-    uses_max: 3,
-    description: "Pitch-soaked pine brand; illuminates a room for one dungeon turn per use."
-  )
-  bram.pack.add_item!(
-    name: "Rations",
-    slot_position: 5,
-    item_category: "consumable",
-    uses: 3,
-    uses_max: 3,
-    description: "Dried venison, hardtack, and salted nuts."
-  )
-  bram.pack.add_item!(
-    name: "Iron Spikes",
-    slot_position: 6,
-    item_category: "consumable",
-    uses: 6,
-    uses_max: 6,
-    description: "Heavy forged wedges for jamming doors or anchoring climbing lines."
-  )
-  bram.pack.add_item!(
-    name: "Flint & Steel",
-    petty: true,
-    item_category: "gear",
-    description: "Pocket striker tucked inside a waxed leather pouch."
-  )
-  bram.pack.add_item!(
-    name: "Lucky Brass Coin",
-    petty: true,
-    item_category: "gear",
-    description: "Worn double-headed coin kept for quiet wagers."
+  heavy = party.characters.create!(
+    name: "Tomasz Kowalski",
+    gold: 350,
+    user: alice,
+    body: 15, body_base: 15, body_max: 15,
+    agility: 12, agility_base: 12, agility_max: 12,
+    control: 7, control_base: 9, control_max: 9,
+    stamina: 5, stamina_max: 5
   )
 
-  # Lyra's Pack (10 slots) + Petty items (Armor: 1)
-  lyra.pack.add_item!(
-    name: "Shortbow",
-    slot_position: 0,
-    item_category: "weapon",
-    die_sides: 6,
-    tag_names: [ "precise" ],
-    description: "Recurve yew bow strung with waxed sinew."
-  )
-  lyra.pack.add_item!(
-    name: "Brigandine",
-    slot_position: 1,
-    item_category: "armor",
-    armor_option: "1",
-    description: "Boiled leather jerkin reinforced with riveted iron plates."
-  )
-  lyra.pack.add_item!(
-    name: "Quiver of Arrows",
-    slot_position: 2,
-    item_category: "consumable",
-    uses: 12,
-    uses_max: 12,
-    description: "Bodkin-tipped fletched arrows in a weatherproof tube."
-  )
-  lyra.pack.add_item!(
-    name: "Lantern & Oil",
-    slot_position: 3,
-    item_category: "consumable",
-    uses: 4,
-    uses_max: 4,
-    description: "Shuttered brass storm lantern with four flasks of lamp oil."
-  )
-  lyra.pack.add_item!(
-    name: "Lockpicks",
-    slot_position: 4,
-    item_category: "gear",
-    description: "Roll of tempered tension wrenches and fine rakes."
-  )
-  lyra.pack.add_item!(
-    name: "Chalk Stub",
-    petty: true,
-    item_category: "gear",
-    description: "Marks cleared passages and hidden triggers."
-  )
-  lyra.pack.add_item!(
-    name: "Silver Signet Ring",
-    petty: true,
-    item_category: "gear",
-    description: "Engraved with a faded crest of the Lantern Guild."
+  hacker = party.characters.create!(
+    name: "Naomi Sato",
+    gold: 520,
+    user: bob,
+    body: 8, body_base: 8, body_max: 8,
+    agility: 11, agility_base: 11, agility_max: 11,
+    control: 14, control_base: 16, control_max: 16,
+    stamina: 3, stamina_max: 3
   )
 
-  # Torin's Pack (10 slots, unassigned for adoption) + Petty items (Armor: 1)
-  torin.pack.add_item!(
-    name: "Warhammer",
-    slot_position: 0,
-    bulky: true,
-    item_category: "weapon",
-    die_sides: 10,
-    tag_names: [ "slow" ],
-    description: "Two-handed steel maul meant to crush plate and bone alike."
+  infiltrator = party.characters.create!(
+    name: "Elena Vance",
+    gold: 180,
+    body: 9, body_base: 9, body_max: 9,
+    agility: 15, agility_base: 15, agility_max: 15,
+    control: 9, control_base: 11, control_max: 11,
+    stamina: 4, stamina_max: 4
   )
-  torin.pack.add_item!(
-    name: "Shield",
-    slot_position: 2,
-    item_category: "armor",
-    armor_option: "+1",
-    description: "Iron-rimmed oak buckler; splinter it to absorb a critical blow."
-  )
-  torin.pack.add_item!(
-    name: "Spellbook: Ward",
-    slot_position: 3,
-    item_category: "gear",
-    description: "Summons a shimmering silver circle that bars hostile passage until broken."
-  )
-  torin.pack.add_item!(
-    name: "Rope",
-    slot_position: 4,
-    item_category: "gear",
-    description: "50 ft of braided hemp climbing rope."
-  )
-  torin.pack.add_item!(
-    name: "Waterskin",
-    slot_position: 5,
-    item_category: "consumable",
-    uses: 3,
-    uses_max: 3,
-    description: "Oiled goatskin flask filled with spring water."
-  )
-  torin.pack.add_item!(
-    name: "Charcoal Pencil",
-    petty: true,
-    item_category: "gear",
-    description: "Used for sketching dungeon maps and hasty notes."
-  )
+
+  # Tank — Installed Cyberware (2 -> Max CTL 7) + Pack
+  add_catalog_item!(heavy.installed_cyberware, "subdermal-armor")
+  add_catalog_item!(heavy.installed_cyberware, "pain-editor")
+
+  add_catalog_item!(heavy.pack, "onizuka-antibody-combat-shotgun", slot_position: 0)
+  add_catalog_item!(heavy.pack, "combat-jacket", slot_position: 2)
+  add_catalog_item!(heavy.pack, "riot-shield", slot_position: 3)
+  add_catalog_item!(heavy.pack, "combat-knife", slot_position: 4)
+  add_catalog_item!(heavy.pack, "shotgun-ammo", slot_position: 5)
+  add_catalog_item!(heavy.pack, "shredder-mod", slot_position: 6)
+  add_catalog_item!(heavy.pack, "frag-grenade", slot_position: 7)
+  add_catalog_item!(heavy.pack, "medkit", slot_position: 8, uses: 2)
+  add_catalog_item!(heavy.pack, "lighter")
+  add_catalog_item!(heavy.pack, "credchip-empty")
+
+  # Zero — Installed Cyberware (2 -> Max CTL 14) + Pack
+  add_catalog_item!(hacker.installed_cyberware, "self-ice")
+  add_catalog_item!(hacker.installed_cyberware, "cybereyes")
+
+  add_catalog_item!(hacker.pack, "kuang-mk1-cyberdeck", slot_position: 0)
+  add_catalog_item!(hacker.pack, "optic-reset", slot_position: 2)
+  add_catalog_item!(hacker.pack, "system-shock", slot_position: 3)
+  add_catalog_item!(hacker.pack, "ping", slot_position: 4)
+  add_catalog_item!(hacker.pack, "euroarms-directive-pistol", slot_position: 5)
+  add_catalog_item!(hacker.pack, "handgun-ammo", slot_position: 6)
+  add_catalog_item!(hacker.pack, "electronic-lockpick-kit", slot_position: 7)
+  add_catalog_item!(hacker.pack, "helmet", slot_position: 8)
+  add_catalog_item!(hacker.pack, "datachip-empty")
+  add_catalog_item!(hacker.pack, "credchip-empty")
+
+  # Shade (unassigned) — Installed Cyberware (2 -> Max CTL 9) + Pack
+  add_catalog_item!(infiltrator.installed_cyberware, "smartlink")
+  add_catalog_item!(infiltrator.installed_cyberware, "reinforced-tendons")
+
+  add_catalog_item!(infiltrator.pack, "deftech-r7-intercess-sniper-rifle", slot_position: 0)
+  add_catalog_item!(infiltrator.pack, "aegis-vector-smart-pistol", slot_position: 2)
+  add_catalog_item!(infiltrator.pack, "helmet", slot_position: 3)
+  add_catalog_item!(infiltrator.pack, "rifle-ammo", slot_position: 4)
+  add_catalog_item!(infiltrator.pack, "smart-ammo", slot_position: 5)
+  add_catalog_item!(infiltrator.pack, "grappling-hook", slot_position: 6)
+  add_catalog_item!(infiltrator.pack, "breathing-mask", slot_position: 7)
+  add_catalog_item!(infiltrator.pack, "zip-ties")
 
   # Party Shared Containers
-  wagon = party.create_container_from_preset!("wagon")
-  mule  = party.create_container_from_preset!("mule")
-  vault = party.create_container_from_preset!("vault")
+  motorcycle = party.create_container_from_preset!("motorcycle")
+  car        = party.create_container_from_preset!("car")
+  van        = party.create_container_from_preset!("van")
+  vault      = party.create_container_from_preset!("vault")
 
-  wagon.add_item!(
-    name: "Camping Tent",
-    slot_position: 0,
-    item_category: "gear",
-    description: "Canvas A-frame shelter sized for four travelers."
-  )
-  wagon.add_item!(
-    name: "Firebomb",
-    slot_position: 1,
-    item_category: "weapon",
-    die_sides: 10,
-    tag_names: [ "blast" ],
-    description: "Ceramic flask of alchemical oil that ignites an area on impact."
-  )
-  wagon.add_item!(
-    name: "Barrel of Salted Pork",
-    slot_position: 2,
-    bulky: true,
-    item_category: "consumable",
-    uses: 6,
-    uses_max: 6,
-    description: "Oak cask of cured provisions enough to resupply the party."
-  )
-  wagon.add_item!(
-    name: "Spare Wheel",
-    slot_position: 4,
-    item_category: "gear",
-    description: "Iron-bound spoked wagon wheel strapped to the side rail."
-  )
+  add_catalog_item!(motorcycle, "smoke-grenade", slot_position: 0)
+  add_catalog_item!(motorcycle, "paracord", slot_position: 1)
 
-  mule.add_item!(
-    name: "Saddlebags of Rations",
-    slot_position: 0,
-    item_category: "consumable",
-    uses: 6,
-    uses_max: 6,
-    description: "Twin canvas panniers packed with dry travel food."
-  )
-  mule.add_item!(
-    name: "Crowbar",
-    slot_position: 1,
-    item_category: "gear",
-    description: "Forged iron prybar for forcing stuck chests and stone slabs."
-  )
-  mule.add_item!(
-    name: "Helmet",
-    slot_position: 2,
-    item_category: "armor",
-    armor_option: "+1",
-    description: "Fluted steel kettle helm fitted with a padded liner."
-  )
+  add_catalog_item!(car, "kevlar-vest", slot_position: 0)
+  add_catalog_item!(car, "crowbar", slot_position: 2)
+  add_catalog_item!(car, "stimpak", slot_position: 3, uses: 3)
+  add_catalog_item!(car, "flashlight", slot_position: 4)
 
-  vault.add_item!(
-    name: "Ancient Tapestry",
-    slot_position: 0,
-    bulky: true,
-    item_category: "gear",
-    description: "Woven silk banner recovered from the sunken keep."
-  )
-  vault.add_item!(
-    name: "Silver Candelabra",
-    slot_position: 2,
-    item_category: "gear",
-    description: "Five-branched heirloom candlestick worth 120 GP to a collector."
-  )
-  vault.add_item!(
-    name: "Deed to Watchtower",
-    slot_position: 3,
-    item_category: "gear",
-    description: "Wax-sealed parchment granting stewardship of Greystone Watch."
-  )
-  vault.add_item!(
-    name: "Repeating Crossbow",
-    slot_position: 4,
-    item_category: "weapon",
-    die_sides: 6,
-    tag_names: [ "autofire" ],
-    description: "Clockwork-fed arbalest mounted with a six-bolt magazine."
-  )
+  add_catalog_item!(van, "kuang-x20-assault-rifle", slot_position: 0)
+  add_catalog_item!(van, "rifle-ammo", slot_position: 2)
+  add_catalog_item!(van, "cutting-torch", slot_position: 3)
+  add_catalog_item!(van, "keycard-skimmer", slot_position: 4)
+
+  add_catalog_item!(vault, "assault-suit", slot_position: 0)
+  add_catalog_item!(vault, "onosen-viii-cyberdeck", slot_position: 2)
+  add_catalog_item!(vault, "blackout", slot_position: 4)
+  add_catalog_item!(vault, "neurodampers", slot_position: 5)
 
   # Sample trashed item so Trash restore is immediately visible
-  discarded = bram.pack.add_item!(
-    name: "Cracked Vial",
-    slot_position: 9,
-    item_category: "consumable",
-    uses: 0,
-    uses_max: 1,
-    description: "Empty glass phial stained with dried healing salve."
-  )
+  discarded = add_catalog_item!(heavy.pack, "stimpak", slot_position: 9, uses: 0)
   discarded.trash!
 else
-  party.characters.find_by(name: "Bram")&.then { |c| c.update!(user: alice) if c.unassigned? }
-  party.characters.find_by(name: "Lyra")&.then { |c| c.update!(user: bob) if c.unassigned? }
+  party.characters.find_by(name: "Tomasz Kowalski")&.then { |c| c.update!(user: alice) if c.unassigned? }
+  party.characters.find_by(name: "Naomi Sato")&.then { |c| c.update!(user: bob) if c.unassigned? }
 end
 
-# Party 2: alice is Game Master; gm is Player (demonstrating cross-party roles)
-syndicate = Party.find_or_create_by!(name: "The Rust Syndicate") do |p|
-  p.gold = 120
+# Party 2: Alice (GM), Sam (Player) — cross-party roles
+syndicate = Party.find_or_create_by!(name: "The Chrome Drifters") do |p|
+  p.gold = 1200
 end
 
 syndicate.party_memberships.find_or_create_by!(user: alice) { |m| m.role = :game_master }
 syndicate.party_memberships.find_or_create_by!(user: gm) { |m| m.role = :player }
 
 if syndicate.characters.empty?
-  vex = syndicate.characters.create!(Character.roll_stats.merge(name: "Vex", gold: 40, user: gm))
-  vex.pack.add_item!(
-    name: "Hand Crossbow",
-    slot_position: 0,
-    item_category: "weapon",
-    die_sides: 6,
-    tag_names: [ "autofire" ],
-    description: "Compact brass-framed repeating pistol-crossbow."
-  )
-  vex.pack.add_item!(
-    name: "Frag Grenade",
-    slot_position: 1,
-    item_category: "weapon",
-    die_sides: 10,
-    tag_names: [ "blast" ],
-    description: "Packed shrapnel charge; deals blast damage to all targets in range."
-  )
-  vex.pack.add_item!(
-    name: "Scrap Plate",
-    slot_position: 2,
-    item_category: "armor",
-    armor_option: "1",
-    description: "Riveted salvage pauldrons strapped over a heavy coat."
-  )
-  vex.pack.add_item!(
-    name: "Medkit",
-    slot_position: 3,
-    item_category: "consumable",
-    uses: 2,
-    uses_max: 2,
-    description: "Field bandages, antiseptic spirits, and bone-knit splints."
-  )
-  vex.pack.add_item!(
-    name: "Grappling Hook",
-    slot_position: 4,
-    item_category: "gear",
-    description: "Folding three-pronged steel hook with 30 ft of cord."
-  )
-  vex.pack.add_item!(
-    name: "Warding Charm",
-    petty: true,
-    item_category: "armor",
-    armor_option: "+1",
-    description: "Runed brass talisman that deflects stray blows."
-  )
-  vex.pack.add_item!(
-    name: "Skeleton Key",
-    petty: true,
-    item_category: "gear",
-    description: "Master-filed warded key that opens common iron tumblers."
+  vex = syndicate.characters.create!(
+    name: "Marcus Delgado",
+    gold: 400,
+    user: gm,
+    body: 12, body_base: 12, body_max: 12,
+    agility: 11, agility_base: 11, agility_max: 11,
+    control: 10, control_base: 12, control_max: 12,
+    stamina: 4, stamina_max: 4
   )
 
-  syndicate_mule = syndicate.create_container_from_preset!("mule")
-  syndicate_mule.add_item!(
-    name: "Flare Pack",
-    slot_position: 0,
-    item_category: "consumable",
-    uses: 3,
-    uses_max: 3,
-    description: "Three phosphorus signal sticks that burn bright crimson."
-  )
+  add_catalog_item!(vex.installed_cyberware, "adrenal-booster")
+  add_catalog_item!(vex.installed_cyberware, "omnihand")
+
+  add_catalog_item!(vex.pack, "kuang-x20-assault-rifle", slot_position: 0)
+  add_catalog_item!(vex.pack, "combat-jacket", slot_position: 2)
+  add_catalog_item!(vex.pack, "helmet", slot_position: 3)
+  add_catalog_item!(vex.pack, "deftech-m9-justice-stun-baton", slot_position: 4)
+  add_catalog_item!(vex.pack, "medkit", slot_position: 5, uses: 2)
+  add_catalog_item!(vex.pack, "zip-ties")
+  add_catalog_item!(vex.pack, "magnesium-strip")
+
+  syndicate_van = syndicate.create_container_from_preset!("van")
+  add_catalog_item!(syndicate_van, "mechanical-lockpick-kit", slot_position: 0)
+  add_catalog_item!(syndicate_van, "grappling-hook", slot_position: 1)
 end
