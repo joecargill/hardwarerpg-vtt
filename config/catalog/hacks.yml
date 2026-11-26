@@ -1,0 +1,197 @@
+- key: ping
+  name: "Ping"
+  group: null
+  item_category: hack
+  die_sides: 4
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 1000
+  description: "Hack — Reveals tech networked with target."
+
+- key: decoy
+  name: "Decoy"
+  group: null
+  item_category: hack
+  die_sides: 4
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 1000
+  description: "Hack — Emits phantom audio alerts from target tech, diverting attention."
+
+- key: loop
+  name: "Loop"
+  group: null
+  item_category: hack
+  die_sides: 4
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 1000
+  description: "Hack — Loop camera and sensor feeds, broadcasting calm, empty footage."
+
+- key: scramble
+  name: "Scramble"
+  group: null
+  item_category: hack
+  die_sides: 4
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 1500
+  description: "Hack — Scrambles transceivers. Wireless communication blocked for target."
+
+- key: worm
+  name: "Worm"
+  group: null
+  item_category: hack
+  die_sides: 4
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 1500
+  description: "Hack — Spreads hacks from target to close or networked targets."
+
+- key: override
+  name: "Override"
+  group: null
+  item_category: hack
+  die_sides: 4
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 1500
+  description: "Hack — Remotely command electronic machinery: cycle airlocks, operate cranes, close doors."
+
+- key: glitchware
+  name: "Glitchware"
+  group: null
+  item_category: hack
+  die_sides: 4
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 1500
+  description: "Hack — Scrambles cyberware interfaces. Disables one installed cyberware on target."
+
+- key: telemetry
+  name: "Telemetry"
+  group: null
+  item_category: hack
+  die_sides: 4
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 1500
+  description: "Hack — Generate predictive tracking, providing an Edge on all attacks on target."
+
+- key: optic-reset
+  name: "Optic Reset"
+  group: null
+  item_category: hack
+  die_sides: 4
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 2000
+  description: "Hack — Disables target cameras or HUDs."
+
+- key: triggerjam
+  name: "Triggerjam"
+  group: null
+  item_category: hack
+  die_sides: 6
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 3000
+  description: "Hack — Target cannot attack with that firearm."
+
+- key: motor-lock
+  name: "Motor Lock"
+  group: null
+  item_category: hack
+  die_sides: 6
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 3000
+  description: "Hack — Overloads actuators and motor impulses, restricting movement."
+
+- key: system-shock
+  name: "System Shock"
+  group: null
+  item_category: hack
+  die_sides: 6
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 5000
+  description: "Hack — Overload tech, causing reboots or severe malfunctions. Deals damage to mechanical targets instead of stress."
+
+- key: overheat
+  name: "Overheat"
+  group: null
+  item_category: hack
+  die_sides: 6
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 5000
+  description: "Hack — Cause tech to catch fire. Deals damage to target instead of stress."
+
+- key: memory-dump
+  name: "Memory Dump"
+  group: null
+  item_category: hack
+  die_sides: 8
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 4000
+  description: "Hack — Target drops combat alert if unthreatened."
+
+- key: paranoia
+  name: "Paranoia"
+  group: null
+  item_category: hack
+  die_sides: 8
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 6000
+  description: "Hack — Non-sentient targets view allies as hostiles."
+
+- key: detonate
+  name: "Detonate"
+  group: null
+  item_category: hack
+  die_sides: 8
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 9000
+  description: "Hack — Overheats primer on explosives or battery cells."
+
+- key: blackout
+  name: "Blackout"
+  group: null
+  item_category: hack
+  die_sides: 10
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 12000
+  description: "Hack — Military-grade EMP signal. Disables all electronics, cameras, and lighting in near range."
+
+- key: daemon-gate
+  name: "Daemon Gate"
+  group: null
+  item_category: hack
+  die_sides: 12
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 25000
+  description: "Hack — Create direct net pathway for latent rogue AI to assault targets mind."

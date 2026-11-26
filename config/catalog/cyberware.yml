@@ -1,0 +1,315 @@
+# Protection
+- key: kinetic-barrier
+  name: "Kinetic Barrier"
+  group: "Protection"
+  item_category: cyberware
+  cyberware_subtypes: [protection, weapon]
+  protection_type: armor
+  protection_option: "+1"
+  die_sides: 4
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 4000
+  description: "(+1 Armor vs Ranged) Energy shield that slows high-speed projectiles. Immune to shred. Trigger (d4) to increase to +2 Armor until your next turn."
+
+- key: subdermal-armor
+  name: "Subdermal Armor"
+  group: "Protection"
+  item_category: cyberware
+  cyberware_subtypes: [protection]
+  protection_type: armor
+  protection_option: "+1"
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 8000
+  description: "(+1 Armor, repairable) Reinforced plating under the skin."
+
+- key: neural-implant
+  name: "Neural Implant"
+  group: "Protection"
+  item_category: cyberware
+  cyberware_subtypes: [protection, utility]
+  protection_type: buffer
+  protection_option: "+1"
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 8000
+  description: "(+1 Buffer) Cyberdeck in your head."
+
+- key: self-ice
+  name: "Self ICE"
+  group: "Protection"
+  item_category: cyberware
+  cyberware_subtypes: [protection]
+  protection_type: buffer
+  protection_option: "+1"
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 5000
+  description: "(+1 Buffer) Software module providing a firewall against hacks and damping the neural load of activating cyberware."
+
+# Weaponry
+- key: projectile-launch-system
+  name: "Projectile Launch System"
+  group: "Weaponry"
+  item_category: cyberware
+  cyberware_subtypes: [weapon]
+  die_sides: 8
+  bulky: false
+  petty: false
+  tag_names: [blast, concealed, destructive, reload]
+  price: 2500
+  description: "Arm-mounted grenade launcher. Concealed inside arm until used. Uses explosive ammo."
+
+- key: molly-razors
+  name: "Molly Razors"
+  group: "Weaponry"
+  item_category: cyberware
+  cyberware_subtypes: [weapon]
+  die_sides: 4
+  dual_wield: true
+  bulky: false
+  petty: false
+  tag_names: [concealed, piercing]
+  price: 1500
+  description: "(d4+d4 piercing) Four centimeter long blades under fingernails. Concealed inside hands until used."
+
+- key: arm-blades
+  name: "Arm Blades"
+  group: "Weaponry"
+  item_category: cyberware
+  cyberware_subtypes: [weapon]
+  die_sides: 8
+  dual_wield: true
+  bulky: false
+  petty: false
+  tag_names: [concealed, piercing]
+  price: 4000
+  description: "(d8+d8) Long, piercing arm-mounted blades. Concealed inside arms until used."
+
+- key: anchor-arms
+  name: "Anchor Arms"
+  group: "Weaponry"
+  item_category: cyberware
+  cyberware_subtypes: [weapon, utility]
+  die_sides: 6
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 8000
+  description: "(d6 unarmed) Synthetic-muscle arms replacement. Excel at tasks requiring raw strength, e.g. lifting, pulling."
+
+- key: monowire
+  name: "Monowire"
+  group: "Weaponry"
+  item_category: cyberware
+  cyberware_subtypes: [weapon]
+  die_sides: 6
+  bulky: false
+  petty: false
+  tag_names: [concealed, piercing]
+  price: 12500
+  description: "Carbon filament wire with a monomolecular edge. Concealed inside hand until used."
+
+# Enhancements
+- key: smartlink
+  name: "Smartlink"
+  group: "Enhancements"
+  item_category: cyberware
+  cyberware_subtypes: [utility]
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 2000
+  description: "Allows use of smart weapons."
+
+- key: reinforced-tendons
+  name: "Reinforced Tendons"
+  group: "Enhancements"
+  item_category: cyberware
+  cyberware_subtypes: [utility, weapon]
+  die_sides: 4
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 2000
+  description: "Biomechanically augmented ligaments capable of absorbing extreme force. Avoid fall damage if landing on your feet. Trigger (d4) to launch into the air."
+
+- key: adrenal-booster
+  name: "Adrenal Booster"
+  group: "Enhancements"
+  item_category: cyberware
+  cyberware_subtypes: [utility]
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 3500
+  description: "Emergency adrenaline pump. Once per day, recover 1d6 Stamina immediately after taking BOD or CTL damage."
+
+- key: cybereyes
+  name: "Cybereyes"
+  group: "Enhancements"
+  item_category: cyberware
+  cyberware_subtypes: [utility, weapon]
+  die_sides: 4
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 1000
+  description: "Vision enhancement with zoom and camera capabilities. Trigger (d4) to target-lock, gaining an Edge on your next attack."
+
+- key: pain-editor
+  name: "Pain Editor"
+  group: "Enhancements"
+  item_category: cyberware
+  cyberware_subtypes: [utility, weapon]
+  die_sides: 4
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 2500
+  description: "Override pain signals to the brain. Trigger (d4) Ignore negative effects of Wounds and Strain in your inventory for one minute."
+
+- key: subpocket
+  name: "Subpocket"
+  group: "Enhancements"
+  item_category: cyberware
+  cyberware_subtypes: [utility]
+  bulky: false
+  petty: false
+  tag_names: [concealed]
+  price: 500
+  description: "Concealed storage space just under the skin, large enough for a pistol or other non bulky item. Item still occupies inventory slot."
+
+- key: omnihand
+  name: "Omnihand"
+  group: "Enhancements"
+  item_category: cyberware
+  cyberware_subtypes: [utility]
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 500
+  description: "Integrated-toolkit hand replacement. Functions as up to three tools of choice. Price is multiplied by the number of tools chosen."
+
+- key: surgical-claw
+  name: "Surgical Claw"
+  group: "Enhancements"
+  item_category: cyberware
+  cyberware_subtypes: [utility]
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 750
+  description: "Specialised medical device capable of incredibly precise and fast movements, with cutting and cauterizing functionality for stabilising dying targets easily."
+
+- key: active-camo
+  name: "Active Camo"
+  group: "Enhancements"
+  item_category: cyberware
+  cyberware_subtypes: [utility, weapon]
+  die_sides: 4
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 8500
+  description: "Body/gear mimics surrounding colors in real-time. Invisible while stationary. Trigger (d4) to retain effect while moving. Disabled after attacking or receiving damage."
+
+- key: mind-holo-projectors
+  name: "Mind-Holo Projectors"
+  group: "Enhancements"
+  item_category: cyberware
+  cyberware_subtypes: [utility, weapon]
+  die_sides: 4
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 1200
+  description: "Cognitive visualiser paired with internal emitters. Trigger (d4) to make anything you imagine appear as a realistic projection up to 10m away."
+
+- key: redline
+  name: "Redline"
+  group: "Enhancements"
+  item_category: cyberware
+  cyberware_subtypes: [utility, weapon]
+  die_sides: 6
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 18000
+  description: "Unleash the berserker. Trigger (d6) All attacks against you are Impaired. All ranged attacks by you are Impaired."
+
+- key: speedware
+  name: "Speedware"
+  group: "Enhancements"
+  item_category: cyberware
+  cyberware_subtypes: [utility, weapon]
+  die_sides: 6
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 20000
+  description: "Spinal-implant that enhances reflexes. Always go first in combat. Trigger (d6) to take an extra action."
+
+- key: chronoware
+  name: "Chronoware"
+  group: "Enhancements"
+  item_category: cyberware
+  cyberware_subtypes: [utility, weapon]
+  die_sides: 6
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 10000
+  description: "Enhanced neural-sensory connection. Time perception permanently slowed. Trigger (d6) to avoid taking blast damage, or succeed a save to avoid harm."
+
+- key: full-body-conversion
+  name: "Full Body Conversion"
+  group: "Enhancements"
+  item_category: cyberware
+  cyberware_subtypes: [protection, utility]
+  protection_type: armor
+  protection_option: "3"
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 100000
+  description: "(3 Armor, repairable) Full cyborg, leave humanity behind. Max BOD is increased to 19. Installing costs 5 Max CTL."
+
+# Cosmetic
+- key: cybernetic-limb
+  name: "Cybernetic Limb"
+  group: "Cosmetic"
+  item_category: cyberware
+  cyberware_subtypes: [utility]
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 1000
+  description: "Cosmetic (no Max CTL cost). Robotic replacement for any appendages lost or damaged beyond repair. Offer no physical benefits."
+
+- key: synthetic-skin
+  name: "Synthetic Skin"
+  group: "Cosmetic"
+  item_category: cyberware
+  cyberware_subtypes: [utility]
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 650
+  description: "Cosmetic (no Max CTL cost). Artificial skin replacement in color or pattern of choice."
+
+- key: glamour-hair
+  name: "Glamour Hair"
+  group: "Cosmetic"
+  item_category: cyberware
+  cyberware_subtypes: [utility]
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 350
+  description: "Cosmetic (no Max CTL cost). Artificial hair replacement that emits RGB light of choice."

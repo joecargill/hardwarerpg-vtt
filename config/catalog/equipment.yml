@@ -1,0 +1,243 @@
+- key: medkit
+  name: "Medkit"
+  group: null
+  item_category: consumable
+  uses_max: 3
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 100
+  description: "Stabilise a dying target."
+
+- key: stimpak
+  name: "Stimpak"
+  group: null
+  item_category: consumable
+  uses_max: 3
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 50
+  description: "Gain d6 Stamina, deprived for an hour."
+
+- key: neurodampers
+  name: "Neurodampers"
+  group: null
+  item_category: gear
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 500
+  description: "Ignore Max CTR cost of one cyberware for a day."
+
+- key: drug-nebulizer
+  name: "Drug Nebulizer"
+  group: null
+  item_category: gear
+  bulky: false
+  petty: true
+  tag_names: []
+  price: 25
+  description: "Aerosolized drug delivery device."
+
+- key: flashlight
+  name: "Flashlight"
+  group: null
+  item_category: gear
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 20
+  description: "Portable tactical light."
+
+- key: telescopic-ladder
+  name: "Telescopic Ladder"
+  group: null
+  item_category: gear
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 100
+  description: "Collapsible climbing ladder."
+
+- key: lighter
+  name: "Lighter"
+  group: null
+  item_category: gear
+  bulky: false
+  petty: true
+  tag_names: []
+  price: 5
+  description: "Pocket lighter."
+
+- key: cutting-torch
+  name: "Cutting Torch"
+  group: null
+  item_category: gear
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 200
+  description: "Thermal torch for cutting metal and locks."
+
+- key: electronic-lockpick-kit
+  name: "Electronic Lockpick Kit"
+  group: null
+  item_category: gear
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 350
+  description: "Tools for bypassing electronic locks and keypads."
+
+- key: mechanical-lockpick-kit
+  name: "Mechanical Lockpick Kit"
+  group: null
+  item_category: gear
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 150
+  description: "Tools for picking mechanical locks."
+
+- key: magnesium-strip
+  name: "Magnesium Strip"
+  group: null
+  item_category: consumable
+  uses_max: 3
+  bulky: false
+  petty: true
+  tag_names: []
+  price: 5
+  description: "High-temperature flare strip."
+
+- key: paracord
+  name: "Paracord"
+  group: null
+  item_category: gear
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 40
+  description: "Strong lightweight cordage."
+
+- key: keycard-skimmer
+  name: "Keycard Skimmer"
+  group: null
+  item_category: gear
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 300
+  description: "Reads and clones electronic keycards."
+
+- key: ultraglue
+  name: "Ultraglue"
+  group: null
+  item_category: gear
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 50
+  description: "Instant industrial adhesive."
+
+- key: superlube
+  name: "Superlube"
+  group: null
+  item_category: gear
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 50
+  description: "High-performance industrial lubricant."
+
+- key: zip-ties
+  name: "Zip Ties"
+  group: null
+  item_category: consumable
+  uses_max: 3
+  bulky: false
+  petty: true
+  tag_names: []
+  price: 5
+  description: "Heavy-duty restraints and fasteners."
+
+- key: backpack
+  name: "Backpack"
+  group: null
+  item_category: gear
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 50
+  description: "Utility pack."
+
+- key: breathing-mask
+  name: "Breathing Mask"
+  group: null
+  item_category: gear
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 250
+  description: "Filters toxic air, gas, and particulates."
+
+- key: crowbar
+  name: "Crowbar"
+  group: null
+  item_category: gear
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 50
+  description: "Prying tool."
+
+- key: pulverized-acid
+  name: "Pulverized Acid"
+  group: null
+  item_category: gear
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 150
+  description: "Corrosive compound."
+
+- key: noisemaker
+  name: "Noisemaker"
+  group: null
+  item_category: gear
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 75
+  description: "Distraction device."
+
+- key: grappling-hook
+  name: "Grappling Hook"
+  group: null
+  item_category: gear
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 25
+  description: "Folding climbing hook."
+
+- key: credchip-empty
+  name: "Credchip, empty"
+  group: null
+  item_category: gear
+  bulky: false
+  petty: true
+  tag_names: []
+  price: 5
+  description: "Blank physical credchip."
+
+- key: datachip-empty
+  name: "Datachip, empty"
+  group: null
+  item_category: gear
+  bulky: false
+  petty: true
+  tag_names: []
+  price: null
+  description: "Blank physical datachip."

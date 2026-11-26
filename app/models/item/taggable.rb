@@ -1,13 +1,25 @@
 module Item::Taggable
   extend ActiveSupport::Concern
 
-  TAGS = %w[ autofire precise slow blast ].freeze
-  TAG_LABELS = {
-    "autofire" => "autofire",
-    "precise" => "precise",
-    "slow" => "slow",
-    "blast" => "blast"
-  }.freeze
+  TAGS = %w[
+    autofire
+    blast
+    concealed
+    destructive
+    loud
+    piercing
+    precise
+    quiet
+    reload
+    retro
+    shock
+    shred
+    slow
+    smart
+    static
+    unreliable
+  ].freeze
+  TAG_LABELS = TAGS.index_with(&:itself).freeze
 
   included do
     has_many :item_tags, dependent: :destroy, inverse_of: :item

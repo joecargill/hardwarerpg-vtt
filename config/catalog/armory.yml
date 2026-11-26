@@ -1,0 +1,738 @@
+# Protection — Armor
+- key: riot-shield
+  name: "Riot Shield"
+  group: "Armor"
+  item_category: protection
+  protection_type: armor
+  protection_option: "+1"
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 250
+  description: "Ballistic shield."
+
+- key: helmet
+  name: "Helmet"
+  group: "Armor"
+  item_category: protection
+  protection_type: armor
+  protection_option: "+1"
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 250
+  description: "Protective ballistic helmet."
+
+- key: kevlar-vest
+  name: "Kevlar Vest"
+  group: "Armor"
+  item_category: protection
+  protection_type: armor
+  protection_option: "1"
+  bulky: true
+  petty: false
+  tag_names: []
+  price: 500
+  description: "Standard ballistic vest."
+
+- key: combat-jacket
+  name: "Combat Jacket"
+  group: "Armor"
+  item_category: protection
+  protection_type: armor
+  protection_option: "1"
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 3000
+  description: "Reinforced street-ready combat jacket."
+
+- key: assault-suit
+  name: "Assault Suit"
+  group: "Armor"
+  item_category: protection
+  protection_type: armor
+  protection_option: "2"
+  bulky: true
+  petty: false
+  tag_names: []
+  price: 10000
+  description: "Heavy tactical assault armor."
+
+- key: heavy-exosuit
+  name: "Heavy ExoSuit"
+  group: "Armor"
+  item_category: protection
+  protection_type: armor
+  protection_option: "3"
+  bulky: true
+  petty: false
+  tag_names: [slow]
+  price: 25000
+  description: "Powered heavy exo-armor."
+
+# Protection — Buffer
+- key: kuang-mk1-cyberdeck
+  name: "Kuang MK.1 Cyberdeck"
+  group: "Buffer"
+  item_category: protection
+  protection_type: buffer
+  protection_option: "+1"
+  bulky: true
+  petty: false
+  tag_names: []
+  price: 3000
+  description: "+1 Buffer. Cyberdeck."
+
+- key: onosen-viii-cyberdeck
+  name: "Onosen VIII Cyberdeck"
+  group: "Buffer"
+  item_category: protection
+  protection_type: buffer
+  protection_option: "+2"
+  bulky: true
+  petty: false
+  tag_names: []
+  price: 15000
+  description: "+2 Buffer. Cyberdeck."
+
+- key: onizuka-deepdive-netsuit
+  name: "Onizuka Deepdive Netsuit"
+  group: "Buffer"
+  item_category: protection
+  protection_type: armor
+  protection_option: "1"
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 20000
+  description: "1 Armor, 1 Buffer. Netsuit."
+
+# Weaponry — Melee
+- key: taser
+  name: "Taser"
+  group: "Melee"
+  item_category: gear
+  bulky: false
+  petty: false
+  tag_names: [shock]
+  price: 50
+  description: "1 damage."
+
+- key: brass-knuckles
+  name: "Brass Knuckles"
+  group: "Melee"
+  item_category: weapon
+  die_sides: 6
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 25
+  description: "Close-quarters knuckles."
+
+- key: combat-knife
+  name: "Combat Knife"
+  group: "Melee"
+  item_category: weapon
+  die_sides: 4
+  bulky: false
+  petty: false
+  tag_names: [piercing]
+  price: 50
+  description: "Armor-piercing combat blade."
+
+- key: deftech-m9-justice-stun-baton
+  name: "DEFTECH M9-Justice Stun Baton"
+  group: "Melee"
+  item_category: weapon
+  die_sides: 4
+  bulky: false
+  petty: false
+  tag_names: [shock]
+  price: 200
+  description: "Electrified security baton."
+
+- key: machete
+  name: "Machete"
+  group: "Melee"
+  item_category: weapon
+  die_sides: 8
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 150
+  description: "Heavy chopping blade."
+
+- key: baseball-bat
+  name: "Baseball Bat"
+  group: "Melee"
+  item_category: weapon
+  die_sides: 8
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 100
+  description: "Blunt melee weapon."
+
+- key: onizuka-monoblade-katana
+  name: "Onizuka Monoblade Katana"
+  group: "Melee"
+  item_category: weapon
+  die_sides: 10
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 1000
+  description: "High-grade monomolecular katana."
+
+- key: sledgehammer
+  name: "Sledgehammer"
+  group: "Melee"
+  item_category: weapon
+  die_sides: 12
+  bulky: true
+  petty: false
+  tag_names: [slow]
+  price: 150
+  description: "Two-handed heavy demolition hammer."
+
+- key: chainsaw
+  name: "Chainsaw"
+  group: "Melee"
+  item_category: weapon
+  die_sides: 12
+  bulky: true
+  petty: false
+  tag_names: [loud, shred]
+  price: 1000
+  description: "Motorized armor-shredding saw."
+
+# Weaponry — Handguns
+- key: cheapmart-selfguard-pistol
+  name: "CheapMart SelfGuard Pistol"
+  group: "Handguns"
+  item_category: weapon
+  die_sides: 4
+  bulky: false
+  petty: false
+  tag_names: [unreliable]
+  price: 25
+  description: "Polymer budget handgun."
+
+- key: euroarms-directive-pistol
+  name: "EuroArms Directive Pistol"
+  group: "Handguns"
+  item_category: weapon
+  die_sides: 4
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 100
+  description: "Standard light pistol."
+
+- key: volkov-streetshot-pistol
+  name: "Volkov Streetshot Pistol"
+  group: "Handguns"
+  item_category: weapon
+  die_sides: 6
+  bulky: false
+  petty: false
+  tag_names: [unreliable]
+  price: 250
+  description: "Rough street-grade pistol."
+
+- key: onizuka-standard-pistol
+  name: "Onizuka Standard Pistol"
+  group: "Handguns"
+  item_category: weapon
+  die_sides: 6
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 500
+  description: "Reliable corporate sidearm."
+
+- key: sw-409-tactical-revolver
+  name: "SW 409 Tactical Revolver"
+  group: "Handguns"
+  item_category: weapon
+  die_sides: 6
+  bulky: false
+  petty: false
+  tag_names: [retro]
+  price: 350
+  description: "Heavy-frame tactical revolver."
+
+- key: nutactical-sweetpea-pistol
+  name: "NuTactical Sweetpea Pistol"
+  group: "Handguns"
+  item_category: weapon
+  die_sides: 6
+  bulky: false
+  petty: false
+  tag_names: [shred]
+  price: 3000
+  description: "Armor-shredding handgun."
+
+- key: kuang-ma35-hand-cannon
+  name: "Kuang MA35 Hand Cannon"
+  group: "Handguns"
+  item_category: weapon
+  die_sides: 8
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 3000
+  description: "High-caliber heavy pistol."
+
+- key: volkov-viper-smg
+  name: "Volkov Viper Submachine Gun"
+  group: "Handguns"
+  item_category: weapon
+  die_sides: 4
+  bulky: false
+  petty: false
+  tag_names: [blast, unreliable]
+  price: 350
+  description: "Compact spray-and-pray SMG."
+
+- key: kuang-s10-smg
+  name: "Kuang S.10 Submachine Gun"
+  group: "Handguns"
+  item_category: weapon
+  die_sides: 4
+  bulky: false
+  petty: false
+  tag_names: [blast]
+  price: 600
+  description: "Compact corporate SMG."
+
+# Weaponry — Rifles
+- key: cheapmart-autoshot-assault-rifle
+  name: "CheapMart AutoShot Assault Rifle"
+  group: "Rifles"
+  item_category: weapon
+  die_sides: 6
+  bulky: true
+  petty: false
+  tag_names: [autofire, unreliable]
+  price: 300
+  description: "Low-cost automatic rifle."
+
+- key: euroarms-accord-assault-rifle
+  name: "EuroArms Accord Assault Rifle"
+  group: "Rifles"
+  item_category: weapon
+  die_sides: 6
+  bulky: false
+  petty: false
+  tag_names: [autofire]
+  price: 1000
+  description: "Compact assault rifle."
+
+- key: volkov-striker-assault-rifle
+  name: "Volkov Striker Assault Rifle"
+  group: "Rifles"
+  item_category: weapon
+  die_sides: 8
+  bulky: true
+  petty: false
+  tag_names: [autofire, unreliable]
+  price: 1200
+  description: "Heavy-hitting surplus assault rifle."
+
+- key: kuang-x20-assault-rifle
+  name: "Kuang X.20 Assault Rifle"
+  group: "Rifles"
+  item_category: weapon
+  die_sides: 8
+  bulky: true
+  petty: false
+  tag_names: [autofire]
+  price: 2000
+  description: "Military-grade assault rifle."
+
+- key: sw-model-2000-hunter-sniper-rifle
+  name: "SW Model 2000 Hunter Sniper Rifle"
+  group: "Rifles"
+  item_category: weapon
+  die_sides: 10
+  bulky: true
+  petty: false
+  tag_names: [precise, retro]
+  price: 1500
+  description: "Long-range mechanical sniper rifle."
+
+- key: deftech-r7-intercess-sniper-rifle
+  name: "DEFTECH R7-Intercess Sniper Rifle"
+  group: "Rifles"
+  item_category: weapon
+  die_sides: 10
+  bulky: true
+  petty: false
+  tag_names: [precise]
+  price: 2500
+  description: "Precision tactical sniper rifle."
+
+- key: onizuka-shinobi-sniper-rifle
+  name: "Onizuka Shinobi Sniper Rifle"
+  group: "Rifles"
+  item_category: weapon
+  die_sides: 12
+  bulky: true
+  petty: false
+  tag_names: [precise]
+  price: 5000
+  description: "High-powered corporate sniper rifle."
+
+- key: deftech-l2-heavy-hmg
+  name: "DEFTECH L2-Heavy Machine Gun"
+  group: "Rifles"
+  item_category: weapon
+  die_sides: 10
+  bulky: true
+  petty: false
+  tag_names: [autofire, slow]
+  price: 10000
+  description: "Squad-support heavy machine gun."
+
+# Weaponry — Shotguns
+- key: sw-buckshot-double-barrel-shotgun
+  name: "SW Buckshot Double-barrel Shotgun"
+  group: "Shotguns"
+  item_category: weapon
+  die_sides: 6
+  bulky: true
+  petty: false
+  tag_names: [blast, reload, retro]
+  price: 150
+  description: "Classic break-action double-barrel shotgun."
+
+- key: euroarms-veto-hand-shotgun
+  name: "EuroArms Veto Hand Shotgun"
+  group: "Shotguns"
+  item_category: weapon
+  die_sides: 4
+  bulky: false
+  petty: false
+  tag_names: [shred]
+  price: 600
+  description: "Compact armor-shredding hand shotgun."
+
+- key: onizuka-antibody-combat-shotgun
+  name: "Onizuka Antibody Combat Shotgun"
+  group: "Shotguns"
+  item_category: weapon
+  die_sides: 8
+  bulky: true
+  petty: false
+  tag_names: [shred]
+  price: 1000
+  description: "Tactical combat shotgun."
+
+- key: kuang-ap2-automatic-shotgun
+  name: "Kuang AP.2 Automatic Shotgun"
+  group: "Shotguns"
+  item_category: weapon
+  die_sides: 6
+  bulky: true
+  petty: false
+  tag_names: [autofire, shred]
+  price: 1500
+  description: "Fully automatic combat shotgun."
+
+# Weaponry — Explosives
+- key: deftech-g1-launcher
+  name: "DEFTECH G1-Launcher Grenade Launcher"
+  group: "Explosives"
+  item_category: weapon
+  die_sides: 8
+  bulky: true
+  petty: false
+  tag_names: [blast, destructive, reload]
+  price: 5000
+  description: "Single-shot grenade launcher."
+
+- key: deftech-n31-lancer
+  name: "DEFTECH N31-Lancer Rocket Launcher"
+  group: "Explosives"
+  item_category: weapon
+  die_sides: 12
+  bulky: true
+  petty: false
+  tag_names: [blast, destructive, reload, slow]
+  price: 15000
+  description: "Heavy anti-armor rocket launcher."
+
+- key: nutactical-quickboom
+  name: "NuTactical QuickBoom Grenade Launcher"
+  group: "Explosives"
+  item_category: weapon
+  die_sides: 6
+  bulky: true
+  petty: false
+  tag_names: [blast, destructive]
+  price: 15000
+  description: "Semi-automatic multi-shot grenade launcher."
+
+- key: frag-grenade
+  name: "Frag Grenade"
+  group: "Explosives"
+  item_category: weapon
+  die_sides: 6
+  bulky: false
+  petty: false
+  tag_names: [blast, destructive]
+  price: 50
+  description: "Fragmentation hand grenade."
+
+- key: flashbang-grenade
+  name: "Flashbang Grenade"
+  group: "Explosives"
+  item_category: consumable
+  uses_max: 1
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 20
+  description: "Blinds on failed AGL save."
+
+- key: smoke-grenade
+  name: "Smoke Grenade"
+  group: "Explosives"
+  item_category: consumable
+  uses_max: 1
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 20
+  description: "Fills room and all attacks impaired."
+
+# Weaponry — Arrows
+- key: sw-bullseye-compound-bow
+  name: "SW Bullseye Compound Bow"
+  group: "Arrows"
+  item_category: weapon
+  die_sides: 6
+  bulky: true
+  petty: false
+  tag_names: [quiet, retro]
+  price: 500
+  description: "Silent compound bow."
+
+- key: onizuka-ghost-crossbow-sniper
+  name: "Onizuka Ghost Crossbow Sniper"
+  group: "Arrows"
+  item_category: weapon
+  die_sides: 8
+  bulky: true
+  petty: false
+  tag_names: [precise, quiet]
+  price: 1000
+  description: "Silent precision sniper crossbow."
+
+# Weaponry — Smart
+- key: aegis-vector-smart-pistol
+  name: "Aegis Vector Smart Pistol"
+  group: "Smart"
+  item_category: weapon
+  die_sides: 6
+  bulky: false
+  petty: false
+  tag_names: [smart]
+  price: 3000
+  description: "Guided smart pistol. Requires a Smartlink to use."
+
+- key: aegis-surge-smart-smg
+  name: "Aegis Surge Smart SMG"
+  group: "Smart"
+  item_category: weapon
+  die_sides: 4
+  bulky: false
+  petty: false
+  tag_names: [blast, smart]
+  price: 3000
+  description: "Guided smart SMG. Requires a Smartlink to use."
+
+- key: aegis-fractal-smart-rifle
+  name: "Aegis Fractal Smart Rifle"
+  group: "Smart"
+  item_category: weapon
+  die_sides: 6
+  bulky: true
+  petty: false
+  tag_names: [autofire, smart]
+  price: 6000
+  description: "Guided smart assault rifle. Requires a Smartlink to use."
+
+# Attachments
+- key: silencer
+  name: "Silencer"
+  group: "Attachments"
+  item_category: gear
+  bulky: false
+  petty: false
+  tag_names: [quiet]
+  price: 100
+  description: "Weapon attachment granting quiet."
+
+- key: deftech-g2-underbarrel
+  name: "DEFTECH G2-Underbarrel Grenade Launcher"
+  group: "Attachments"
+  item_category: weapon
+  die_sides: 6
+  bulky: false
+  petty: false
+  tag_names: [blast, destructive, reload]
+  price: 1000
+  description: "Underbarrel grenade launcher attachment."
+
+# Ammo — Standard
+- key: handgun-ammo
+  name: "Handgun Ammo"
+  group: "Ammo"
+  item_category: gear
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 25
+  description: "Standard handgun ammunition. Shareable between handguns."
+
+- key: rifle-ammo
+  name: "Rifle Ammo"
+  group: "Ammo"
+  item_category: gear
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 100
+  description: "Standard rifle ammunition. Shareable between rifles."
+
+- key: shotgun-ammo
+  name: "Shotgun Ammo"
+  group: "Ammo"
+  item_category: gear
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 50
+  description: "Standard shotgun shells. Shareable between shotguns."
+
+- key: explosive-ammo
+  name: "Explosive Ammo"
+  group: "Ammo"
+  item_category: gear
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 200
+  description: "Explosive ordnance. Shareable between launchers."
+
+- key: arrow-ammo
+  name: "Arrow Ammo"
+  group: "Ammo"
+  item_category: gear
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 10
+  description: "Arrows and bolts for bows and crossbows."
+
+- key: smart-ammo
+  name: "Smart Ammo"
+  group: "Ammo"
+  item_category: gear
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 200
+  description: "Self-guiding smart ammunition."
+
+# Ammo Mods
+- key: explosive-mod
+  name: "Explosive Mod"
+  group: "Ammo Mods"
+  item_category: consumable
+  uses_max: 1
+  bulky: false
+  petty: false
+  tag_names: [destructive]
+  price: 150
+  description: "Applies destructive to a single attack with any firearm. Consumed on use."
+
+- key: armor-piercing-mod
+  name: "Armor Piercing Mod"
+  group: "Ammo Mods"
+  item_category: consumable
+  uses_max: 1
+  bulky: false
+  petty: false
+  tag_names: [piercing]
+  price: 200
+  description: "Applies piercing to a single attack with any firearm. Consumed on use."
+
+- key: shredder-mod
+  name: "Shredder Mod"
+  group: "Ammo Mods"
+  item_category: consumable
+  uses_max: 1
+  bulky: false
+  petty: false
+  tag_names: [shred]
+  price: 100
+  description: "Applies shred to a single attack with any firearm. Consumed on use."
+
+- key: incendiary-mod
+  name: "Incendiary Mod"
+  group: "Ammo Mods"
+  item_category: consumable
+  uses_max: 1
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 50
+  description: "Burn flammable. Applies to a single attack with any firearm. Consumed on use."
+
+- key: rubber-mod
+  name: "Rubber Mod"
+  group: "Ammo Mods"
+  item_category: consumable
+  uses_max: 1
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 10
+  description: "Non-lethal. Applies to a single attack with any firearm. Consumed on use."
+
+- key: injector-mod
+  name: "Injector Mod"
+  group: "Ammo Mods"
+  item_category: consumable
+  uses_max: 1
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 10
+  description: "Apply drug or poison. Applies to a single attack with any firearm. Consumed on use."
+
+- key: emp-mod
+  name: "EMP Mod"
+  group: "Ammo Mods"
+  item_category: consumable
+  uses_max: 1
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 250
+  description: "Disable electronics/cyberware. Applies to a single attack with any firearm. Consumed on use."
+
+- key: tracer-mod
+  name: "Tracer Mod"
+  group: "Ammo Mods"
+  item_category: consumable
+  uses_max: 1
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 50
+  description: "Shares location. Applies to a single attack with any firearm. Consumed on use."
