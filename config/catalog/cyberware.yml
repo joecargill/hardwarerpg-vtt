@@ -3,15 +3,16 @@
   name: "Kinetic Barrier"
   group: "Protection"
   item_category: cyberware
-  cyberware_subtypes: [protection, weapon]
+  cyberware_subtypes: [protection, trigger]
   protection_type: armor
   protection_option: "+1"
-  die_sides: 4
+  trigger_die_sides: 4
+  trigger_effect: "Increase to +2 Armor until your next turn."
   bulky: false
   petty: false
   tag_names: []
   price: 4000
-  description: "(+1 Armor vs Ranged) Energy shield that slows high-speed projectiles. Immune to shred. Trigger (d4) to increase to +2 Armor until your next turn."
+  description: "(+1 Armor vs Ranged) Energy shield that slows high-speed projectiles. Immune to shred."
 
 - key: subdermal-armor
   name: "Subdermal Armor"
@@ -131,13 +132,14 @@
   name: "Reinforced Tendons"
   group: "Enhancements"
   item_category: cyberware
-  cyberware_subtypes: [utility, weapon]
-  die_sides: 4
+  cyberware_subtypes: [utility, trigger]
+  trigger_die_sides: 4
+  trigger_effect: "Launch into the air."
   bulky: false
   petty: false
   tag_names: []
   price: 2000
-  description: "Biomechanically augmented ligaments capable of absorbing extreme force. Avoid fall damage if landing on your feet. Trigger (d4) to launch into the air."
+  description: "Biomechanically augmented ligaments capable of absorbing extreme force. Avoid fall damage if landing on your feet."
 
 - key: adrenal-booster
   name: "Adrenal Booster"
@@ -154,25 +156,27 @@
   name: "Cybereyes"
   group: "Enhancements"
   item_category: cyberware
-  cyberware_subtypes: [utility, weapon]
-  die_sides: 4
+  cyberware_subtypes: [utility, trigger]
+  trigger_die_sides: 4
+  trigger_effect: "Target-lock, gaining an Edge on your next attack."
   bulky: false
   petty: false
   tag_names: []
   price: 1000
-  description: "Vision enhancement with zoom and camera capabilities. Trigger (d4) to target-lock, gaining an Edge on your next attack."
+  description: "Vision enhancement with zoom and camera capabilities."
 
 - key: pain-editor
   name: "Pain Editor"
   group: "Enhancements"
   item_category: cyberware
-  cyberware_subtypes: [utility, weapon]
-  die_sides: 4
+  cyberware_subtypes: [trigger]
+  trigger_die_sides: 4
+  trigger_effect: "Ignore negative effects of Wounds and Strain in your inventory for one minute."
   bulky: false
   petty: false
   tag_names: []
   price: 2500
-  description: "Override pain signals to the brain. Trigger (d4) Ignore negative effects of Wounds and Strain in your inventory for one minute."
+  description: "Override pain signals to the brain."
 
 - key: subpocket
   name: "Subpocket"
@@ -211,61 +215,66 @@
   name: "Active Camo"
   group: "Enhancements"
   item_category: cyberware
-  cyberware_subtypes: [utility, weapon]
-  die_sides: 4
+  cyberware_subtypes: [utility, trigger]
+  trigger_die_sides: 4
+  trigger_effect: "Retain invisibility while moving. Disabled after attacking or receiving damage."
   bulky: false
   petty: false
   tag_names: []
   price: 8500
-  description: "Body/gear mimics surrounding colors in real-time. Invisible while stationary. Trigger (d4) to retain effect while moving. Disabled after attacking or receiving damage."
+  description: "Body/gear mimics surrounding colors in real-time. Invisible while stationary."
 
 - key: mind-holo-projectors
   name: "Mind-Holo Projectors"
   group: "Enhancements"
   item_category: cyberware
-  cyberware_subtypes: [utility, weapon]
-  die_sides: 4
+  cyberware_subtypes: [trigger]
+  trigger_die_sides: 4
+  trigger_effect: "Make anything you imagine appear as a realistic projection up to 10m away."
   bulky: false
   petty: false
   tag_names: []
   price: 1200
-  description: "Cognitive visualiser paired with internal emitters. Trigger (d4) to make anything you imagine appear as a realistic projection up to 10m away."
+  description: "Cognitive visualiser paired with internal emitters."
 
 - key: redline
   name: "Redline"
   group: "Enhancements"
   item_category: cyberware
-  cyberware_subtypes: [utility, weapon]
-  die_sides: 6
+  cyberware_subtypes: [trigger]
+  trigger_die_sides: 6
+  trigger_effect: "All attacks against you are Impaired. All ranged attacks by you are Impaired."
   bulky: false
   petty: false
   tag_names: []
   price: 18000
-  description: "Unleash the berserker. Trigger (d6) All attacks against you are Impaired. All ranged attacks by you are Impaired."
+  description: "Unleash the berserker."
 
 - key: speedware
   name: "Speedware"
   group: "Enhancements"
   item_category: cyberware
-  cyberware_subtypes: [utility, weapon]
-  die_sides: 6
+  cyberware_subtypes: [utility, trigger]
+  trigger_die_sides: 6
+  trigger_effect: "Take an extra action."
   bulky: false
   petty: false
   tag_names: []
   price: 20000
-  description: "Spinal-implant that enhances reflexes. Always go first in combat. Trigger (d6) to take an extra action."
+  description: "Spinal-implant that enhances reflexes. Always go first in combat."
 
 - key: chronoware
   name: "Chronoware"
   group: "Enhancements"
   item_category: cyberware
-  cyberware_subtypes: [utility, weapon]
-  die_sides: 6
+  cyberware_subtypes: [utility, trigger]
+  trigger_die_sides: 6
+  trigger_effect: "Avoid taking blast damage, or succeed a save to avoid harm."
   bulky: false
   petty: false
   tag_names: []
   price: 10000
-  description: "Enhanced neural-sensory connection. Time perception permanently slowed. Trigger (d6) to avoid taking blast damage, or succeed a save to avoid harm."
+  description: "Enhanced neural-sensory connection. Time perception permanently slowed."
 
 - key: full-body-conversion
   name: "Full Body Conversion"

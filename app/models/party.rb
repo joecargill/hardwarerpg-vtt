@@ -87,6 +87,13 @@ class Party < ApplicationRecord
     items.trashed.includes(:item_tags, container: :owner).order(trashed_at: :desc)
   end
 
+  def empty_trash!
+    transaction do
+      items.trashed.destroy_all
+      touch
+    end
+  end
+
   def create_container_from_preset!(kind)
     preset = Container::PRESETS.fetch(kind.to_s)
     next_position = (containers.maximum(:position) || -1) + 1

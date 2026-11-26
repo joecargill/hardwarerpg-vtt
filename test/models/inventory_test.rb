@@ -42,10 +42,57 @@ class InventoryTest < ActiveSupport::TestCase
     assert_equal [ coin ], @bram.petty_items.to_a
   end
 
-  test "petty items cannot be added to party storage containers" do
+  test "petty items are supported in party storage containers but rejected in installed cyberware" do
+    chalk = @car.add_item!(name: "Chalk", petty: true)
+    assert chalk.petty?
+    assert_nil chalk.slot_position
+    assert_includes @car.petty_items, chalk
+
     assert_raises(ActiveRecord::RecordInvalid) do
-      @car.add_item!(name: "Chalk", petty: true)
+      @bram.installed_cyberware.add_item!(name: "Chip", item_category: "cyberware", cyberware_subtypes: %w[ utility ], petty: true)
     end
+  end
+
+  test "petty tag is mutually exclusive with bulky, restricted to gear/consumable, and moves between petty and slot" do
+    assert_raises(ActiveRecord::RecordInvalid) do
+      @bram.pack.add_item!(name: "Heavy Coin", petty: true, bulky: true)
+    end
+
+    assert_raises(ActiveRecord::RecordInvalid) do
+      @bram.pack.add_item!(name: "Tiny Pistol", petty: true, item_category: "weapon", die_sides: 4)
+    end
+
+    # Adding in a slot with petty: true places it in Petty instead of the slot
+    lighter = @bram.pack.add_item!(name: "Lighter", slot_position: 3, petty: true)
+    assert lighter.petty?
+    assert_nil lighter.slot_position
+
+    # Removing petty tag moves it to an inventory slot
+    lighter.update_details!(name: "Lighter", petty: false)
+    assert_not lighter.reload.petty?
+    assert_equal 0, lighter.slot_position
+
+    # Adding petty tag moves a gear/consumable item back to Petty and strips tags
+    lighter.update_details!(name: "Lighter", tag_names: %w[ slow ])
+    lighter.update_details!(name: "Lighter", petty: true)
+    assert lighter.reload.petty?
+    assert_nil lighter.slot_position
+    assert_equal [], lighter.tag_names
+
+    # Removing petty tag when inventory is full fails validation
+    10.times { |i| @bram.pack.add_item!(name: "Filler #{i}", slot_position: i) }
+    assert_raises(ActiveRecord::RecordInvalid) do
+      lighter.update_details!(name: "Lighter", petty: false)
+    end
+    assert lighter.reload.petty?
+  end
+
+  test "moving a petty item to another container preserves petty status" do
+    coin = @bram.pack.add_item!(name: "Lucky Coin", petty: true)
+    coin.move_to!(target_container: @car)
+    assert_equal @car, coin.reload.container
+    assert coin.petty?
+    assert_nil coin.slot_position
   end
 
   test "moving item within a container and between containers" do
@@ -286,12 +333,12 @@ class InventoryTest < ActiveSupport::TestCase
     assert_equal 4, @bram.effective_stamina
   end
 
-  test "wound and strain fill from bottom, support 1..12 severity, source, and ruleset effects" do
+  test "wound and strain fill top-down, support 1..12 severity, source, and ruleset effects" do
     wound = @bram.add_condition!(:wound, value: 4, source: "cutting")
     strain = @bram.add_condition!(:strain, value: 8)
 
-    assert_equal 9, wound.slot_position
-    assert_equal 8, strain.slot_position
+    assert_equal 0, wound.slot_position
+    assert_equal 1, strain.slot_position
 
     assert wound.condition?
     assert wound.wound?
@@ -335,11 +382,11 @@ class InventoryTest < ActiveSupport::TestCase
     end
   end
 
-  test "wound and strain are immovable manually but auto-shift when bulky items need contiguous space" do
+  test "wound and strain can move within their character pack but not to other containers or petty" do
     wound = @bram.add_condition!(:wound)
     strain = @bram.add_condition!(:strain)
-    assert_equal 9, wound.slot_position
-    assert_equal 8, strain.slot_position
+    assert_equal 0, wound.slot_position
+    assert_equal 1, strain.slot_position
 
     assert_raises(ActiveRecord::RecordInvalid) do
       wound.update_details!(name: "Renamed", bulky: false)
@@ -356,23 +403,41 @@ class InventoryTest < ActiveSupport::TestCase
     assert_raises(ActiveRecord::RecordInvalid) do
       wound.move_to!(target_container: @lyra.pack, slot_position: 0)
     end
+
+    # Moving within own pack to an open slot succeeds
+    strain.move_to!(target_container: @bram.pack, slot_position: 5)
+    assert_equal 5, strain.reload.slot_position
+
+    # Swapping within own pack succeeds
+    sword = @bram.pack.add_item!(name: "Sword", slot_position: 2)
+    sword.move_to!(target_container: @bram.pack, slot_position: 5)
+    assert_equal 5, sword.reload.slot_position
+    assert_equal 2, strain.reload.slot_position
+
+    # Swapping a condition with an item from another container is rejected
+    car_item = @car.add_item!(name: "Toolkit", slot_position: 0)
     assert_raises(ActiveRecord::RecordInvalid) do
-      strain.move_to!(target_container: @bram.pack, slot_position: 5)
+      car_item.move_to!(target_container: @bram.pack, slot_position: 0)
     end
 
-    sword = @bram.pack.add_item!(name: "Sword", slot_position: 0)
-    assert_raises(ActiveRecord::RecordInvalid) do
-      sword.move_to!(target_container: @bram.pack, slot_position: 9)
-    end
-
-    # Bulky item dropped at slot 9 shifts Strain/Wound upward automatically
-    rifle = @bram.pack.add_item!(name: "Heavy Rifle", slot_position: 9, bulky: true)
-    assert_equal [ 8, 9 ], rifle.reload.occupied_slots
-    assert_includes [ 6, 7 ], strain.reload.slot_position
-    assert_includes [ 6, 7 ], wound.reload.slot_position
+    # Bulky item dropped at slot 0 shifts Wound automatically
+    rifle = @bram.pack.add_item!(name: "Heavy Rifle", slot_position: 0, bulky: true)
+    assert_equal [ 0, 1 ], rifle.reload.occupied_slots
+    assert_not_equal 0, wound.reload.slot_position
 
     wound.trash!
     assert_not Item.exists?(wound.id)
+  end
+
+  test "container names must be unique per owner within a party (case-insensitive)" do
+    duplicate = @party.containers.new(party: @party, name: "  car ", capacity: 4, kind: "custom")
+    assert_not duplicate.valid?
+    assert_includes duplicate.errors[:name], "is already used by another container in this party"
+
+    # Another party can still use the same container name
+    other_party = parties(:rust_syndicate)
+    other_car = other_party.containers.create!(party: other_party, name: "Car", capacity: 6, kind: "car")
+    assert other_car.persisted?
   end
 
   test "character armor and buffer compute independently with base/bonus stacking and cap at 3" do
@@ -533,12 +598,17 @@ class InventoryTest < ActiveSupport::TestCase
     rifle.update_details!(name: "Carbine", bulky: false, tag_names: %w[ slow blast ])
     assert_equal %w[ blast slow ], rifle.reload.tag_names
 
-    rifle.move_to!(target_container: @bram.pack, petty: true)
-    assert rifle.reload.petty?
-    assert_equal [], rifle.tag_names
+    gear_with_tags = @bram.pack.add_item!(name: "Toolkit", slot_position: 4, item_category: "gear", tag_names: %w[ slow ])
+    gear_with_tags.move_to!(target_container: @bram.pack, petty: true)
+    assert gear_with_tags.reload.petty?
+    assert_equal [], gear_with_tags.tag_names
 
-    grenade = @bram.pack.add_item!(name: "Grenade", slot_position: 2, tag_names: [ "blast" ])
-    rifle.move_to!(target_container: @bram.pack, slot_position: 2)
+    assert_raises(ActiveRecord::RecordInvalid) do
+      rifle.move_to!(target_container: @bram.pack, petty: true)
+    end
+
+    grenade = @bram.pack.add_item!(name: "Grenade", slot_position: 2, item_category: "gear", tag_names: [ "blast" ])
+    gear_with_tags.move_to!(target_container: @bram.pack, slot_position: 2)
     assert grenade.reload.petty?
     assert_equal [], grenade.tag_names
 
@@ -616,16 +686,29 @@ class InventoryTest < ActiveSupport::TestCase
     assert_equal "Hack", hack.category_label
     assert_equal 10, hack.die_sides
 
+    assert_raises(ActiveRecord::RecordInvalid) do
+      @bram.installed_cyberware.add_item!(
+        name: "Bad Trigger",
+        item_category: "cyberware",
+        cyberware_subtypes: [ "trigger" ],
+        trigger_die_sides: 4
+      )
+    end
+
     cyber = @bram.installed_cyberware.add_item!(
       name: "Kinetic Barrier",
       item_category: "cyberware",
-      cyberware_subtypes: %w[ utility weapon protection ],
+      cyberware_subtypes: %w[ utility weapon protection trigger ],
       die_sides: 4,
       protection_type: "armor",
-      protection_option: "+1"
+      protection_option: "+1",
+      trigger_die_sides: 6,
+      trigger_effect: "Increase to +2 Armor until your next turn."
     )
     assert cyber.cyberware?
-    assert_equal %w[ utility weapon protection ], cyber.cyberware_subtypes
+    assert cyber.has_trigger?
+    assert_equal "d6", cyber.trigger_die_label
+    assert_equal %w[ utility weapon protection trigger ], cyber.cyberware_subtypes
 
     item = @bram.pack.add_item!(
       name: "Plate",

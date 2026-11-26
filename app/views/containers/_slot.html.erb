@@ -1,52 +1,41 @@
 <%# locals: (container:, slot:) %>
 <% span_class = slot.span == 2 ? "sm:col-span-2" : "" %>
-<% immovable = slot.item.present? && slot.item.condition? %>
-<div class="group relative h-16 rounded-lg transition-all <%= span_class %>"
+<div class="group relative h-16 rounded-inner transition-all <%= span_class %>"
      data-drop-kind="slot"
      data-container-id="<%= container.id %>"
-     data-slot-position="<%= slot.position %>"
-     <%= 'data-immovable-slot="true"'.html_safe if immovable %>>
+     data-slot-position="<%= slot.position %>">
 
   <% if slot.item.present? && slot.item.condition? %>
     <% is_strain = slot.item.strain? %>
-    <% card_classes = is_strain ? "border-yellow-400/75 bg-yellow-400/15 hover:border-yellow-300 hover:bg-yellow-400/25" : "border-rose-500/45 bg-rose-950/35 hover:border-rose-400/70 hover:bg-rose-950/50" %>
-    <% index_classes = is_strain ? "text-yellow-300/80" : "text-rose-400/70" %>
-    <% label_classes = is_strain ? "text-yellow-200" : "text-rose-200/90" %>
-    <% sub_classes = is_strain ? "text-yellow-200/75" : "text-rose-200/70" %>
+    <% card_class = is_strain ? "slot-card-strain" : "slot-card-wound" %>
+    <% tone_class = is_strain ? "text-strain-ink" : "text-wound-ink" %>
 
     <div id="<%= dom_id(slot.item, :edit) %>"
          data-item-card
          class="h-full">
       <div data-controller="swipe-delete"
            data-action="scroll->swipe-delete#handleScroll"
-           class="swipe-reveal h-full rounded-lg">
+           class="swipe-reveal h-full rounded-inner">
         <div class="swipe-reveal-content h-full">
           <div data-item-id="<%= slot.item.id %>"
                data-item-name="<%= slot.item.display_name %>"
                data-item-url="<%= character_condition_path(container.owner, slot.item) %>"
-               data-item-immovable="true"
+               data-item-container-id="<%= container.id %>"
+               data-item-condition="true"
                data-action="click->inventory-move#handleItemClick dragstart->inventory-move#preventNativeDrag"
-               class="flex h-full cursor-pointer items-center justify-between gap-2 overflow-hidden rounded-lg border border-dashed px-2.5 py-1.5 shadow-sm transition <%= card_classes %>">
+               class="slot-card <%= card_class %>">
             <div class="flex min-w-0 flex-1 flex-col justify-center overflow-hidden">
               <div class="flex min-w-0 items-center gap-1.5">
-                <span class="w-4 shrink-0 text-center font-mono text-[10px] font-semibold select-none <%= index_classes %>">
+                <span class="w-4 shrink-0 text-center font-mono text-[10px] font-semibold select-none <%= tone_class %>">
                   <%= slot.position + 1 %>
                 </span>
-                <% if is_strain %>
-                  <svg class="h-3.5 w-3.5 shrink-0 text-yellow-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                    <path d="M11.983 1.907a.75.75 0 00-1.292-.657l-8.5 9.5A.75.75 0 002.75 12h6.572l-1.305 6.093a.75.75 0 001.292.657l8.5-9.5A.75.75 0 0017.25 8h-6.572l1.305-6.093z" />
-                  </svg>
-                <% else %>
-                  <svg class="h-3.5 w-3.5 shrink-0 text-rose-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                    <path fill-rule="evenodd" d="M10.65 2.46a.75.75 0 00-1.3 0C7.86 5.08 4.5 9.03 4.5 12.25a5.5 5.5 0 1011 0c0-3.22-3.36-7.17-4.85-9.79zM7.75 12.25a2.25 2.25 0 002.25 2.25.75.75 0 010 1.5 3.75 3.75 0 01-3.75-3.75.75.75 0 011.5 0z" clip-rule="evenodd" />
-                  </svg>
-                <% end %>
-                <span class="truncate text-sm font-medium <%= label_classes %>" title="<%= slot.item.display_name %>">
+                <%= is_strain ? strain_icon(classes: "h-3.5 w-3.5 shrink-0 text-strain-ink") : wound_icon(classes: "h-3.5 w-3.5 shrink-0 text-wound-ink") %>
+                <span class="truncate text-sm font-medium <%= tone_class %>" title="<%= slot.item.display_name %>">
                   <%= slot.item.display_name %>
                 </span>
               </div>
-              <p class="mt-0.5 truncate pl-5 text-[11px] leading-tight <%= sub_classes %>">
-                <%= slot.item.condition_source_label %> · <%= slot.item.condition_injury %>
+              <p class="mt-0.5 truncate pl-5 text-[11px] leading-tight opacity-85 <%= tone_class %>">
+                <%= slot.item.condition_injury %>
               </p>
             </div>
 
@@ -56,7 +45,7 @@
                     data: { turbo_frame: "item_editor_frame", move_view_trigger: true },
                     title: "View #{slot.item.display_name}",
                     "aria-label": "View #{slot.item.display_name}",
-                    class: "flex h-11 w-11 cursor-pointer items-center justify-center rounded-md border #{is_strain ? 'border-yellow-400/70 bg-yellow-400/20 text-yellow-200 hover:bg-yellow-400/35' : 'border-rose-400/70 bg-rose-500/20 text-rose-200 hover:bg-rose-500/35'} transition" do %>
+                    class: "btn btn-icon-lg #{is_strain ? 'btn-strain' : 'btn-wound'}" do %>
                 <%= eye_icon(classes: "h-5 w-5") %>
               <% end %>
             </div>
@@ -73,42 +62,42 @@
     <div id="<%= dom_id(slot.item, :card) %>" data-item-card class="h-full">
       <div data-controller="swipe-delete"
            data-action="scroll->swipe-delete#handleScroll"
-           class="swipe-reveal h-full rounded-lg">
+           class="swipe-reveal h-full rounded-inner">
         <div class="swipe-reveal-content h-full">
           <div data-item-id="<%= slot.item.id %>"
                data-item-name="<%= slot.item.name %>"
                data-item-url="<%= item_path(slot.item) %>"
-               data-action="pointerdown->inventory-move#handlePointerDown click->inventory-move#handleItemClick dragstart->inventory-move#preventNativeDrag"
-               class="flex h-full cursor-pointer items-center justify-between gap-2 overflow-hidden rounded-lg border px-2.5 py-1.5 shadow-sm transition hover:border-amber-500/50 <%= slot.item.depleted? ? 'border-stone-800 bg-stone-900/70 hover:bg-stone-800/80' : 'border-stone-700/80 bg-stone-800/90 hover:bg-stone-800' %>">
+               data-item-container-id="<%= container.id %>"
+               data-action="click->inventory-move#handleItemClick dragstart->inventory-move#preventNativeDrag"
+               class="slot-card <%= 'slot-card-depleted' if slot.item.depleted? %>">
             <div class="flex min-w-0 flex-1 flex-col justify-center overflow-hidden">
               <div class="flex items-center justify-between gap-1.5">
                 <div class="flex min-w-0 flex-1 items-center gap-1.5">
-                  <span class="shrink-0 text-center font-mono text-[10px] font-semibold text-stone-500 select-none <%= slot.item.bulky? ? 'min-w-[26px]' : 'w-4' %>">
+                  <span class="shrink-0 text-center font-mono text-[10px] font-semibold text-ink-subtle select-none <%= slot.item.bulky? ? 'min-w-[26px]' : 'w-4' %>">
                     <%= slot.item.bulky? ? "#{slot.position + 1}–#{slot.position + 2}" : slot.position + 1 %>
                   </span>
-                  <%= item_type_icons(slot.item) %>
                   <%= link_to slot.item.name, item_path(slot.item),
                         draggable: false,
                         data: { turbo_frame: "item_editor_frame" },
                         title: slot.item.name,
-                        class: "truncate text-sm font-medium transition hover:text-amber-300 focus:outline-none focus-visible:text-amber-300 #{slot.item.depleted? ? 'text-stone-400' : 'text-stone-100'}" %>
+                        class: "truncate text-sm font-medium transition hover:text-ink-muted focus:outline-none #{slot.item.depleted? ? 'text-ink-muted' : 'text-ink'}" %>
                 </div>
               </div>
 
-              <% if slot.item.protection? || slot.item.has_uses? || slot.item.has_die? || slot.item.tag_names.any? %>
+              <% if slot.item.cyberware? || slot.item.protection? || slot.item.has_uses? || slot.item.has_die? || slot.item.has_trigger? || slot.item.tag_names.any? %>
                 <div data-controller="tag-overflow"
                      class="mt-1 flex items-center gap-1 overflow-hidden">
                   <%= render "items/badges", item: slot.item, overflow_target: true %>
                   <% slot.item.tag_names.each do |tag| %>
                     <span data-tag-overflow-target="tag"
                           data-tag-label="<%= slot.item.tag_label(tag) %>"
-                          class="inline-flex shrink-0 items-center whitespace-nowrap rounded border border-stone-700/80 bg-stone-900/80 px-1.5 py-0.5 text-[10px] leading-tight font-medium italic tracking-wide text-stone-300">
+                          class="badge badge-tag italic">
                       <%= slot.item.tag_label(tag) %>
                     </span>
                   <% end %>
                   <span data-tag-overflow-target="more"
                         data-overflow-hidden="true"
-                        class="inline-flex shrink-0 items-center whitespace-nowrap rounded border border-stone-700/70 bg-stone-900/70 px-1.5 py-0.5 font-mono text-[10px] leading-tight font-semibold text-stone-400"></span>
+                        class="badge badge-neutral font-mono"></span>
                 </div>
               <% end %>
             </div>
@@ -119,7 +108,7 @@
                     data: { turbo_frame: "item_editor_frame", move_view_trigger: true },
                     title: "View #{slot.item.name}",
                     "aria-label": "View #{slot.item.name}",
-                    class: "flex h-11 w-11 cursor-pointer items-center justify-center rounded-md border border-amber-400/70 bg-amber-500/20 text-amber-200 transition hover:bg-amber-500/35 hover:text-amber-100" do %>
+                    class: "btn btn-elevated btn-icon-lg" do %>
                 <%= eye_icon(classes: "h-5 w-5") %>
               <% end %>
             </div>
@@ -135,11 +124,11 @@
   <% else %>
     <%= link_to new_container_item_path(container, slot_position: slot.position, petty: false),
           data: { turbo_frame: "item_editor_frame" },
-          class: "flex h-full w-full cursor-pointer items-center gap-2 rounded-lg border border-dashed border-stone-800 bg-stone-950/40 px-2.5 py-2 text-left transition hover:border-stone-600 hover:bg-stone-900/70" do %>
-      <span class="w-4 shrink-0 text-center font-mono text-[10px] text-stone-600 select-none">
+          class: "slot-empty" do %>
+      <span class="w-4 shrink-0 text-center font-mono text-[10px] text-ink-subtle select-none">
         <%= slot.position + 1 %>
       </span>
-      <span class="text-xs text-stone-600 group-hover:text-stone-400">
+      <span class="text-xs text-ink-muted group-hover:text-ink">
         + Empty slot
       </span>
     <% end %>

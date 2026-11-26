@@ -6,6 +6,8 @@ class CatalogItem < Data.define(
   :item_category,
   :die_sides,
   :dual_wield,
+  :trigger_die_sides,
+  :trigger_effect,
   :protection_type,
   :protection_option,
   :cyberware_subtypes,
@@ -58,6 +60,8 @@ class CatalogItem < Data.define(
           item_category: attrs.fetch("item_category"),
           die_sides: attrs["die_sides"],
           dual_wield: attrs.fetch("dual_wield", false) == true,
+          trigger_die_sides: attrs["trigger_die_sides"],
+          trigger_effect: attrs["trigger_effect"],
           protection_type: attrs["protection_type"],
           protection_option: attrs["protection_option"],
           cyberware_subtypes: Array(attrs["cyberware_subtypes"]).map(&:to_s).freeze,
@@ -86,6 +90,7 @@ class CatalogItem < Data.define(
     if die_sides.present?
       traits << (dual_wield ? "d#{die_sides}+d#{die_sides}" : "d#{die_sides}")
     end
+    traits << "Trigger d#{trigger_die_sides}" if trigger_die_sides.present?
     if protection_option.present? && protection_type.present?
       traits << "#{protection_option} #{protection_type.capitalize}"
     end
@@ -116,6 +121,8 @@ class CatalogItem < Data.define(
       cyberware_subtypes: cyberware_subtypes,
       die_sides: die_sides,
       dual_wield: dual_wield,
+      trigger_die_sides: trigger_die_sides,
+      trigger_effect: trigger_effect,
       protection_type: protection_type,
       protection_option: protection_option,
       uses_max: uses_max,

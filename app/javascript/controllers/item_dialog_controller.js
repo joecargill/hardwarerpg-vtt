@@ -33,12 +33,22 @@ export default class extends Controller {
     "protectionDecrement",
     "protectionIncrement",
     "protectionBonusToggle",
+    "triggerPanel",
+    "triggerDieSidesInput",
+    "triggerDieDisplay",
+    "triggerDieDecrement",
+    "triggerDieIncrement",
+    "triggerEffectInput",
     "consumablePanel",
     "cyberwareSubtypesPanel",
     "cyberwareSubtypeCheckbox",
     "fixedCategoryInput",
     "numberInput",
+    "sizeRadio",
     "bulkyInput",
+    "pettyInput",
+    "nonPettyCategoryOption",
+    "gearTagsPanel",
     "tagCheckbox",
     "categoryRadio",
     "conditionPreviewData",
@@ -78,9 +88,11 @@ export default class extends Controller {
     this.loadCatalogItems()
     this.loadConditionTable()
     this.closeCatalog()
+    this.syncPettyState()
     this.syncCategoryPanels()
     this.syncDieStepper()
     this.syncProtectionStepper()
+    this.syncTriggerStepper()
     this.syncUsesMaxStepper()
     this.syncConditionPreview()
 
@@ -176,17 +188,17 @@ export default class extends Controller {
 
       const button = document.createElement("button")
       button.type = "button"
-      button.className = "flex w-full min-h-11 cursor-pointer flex-col items-start justify-center gap-0.5 px-3 py-2 text-left transition hover:bg-stone-800"
+      button.className = "flex w-full min-h-11 cursor-pointer flex-col items-start justify-center gap-0.5 px-3 py-2 text-left transition hover:bg-control"
 
       const topRow = document.createElement("div")
       topRow.className = "flex w-full items-baseline justify-between gap-2"
 
       const nameSpan = document.createElement("span")
-      nameSpan.className = "truncate text-sm font-medium text-stone-100"
+      nameSpan.className = "truncate text-sm font-medium text-ink"
       nameSpan.textContent = item.name || ""
 
       const groupSpan = document.createElement("span")
-      groupSpan.className = "shrink-0 text-[11px] text-stone-400"
+      groupSpan.className = "shrink-0 text-[11px] text-ink-muted"
       groupSpan.textContent = item.group_label || ""
 
       topRow.appendChild(nameSpan)
@@ -195,7 +207,7 @@ export default class extends Controller {
 
       if (item.traits_summary) {
         const traitsSpan = document.createElement("span")
-        traitsSpan.className = "truncate text-[11px] font-mono text-amber-300/80"
+        traitsSpan.className = "truncate text-[11px] font-mono text-cyberware-ink"
         traitsSpan.textContent = item.traits_summary
         button.appendChild(traitsSpan)
       }
@@ -253,7 +265,7 @@ export default class extends Controller {
       option.setAttribute("aria-selected", isActive ? "true" : "false")
       const button = option.querySelector("button")
       if (button) {
-        button.classList.toggle("bg-stone-800", isActive)
+        button.classList.toggle("bg-control", isActive)
       }
       if (isActive) {
         this.nameInputTarget.setAttribute("aria-activedescendant", option.id)
@@ -308,17 +320,30 @@ export default class extends Controller {
       this.setProtection(parsed.value, parsed.bonus)
     }
 
+    if (this.hasTriggerDieSidesInputTarget) {
+      this.setTriggerDieSides(item.trigger_die_sides != null ? item.trigger_die_sides : DIE_SIDES[0])
+    }
+
+    if (this.hasTriggerEffectInputTarget) {
+      this.triggerEffectInputTarget.value = item.trigger_effect || ""
+    }
+
     if (this.hasUsesMaxInputTarget) {
       this.setUsesMax(item.uses_max != null ? item.uses_max : 1)
     }
 
-    if (this.hasBulkyInputTarget) {
-      this.bulkyInputTarget.checked = Boolean(item.bulky)
+    const itemSize = item.petty ? "petty" : (item.bulky ? "bulky" : "standard")
+    if (this.hasSizeRadioTarget) {
+      this.sizeRadioTargets.forEach((radio) => {
+        radio.checked = radio.value === itemSize
+      })
     }
+
+    this.selectSize()
 
     const tags = Array.isArray(item.tag_names) ? item.tag_names : []
     this.tagCheckboxTargets.forEach((checkbox) => {
-      checkbox.checked = tags.includes(checkbox.value)
+      checkbox.checked = !item.petty && tags.includes(checkbox.value)
     })
 
     this.closeCatalog()
@@ -356,6 +381,56 @@ export default class extends Controller {
   }
 
   selectCategory() {
+    this.syncCategoryPanels()
+  }
+
+  selectedSize() {
+    if (!this.hasSizeRadioTarget) return "standard"
+
+    return this.sizeRadioTargets.find((radio) => radio.checked)?.value || "standard"
+  }
+
+  selectSize() {
+    this.syncPettyState()
+  }
+
+  syncPettyState() {
+    const size = this.hasSizeRadioTarget
+      ? this.selectedSize()
+      : (this.hasPettyInputTarget && this.pettyInputTarget.value === "1" ? "petty" : "standard")
+    const isPetty = size === "petty"
+
+    if (this.hasBulkyInputTarget) {
+      this.bulkyInputTarget.value = size === "bulky" ? "1" : "0"
+    }
+    if (this.hasPettyInputTarget) {
+      this.pettyInputTarget.value = isPetty ? "1" : "0"
+    }
+
+    this.nonPettyCategoryOptionTargets.forEach((wrapper) => {
+      wrapper.classList.toggle("hidden", isPetty)
+      wrapper.querySelectorAll("input").forEach((input) => {
+        input.disabled = isPetty
+      })
+    })
+
+    if (isPetty && this.hasCategoryRadioTarget) {
+      const current = this.selectedCategory()
+      if (current !== "gear" && current !== "consumable") {
+        const gearRadio = this.categoryRadioTargets.find((radio) => radio.value === "gear")
+        if (gearRadio) gearRadio.checked = true
+      }
+    }
+
+    if (this.hasGearTagsPanelTarget) {
+      this.togglePanel(this.gearTagsPanelTarget, !isPetty)
+      if (isPetty) {
+        this.tagCheckboxTargets.forEach((checkbox) => {
+          checkbox.checked = false
+        })
+      }
+    }
+
     this.syncCategoryPanels()
   }
 
@@ -404,6 +479,12 @@ export default class extends Controller {
     if (this.hasProtectionPanelTarget) {
       this.togglePanel(this.protectionPanelTarget, showProtection)
       if (showProtection) this.syncProtectionStepper()
+    }
+
+    const showTrigger = isCyberware && activeSubtypes.includes("trigger")
+    if (this.hasTriggerPanelTarget) {
+      this.togglePanel(this.triggerPanelTarget, showTrigger)
+      if (showTrigger) this.syncTriggerStepper()
     }
 
     const showConsumable = selected === "consumable"
@@ -586,33 +667,65 @@ export default class extends Controller {
     }
     if (this.hasProtectionDisplayTarget) {
       this.protectionDisplayTarget.textContent = `${formatted} ${typeLabel}`
-      this.protectionDisplayTarget.classList.toggle("text-teal-200", isBuffer)
-      this.protectionDisplayTarget.classList.toggle("text-sky-200", !isBuffer)
     }
     if (this.hasProtectionSublabelTarget) {
       this.protectionSublabelTarget.textContent = `${typeLabel} Value`
     }
     if (this.hasProtectionStepperBoxTarget) {
-      this.protectionStepperBoxTarget.classList.toggle("border-teal-400/35", isBuffer)
-      this.protectionStepperBoxTarget.classList.toggle("bg-teal-500/10", isBuffer)
-      this.protectionStepperBoxTarget.classList.toggle("border-sky-400/35", !isBuffer)
-      this.protectionStepperBoxTarget.classList.toggle("bg-sky-500/10", !isBuffer)
+      this.protectionStepperBoxTarget.dataset.protectionType = isBuffer ? "buffer" : "armor"
     }
-    [this.hasProtectionDecrementTarget ? this.protectionDecrementTarget : null,
-     this.hasProtectionIncrementTarget ? this.protectionIncrementTarget : null].forEach((btn) => {
-      if (!btn) return
-      btn.classList.toggle("border-teal-400/40", isBuffer)
-      btn.classList.toggle("text-teal-200", isBuffer)
-      btn.classList.toggle("hover:bg-teal-500/20", isBuffer)
-      btn.classList.toggle("border-sky-400/40", !isBuffer)
-      btn.classList.toggle("text-sky-200", !isBuffer)
-      btn.classList.toggle("hover:bg-sky-500/20", !isBuffer)
-    })
     if (this.hasProtectionDecrementTarget) {
       this.protectionDecrementTarget.disabled = clamped <= 1
     }
     if (this.hasProtectionIncrementTarget) {
       this.protectionIncrementTarget.disabled = clamped >= 3
+    }
+  }
+
+  decrementTriggerDie(event) {
+    event.preventDefault()
+    const index = DIE_SIDES.indexOf(this.currentTriggerDieSides())
+    if (index > 0) {
+      this.setTriggerDieSides(DIE_SIDES[index - 1])
+    }
+  }
+
+  incrementTriggerDie(event) {
+    event.preventDefault()
+    const index = DIE_SIDES.indexOf(this.currentTriggerDieSides())
+    if (index >= 0 && index < DIE_SIDES.length - 1) {
+      this.setTriggerDieSides(DIE_SIDES[index + 1])
+    }
+  }
+
+  currentTriggerDieSides() {
+    if (!this.hasTriggerDieSidesInputTarget) return DIE_SIDES[0]
+
+    const parsed = parseInt(this.triggerDieSidesInputTarget.value, 10)
+    return DIE_SIDES.includes(parsed) ? parsed : DIE_SIDES[0]
+  }
+
+  syncTriggerStepper() {
+    if (!this.hasTriggerDieSidesInputTarget) return
+
+    this.setTriggerDieSides(this.currentTriggerDieSides())
+  }
+
+  setTriggerDieSides(sides) {
+    const parsed = parseInt(sides, 10)
+    const valid = DIE_SIDES.includes(parsed) ? parsed : DIE_SIDES[0]
+
+    if (this.hasTriggerDieSidesInputTarget) {
+      this.triggerDieSidesInputTarget.value = String(valid)
+    }
+    if (this.hasTriggerDieDisplayTarget) {
+      this.triggerDieDisplayTarget.textContent = `d${valid}`
+    }
+    if (this.hasTriggerDieDecrementTarget) {
+      this.triggerDieDecrementTarget.disabled = valid <= DIE_SIDES[0]
+    }
+    if (this.hasTriggerDieIncrementTarget) {
+      this.triggerDieIncrementTarget.disabled = valid >= DIE_SIDES[DIE_SIDES.length - 1]
     }
   }
 

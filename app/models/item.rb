@@ -7,6 +7,7 @@ class Item < ApplicationRecord
   include Item::Taggable
 
   CATEGORIES = %w[ gear weapon protection consumable cyberware hack ].freeze
+  PETTY_CATEGORIES = %w[ gear consumable ].freeze
   CATEGORY_LABELS = {
     "gear" => "Gear",
     "weapon" => "Weapon",
@@ -15,40 +16,51 @@ class Item < ApplicationRecord
     "cyberware" => "Cyberware",
     "hack" => "Hack"
   }.freeze
-  CYBERWARE_SUBTYPES = %w[ utility weapon protection ].freeze
+  CYBERWARE_SUBTYPES = %w[ utility weapon protection trigger ].freeze
   CYBERWARE_SUBTYPE_LABELS = {
     "utility" => "Utility",
     "weapon" => "Weapon",
-    "protection" => "Protection"
+    "protection" => "Protection",
+    "trigger" => "Trigger"
   }.freeze
   DIE_SIDES = [ 4, 6, 8, 10, 12 ].freeze
   DIE_OPTIONS = DIE_SIDES.map { |sides| [ "d#{sides}", sides ] }.freeze
   UNCHANGED = Object.new.freeze
 
   belongs_to :party, touch: true
-  belongs_to :container, touch: true
+  belongs_to :container, optional: true, touch: true
 
   scope :slotted, -> { where(petty: false).where.not(slot_position: nil) }
   scope :petty, -> { where(petty: true) }
 
   before_validation :normalize_item_category_and_exclusivity, prepend: true
   before_validation :normalize_description
-  before_validation :clear_bulky_if_petty_or_cyberware_container
+  before_validation :clear_bulky_if_cyberware_container
 
   validates :name, presence: true, length: { maximum: 120 }
+  validates :container, presence: true, unless: :trashed?
   validates :description, length: { maximum: 1000 }, allow_nil: true
   validates :die_sides, inclusion: { in: DIE_SIDES }, allow_nil: true
+  validates :trigger_die_sides, inclusion: { in: DIE_SIDES }, allow_nil: true
+  validates :trigger_effect, length: { maximum: 1000 }, allow_nil: true
   validates :item_category, inclusion: { in: CATEGORIES }, unless: :condition?
   validates :item_category, absence: true, if: :condition?
   validate :slot_within_container_capacity
   validate :no_slot_overlap_in_container
-  validate :petty_only_in_character_pack
+  validate :petty_only_in_supported_container
+  validate :petty_cannot_be_bulky
+  validate :petty_category_must_be_gear_or_consumable
   validate :only_cyberware_in_cyberware_container
+  validate :condition_cannot_have_trigger
   validate :valid_item_category_and_exclusivity
   validate :active_slotted_item_has_position
 
   def display_name
     condition? ? "#{condition_label} (#{condition_value})" : name
+  end
+
+  def source_label
+    container&.display_label || trashed_from_label.presence || "Deleted container"
   end
 
   def has_die?
@@ -59,6 +71,14 @@ class Item < ApplicationRecord
     return nil unless die_sides.present?
 
     dual_wield? ? "d#{die_sides}+d#{die_sides}" : "d#{die_sides}"
+  end
+
+  def has_trigger?
+    trigger_die_sides.present?
+  end
+
+  def trigger_die_label
+    "d#{trigger_die_sides}" if trigger_die_sides.present?
   end
 
   def cyberware?
@@ -79,6 +99,7 @@ class Item < ApplicationRecord
       subtypes << "utility" if cyberware_utility?
       subtypes << "weapon" if die_sides.present?
       subtypes << "protection" if protection?
+      subtypes << "trigger" if trigger_die_sides.present? || trigger_effect.present?
       subtypes
     end
   end
@@ -116,6 +137,7 @@ class Item < ApplicationRecord
 
   def update_details!(
     name:,
+    petty: UNCHANGED,
     bulky: UNCHANGED,
     dual_wield: UNCHANGED,
     description: UNCHANGED,
@@ -124,6 +146,8 @@ class Item < ApplicationRecord
     protection_option: UNCHANGED,
     cyberware_subtypes: UNCHANGED,
     die_sides: UNCHANGED,
+    trigger_die_sides: UNCHANGED,
+    trigger_effect: UNCHANGED,
     uses: UNCHANGED,
     uses_max: UNCHANGED,
     tag_names: UNCHANGED
@@ -133,10 +157,28 @@ class Item < ApplicationRecord
       raise ActiveRecord::RecordInvalid, self
     end
 
-    new_name = name.to_s.strip
-    new_bulky = (petty? || container&.character_cyberware?) ? false : (bulky.equal?(UNCHANGED) || bulky.nil? ? self.bulky : ActiveModel::Type::Boolean.new.cast(bulky) == true)
+    if trashed?
+      errors.add(:base, "Trashed items cannot be edited")
+      raise ActiveRecord::RecordInvalid, self
+    end
 
-    attributes = { name: new_name, bulky: new_bulky }
+    new_name = name.to_s.strip
+    new_petty = (petty.equal?(UNCHANGED) || petty.nil?) ? self.petty? : (ActiveModel::Type::Boolean.new.cast(petty) == true)
+    raw_bulky = if bulky.equal?(UNCHANGED) || bulky.nil?
+      new_petty ? false : self.bulky?
+    else
+      ActiveModel::Type::Boolean.new.cast(bulky) == true
+    end
+
+    if new_petty && raw_bulky
+      assign_attributes(name: new_name, petty: true, bulky: true)
+      errors.add(:base, "An item cannot be both Bulky and Petty")
+      raise ActiveRecord::RecordInvalid, self
+    end
+
+    new_bulky = container&.character_cyberware? ? false : raw_bulky
+
+    attributes = { name: new_name, petty: new_petty, bulky: new_bulky }
     attributes[:dual_wield] = (ActiveModel::Type::Boolean.new.cast(dual_wield) == true) unless dual_wield.equal?(UNCHANGED)
     attributes[:description] = description unless description.equal?(UNCHANGED)
     attributes[:item_category] = item_category unless item_category.equal?(UNCHANGED)
@@ -144,6 +186,8 @@ class Item < ApplicationRecord
     attributes[:protection_type] = protection_type unless protection_type.equal?(UNCHANGED)
     attributes[:protection_option] = protection_option unless protection_option.equal?(UNCHANGED)
     attributes[:die_sides] = die_sides.presence unless die_sides.equal?(UNCHANGED)
+    attributes[:trigger_die_sides] = trigger_die_sides.presence unless trigger_die_sides.equal?(UNCHANGED)
+    attributes[:trigger_effect] = trigger_effect unless trigger_effect.equal?(UNCHANGED)
     attributes[:uses_max] = uses_max.presence unless uses_max.equal?(UNCHANGED)
     if uses.equal?(UNCHANGED)
       if !uses_max.equal?(UNCHANGED) && uses_max.present? && self.uses.present? && self.uses > uses_max.to_i
@@ -154,7 +198,37 @@ class Item < ApplicationRecord
     end
     attributes[:tag_names] = tag_names unless tag_names.equal?(UNCHANGED)
 
-    if active? && !petty? && new_bulky && !self.bulky?
+    if active? && self.petty? && !new_petty
+      needed_size = new_bulky ? 2 : 1
+      unless container.has_space_for?(needed_size, excluding: self)
+        assign_attributes(attributes)
+        message = if needed_size == 2
+          "Not enough space in #{container.display_label} to make this item bulky (needs 2 slots)"
+        else
+          "#{container.display_label} is full — cannot move item out of Petty"
+        end
+        errors.add(:base, message)
+        raise ActiveRecord::RecordInvalid, self
+      end
+
+      transaction do
+        resolved_slot = if new_bulky
+          container.resolve_bulky_slot!(excluding: self)
+        else
+          container.first_available_slot(size: 1, excluding: self)
+        end
+
+        if resolved_slot.nil?
+          assign_attributes(attributes)
+          errors.add(:base, "#{container.display_label} is full — cannot move item out of Petty")
+          raise ActiveRecord::RecordInvalid, self
+        end
+
+        update!(attributes.merge(petty: false, bulky: new_bulky, slot_position: resolved_slot))
+      end
+    elsif active? && !self.petty? && new_petty
+      update!(attributes.merge(petty: true, bulky: false, slot_position: nil, tag_names: []))
+    elsif active? && !new_petty && new_bulky && !self.bulky?
       unless container.has_space_for?(2, excluding: self)
         assign_attributes(attributes)
         errors.add(:base, "Not enough space in #{container.display_label} to make this item bulky (needs 2 slots)")
@@ -181,6 +255,8 @@ class Item < ApplicationRecord
         self.item_category = nil
         self.cyberware_utility = false
         self.dual_wield = false
+        self.trigger_die_sides = nil
+        self.trigger_effect = nil
         return
       end
 
@@ -201,6 +277,7 @@ class Item < ApplicationRecord
       case normalized_category
       when "gear"
         clear_protection_fields
+        clear_trigger_fields
         self.die_sides = nil
         self.dual_wield = false
         self.uses = nil
@@ -208,11 +285,13 @@ class Item < ApplicationRecord
         self.cyberware_utility = false
       when "weapon", "hack"
         clear_protection_fields
+        clear_trigger_fields
         self.uses = nil
         self.uses_max = nil
         self.cyberware_utility = false
         self.dual_wield = false if normalized_category == "hack"
       when "protection"
+        clear_trigger_fields
         self.die_sides = nil
         self.dual_wield = false
         self.uses = nil
@@ -220,6 +299,7 @@ class Item < ApplicationRecord
         self.cyberware_utility = false
       when "consumable"
         clear_protection_fields
+        clear_trigger_fields
         self.die_sides = nil
         self.dual_wield = false
         self.cyberware_utility = false
@@ -233,7 +313,8 @@ class Item < ApplicationRecord
             self.dual_wield = false
           end
           clear_protection_fields unless @pending_cyberware_subtypes.include?("protection")
-        elsif !cyberware_utility? && die_sides.blank? && !protection?
+          clear_trigger_fields unless @pending_cyberware_subtypes.include?("trigger")
+        elsif !cyberware_utility? && die_sides.blank? && !protection? && !has_trigger?
           self.cyberware_utility = true
         end
       end
@@ -247,12 +328,18 @@ class Item < ApplicationRecord
       self.protection_value = nil
     end
 
-    def normalize_description
-      self.description = description.to_s.strip.presence
+    def clear_trigger_fields
+      self.trigger_die_sides = nil
+      self.trigger_effect = nil
     end
 
-    def clear_bulky_if_petty_or_cyberware_container
-      self.bulky = false if petty? || container&.character_cyberware?
+    def normalize_description
+      self.description = description.to_s.strip.presence
+      self.trigger_effect = trigger_effect.to_s.strip.presence
+    end
+
+    def clear_bulky_if_cyberware_container
+      self.bulky = false if container&.character_cyberware?
     end
 
     def slot_within_container_capacity
@@ -272,16 +359,35 @@ class Item < ApplicationRecord
       end
     end
 
-    def petty_only_in_character_pack
+    def petty_only_in_supported_container
       return unless petty? && container.present? && !container.supports_petty?
 
-      errors.add(:petty, "items can only be stored in a character pack")
+      errors.add(:petty, "items cannot be stored in Installed Cyberware")
+    end
+
+    def petty_cannot_be_bulky
+      return unless petty? && bulky?
+
+      errors.add(:base, "An item cannot be both Bulky and Petty")
+    end
+
+    def petty_category_must_be_gear_or_consumable
+      return unless petty? && !condition?
+      return if PETTY_CATEGORIES.include?(item_category)
+
+      errors.add(:base, "Petty items can only be Gear or Consumable")
     end
 
     def only_cyberware_in_cyberware_container
       return unless container&.character_cyberware? && !cyberware?
 
       errors.add(:base, "Only Cyberware items can be placed in Installed Cyberware")
+    end
+
+    def condition_cannot_have_trigger
+      return unless condition? && (trigger_die_sides.present? || trigger_effect.present?)
+
+      errors.add(:base, "#{condition_label} cannot have a trigger")
     end
 
     def valid_item_category_and_exclusivity
@@ -297,10 +403,14 @@ class Item < ApplicationRecord
       when "cyberware"
         subtypes = cyberware_subtypes
         if subtypes.empty?
-          errors.add(:base, "Select at least one Cyberware subtype (Utility, Weapon, or Protection)")
+          errors.add(:base, "Select at least one Cyberware subtype (Utility, Weapon, Protection, or Trigger)")
         else
           errors.add(:die_sides, "must be selected for weapon cyberware") if subtypes.include?("weapon") && die_sides.blank?
           errors.add(:protection_option, "must be selected for protection cyberware") if subtypes.include?("protection") && !protection?
+          if subtypes.include?("trigger")
+            errors.add(:trigger_die_sides, "must be selected for trigger cyberware") if trigger_die_sides.blank?
+            errors.add(:trigger_effect, "must be entered for trigger cyberware") if trigger_effect.blank?
+          end
         end
       end
     end

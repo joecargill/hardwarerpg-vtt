@@ -10,26 +10,23 @@
     end
 %>
 <section id="<%= dom_id(container) %>"
-         class="rounded-2xl border border-stone-800 bg-stone-900/70 shadow-lg <%= card_span %>">
-  <header class="flex items-center justify-between gap-3 border-b border-stone-800 px-4 py-3">
-    <div class="flex items-center gap-2.5 min-w-0">
-      <span class="rounded-md bg-stone-800 border border-stone-700 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-400">
-        <%= container.kind %>
-      </span>
-      <h3 class="truncate text-sm font-bold text-stone-100"><%= container.name %></h3>
-      <span class="text-xs text-stone-400">
+         data-drop-kind="container"
+         data-container-id="<%= container.id %>"
+         class="panel flex flex-col <%= card_span %>">
+  <header class="panel-header flex items-center justify-between gap-3 py-3">
+    <div class="flex min-w-0 items-center gap-2.5">
+      <h3 class="card-title truncate text-sm"><%= container.name %></h3>
+      <span class="shrink-0 font-mono text-xs text-ink-muted">
         <%= container.occupied_slot_count %> / <%= container.capacity %> slots
       </span>
     </div>
 
-    <%= button_to party_container_path(container.owner, container),
-          method: :delete,
-          data: { turbo_confirm: "Remove #{container.name} and any items inside it?" },
-          title: "Remove container",
-          class: "inline-flex h-10 w-10 items-center justify-center sm:h-auto sm:w-auto cursor-pointer rounded-lg sm:p-1 text-stone-500 transition hover:bg-rose-500/15 hover:text-rose-400" do %>
-      <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-        <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
-      </svg>
+    <%= link_to edit_party_container_path(container.owner, container),
+          data: { turbo_frame: "item_editor_frame" },
+          title: "Edit #{container.name}",
+          "aria-label": "Edit #{container.name}",
+          class: "btn btn-ghost btn-icon shrink-0" do %>
+      <%= edit_icon(classes: "h-4 w-4") %>
     <% end %>
   </header>
 
@@ -38,4 +35,6 @@
       <%= render "containers/slot", container: container, slot: slot %>
     <% end %>
   </div>
+
+  <%= render "containers/petty_zone", container: container %>
 </section>

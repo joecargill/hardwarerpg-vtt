@@ -21,6 +21,8 @@ class CatalogItemTest < ActiveSupport::TestCase
         cyberware_subtypes: entry.cyberware_subtypes,
         die_sides: entry.die_sides,
         dual_wield: entry.dual_wield,
+        trigger_die_sides: entry.trigger_die_sides,
+        trigger_effect: entry.trigger_effect,
         protection_type: entry.protection_type,
         protection_option: entry.protection_option,
         uses_max: entry.uses_max,
@@ -46,6 +48,8 @@ class CatalogItemTest < ActiveSupport::TestCase
         cyberware_subtypes: entry.cyberware_subtypes,
         die_sides: entry.die_sides,
         dual_wield: entry.dual_wield,
+        trigger_die_sides: entry.trigger_die_sides,
+        trigger_effect: entry.trigger_effect,
         protection_type: entry.protection_type,
         protection_option: entry.protection_option,
         slot_position: 0,
@@ -82,6 +86,12 @@ class CatalogItemTest < ActiveSupport::TestCase
     assert_equal true, molly.dual_wield
     assert_equal "d4+d4 · concealed · piercing", molly.traits_summary
     assert_equal true, molly.to_form_payload[:dual_wield]
+
+    barrier = CatalogItem.find("kinetic-barrier")
+    assert_equal %w[ protection trigger ], barrier.cyberware_subtypes
+    assert_equal 4, barrier.trigger_die_sides
+    assert_equal "Increase to +2 Armor until your next turn.", barrier.trigger_effect
+    assert_equal "Trigger d4 · +1 Armor", barrier.traits_summary
 
     assert_equal CatalogItem.all.size, CatalogItem.form_payloads.size
   end

@@ -15,7 +15,13 @@ class Container < ApplicationRecord
   belongs_to :owner, polymorphic: true
   has_many :items, dependent: :destroy
 
-  validates :name, presence: true
+  before_validation :normalize_name
+
+  validates :name, presence: true, uniqueness: {
+    scope: %i[ party_id owner_type owner_id ],
+    case_sensitive: false,
+    message: "is already used by another container in this party"
+  }
   validates :capacity, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: 100 }
   validates :kind, presence: true
 
@@ -32,7 +38,7 @@ class Container < ApplicationRecord
   end
 
   def supports_petty?
-    character_pack?
+    !character_cyberware?
   end
 
   def accepts_item?(item)
@@ -172,12 +178,16 @@ class Container < ApplicationRecord
     protection_option: nil,
     cyberware_subtypes: nil,
     die_sides: nil,
+    trigger_die_sides: nil,
+    trigger_effect: nil,
     uses: nil,
     uses_max: nil,
     tag_names: nil
   )
-    is_petty = character_cyberware? ? false : (ActiveModel::Type::Boolean.new.cast(petty) == true)
-    is_bulky = (is_petty || character_cyberware?) ? false : (ActiveModel::Type::Boolean.new.cast(bulky) == true)
+    raw_petty = ActiveModel::Type::Boolean.new.cast(petty) == true
+    raw_bulky = ActiveModel::Type::Boolean.new.cast(bulky) == true
+    is_petty = raw_petty
+    is_bulky = character_cyberware? ? false : raw_bulky
 
     item_attributes = {
       party: party,
@@ -189,6 +199,8 @@ class Container < ApplicationRecord
       protection_type: protection_type.presence,
       protection_option: protection_option,
       die_sides: die_sides.presence,
+      trigger_die_sides: trigger_die_sides.presence,
+      trigger_effect: trigger_effect,
       uses: uses.presence,
       uses_max: uses_max.presence
     }
@@ -196,6 +208,12 @@ class Container < ApplicationRecord
     item_attributes[:item_category] = resolved_category if resolved_category.present?
     item_attributes[:cyberware_subtypes] = cyberware_subtypes unless cyberware_subtypes.nil?
     item_attributes[:tag_names] = tag_names unless tag_names.nil?
+
+    if raw_petty && raw_bulky
+      invalid_item = items.build(**item_attributes, slot_position: slot_position.presence&.to_i)
+      invalid_item.errors.add(:base, "An item cannot be both Bulky and Petty")
+      raise ActiveRecord::RecordInvalid, invalid_item
+    end
 
     transaction do
       resolved_slot = if is_petty
@@ -211,10 +229,91 @@ class Container < ApplicationRecord
       elsif slot_position.present?
         slot_position.to_i
       else
-        first_available_slot
+        slot = first_available_slot
+        if slot.nil?
+          invalid_item = items.build(**item_attributes)
+          invalid_item.errors.add(:base, "#{display_label} is full")
+          raise ActiveRecord::RecordInvalid, invalid_item
+        end
+        slot
       end
 
       items.create!(**item_attributes, slot_position: resolved_slot)
+    end
+  end
+
+  def add_catalog_item!(key_or_entry, slot_position: nil, petty: nil, uses: nil)
+    entry = key_or_entry.is_a?(CatalogItem) ? key_or_entry : CatalogItem.find(key_or_entry)
+    raise ArgumentError, "Unknown catalog item: #{key_or_entry}" unless entry
+
+    is_petty = petty.nil? ? entry.petty : petty
+    add_item!(
+      name: entry.name,
+      description: entry.description,
+      item_category: entry.item_category,
+      cyberware_subtypes: entry.cyberware_subtypes,
+      die_sides: entry.die_sides,
+      dual_wield: entry.dual_wield,
+      trigger_die_sides: entry.trigger_die_sides,
+      trigger_effect: entry.trigger_effect,
+      protection_type: entry.protection_type,
+      protection_option: entry.protection_option,
+      uses: uses,
+      uses_max: entry.uses_max,
+      bulky: entry.bulky,
+      petty: is_petty,
+      slot_position: slot_position,
+      tag_names: is_petty ? [] : entry.tag_names
+    )
+  end
+
+  def update_details!(name:, capacity:)
+    new_capacity = capacity.to_i
+    assign_attributes(name: name.to_s.strip, capacity: new_capacity)
+    raise ActiveRecord::RecordInvalid, self unless valid?
+
+    occupied = occupied_slot_count
+    if new_capacity < occupied
+      errors.add(:capacity, "cannot be smaller than the #{occupied} occupied #{'slot'.pluralize(occupied)}")
+      raise ActiveRecord::RecordInvalid, self
+    end
+
+    transaction do
+      slotted = items.active.slotted.order(:slot_position, :id).to_a
+      if slotted.any? { |item| item.slot_position + item.slot_size > new_capacity }
+        Item.where(id: slotted.map(&:id)).update_all(slot_position: nil)
+        cursor = 0
+        reordered = slotted.select(&:bulky?) + slotted.reject(&:bulky?)
+        reordered.each do |item|
+          Item.where(id: item.id).update_all(slot_position: cursor)
+          cursor += item.slot_size
+        end
+      end
+
+      save!
+      party.touch
+    end
+  end
+
+  def destroy_and_trash_items!
+    transaction do
+      now = Time.current
+      label = display_label
+      items.active.update_all(
+        container_id: nil,
+        slot_position: nil,
+        trashed_at: now,
+        trashed_from_label: label,
+        updated_at: now
+      )
+      items.trashed.update_all(
+        container_id: nil,
+        trashed_from_label: label,
+        updated_at: now
+      )
+      items.reload
+      destroy!
+      party.touch
     end
   end
 
@@ -243,7 +342,7 @@ class Container < ApplicationRecord
       raise ActiveRecord::RecordInvalid, invalid_item
     end
 
-    slot = last_available_slot(size: 1)
+    slot = first_available_slot(size: 1)
     if slot.nil?
       invalid_item = items.build(
         party: party,
@@ -268,4 +367,9 @@ class Container < ApplicationRecord
       bulky: false
     )
   end
+
+  private
+    def normalize_name
+      self.name = name.to_s.strip
+    end
 end

@@ -1,15 +1,24 @@
-<%# locals: (item:, overflow_target: false) %>
+<%# locals: (item:, overflow_target: false, installed: false) %>
+<% if item.cyberware? && !installed %>
+  <% cyber_data = overflow_target ? { tag_overflow_target: "tag", tag_label: "Cyberware" } : {} %>
+  <%= tag.span(
+        class: "badge badge-cyberware",
+        title: "Cyberware",
+        data: cyber_data
+      ) do %>
+    <%= cyberware_icon(classes: "h-2.5 w-2.5") %>
+    <span>Cyberware</span>
+  <% end %>
+<% end %>
 <% if item.protection? %>
   <% is_buffer = item.buffer? %>
   <% protection_data = overflow_target ? { tag_overflow_target: "tag", tag_label: item.protection_label } : {} %>
-  <% badge_classes = is_buffer ? "border-teal-400/45 bg-teal-500/15 text-teal-200" : "border-sky-400/45 bg-sky-500/15 text-sky-200" %>
-  <% icon_classes = is_buffer ? "h-2.5 w-2.5 text-teal-300" : "h-2.5 w-2.5 text-sky-300" %>
   <%= tag.span(
-        class: "inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded border px-1.5 py-0.5 font-mono text-[10px] leading-tight font-semibold #{badge_classes}",
+        class: "badge font-mono #{is_buffer ? 'badge-buffer' : 'badge-armor'}",
         title: item.protection_label,
         data: protection_data
       ) do %>
-    <%= is_buffer ? buffer_icon(classes: icon_classes) : shield_icon(classes: icon_classes) %>
+    <%= is_buffer ? buffer_icon(classes: "h-2.5 w-2.5") : shield_icon(classes: "h-2.5 w-2.5") %>
     <span><%= item.protection_short_label %></span>
   <% end %>
 <% end %>
@@ -18,19 +27,32 @@
   <% uses_data = overflow_target ? { tag_overflow_target: "tag", tag_label: uses_text } : {} %>
   <%= tag.span(
         uses_text,
-        class: "inline-flex shrink-0 items-center whitespace-nowrap rounded border px-1.5 py-0.5 font-mono text-[10px] leading-tight font-semibold #{item.depleted? ? 'border-rose-500/45 bg-rose-950/40 text-rose-300' : 'border-stone-600/70 bg-stone-900/80 text-stone-200'}",
+        class: "badge font-mono #{item.depleted? ? 'badge-wound' : 'badge-neutral'}",
         title: "#{uses_text} remaining",
         data: uses_data
       ) %>
 <% end %>
 <% if item.has_die? %>
+  <% is_hack = item.hack? %>
   <% die_data = overflow_target ? { tag_overflow_target: "tag", tag_label: item.die_label } : {} %>
   <%= tag.span(
-        class: "inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded border border-violet-400/45 bg-violet-500/15 px-1.5 py-0.5 font-mono text-[10px] leading-tight font-semibold text-violet-200",
-        title: "Roll #{item.die_label}",
+        class: "badge font-mono #{is_hack ? 'badge-hack' : 'badge-weapon'}",
+        title: "#{is_hack ? 'Hack' : 'Roll'} #{item.die_label}",
         data: die_data
       ) do %>
-    <%= die_icon(classes: "h-2.5 w-2.5 text-violet-300") %>
+    <%= is_hack ? hack_icon(classes: "h-2.5 w-2.5") : weapon_icon(classes: "h-2.5 w-2.5") %>
     <span><%= item.die_label %></span>
+  <% end %>
+<% end %>
+<% if item.has_trigger? %>
+  <% trigger_label = "Trigger #{item.trigger_die_label}" %>
+  <% trigger_data = overflow_target ? { tag_overflow_target: "tag", tag_label: trigger_label } : {} %>
+  <%= tag.span(
+        class: "badge badge-trigger font-mono",
+        title: trigger_label,
+        data: trigger_data
+      ) do %>
+    <%= trigger_icon(classes: "h-2.5 w-2.5") %>
+    <span><%= item.trigger_die_label %></span>
   <% end %>
 <% end %>

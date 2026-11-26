@@ -37,6 +37,8 @@ class ItemsController < ApplicationController
     @item = Current.user.accessible_items.includes(:item_tags, :container).find(params[:id])
     if @item.condition?
       redirect_back_or_to @item.party, alert: "#{@item.condition_label} cannot be edited here"
+    elsif @item.trashed?
+      redirect_back_or_to @item.party, alert: "Trashed items cannot be edited"
     end
   end
 
@@ -56,8 +58,13 @@ class ItemsController < ApplicationController
   def destroy
     @item = Current.user.accessible_items.find(params[:id])
     party = @item.party
-    @item.destroy!
-    redirect_back_or_to party, status: :see_other
+
+    if @item.trashed?
+      redirect_back_or_to party, alert: "Trashed items are removed by emptying the trash", status: :see_other
+    else
+      @item.destroy!
+      redirect_back_or_to party, status: :see_other
+    end
   end
 
   private
@@ -73,6 +80,7 @@ class ItemsController < ApplicationController
 
     def update_item_attributes
       attrs = { name: item_params[:name] }
+      attrs[:petty] = item_params[:petty] if item_params.key?(:petty)
       attrs[:bulky] = item_params[:bulky] if item_params.key?(:bulky)
       assign_optional_trait_attributes(attrs)
     end
@@ -85,6 +93,8 @@ class ItemsController < ApplicationController
       attrs[:protection_option] = item_params[:protection_option] if item_params.key?(:protection_option)
       attrs[:die_sides] = item_params[:die_sides] if item_params.key?(:die_sides)
       attrs[:dual_wield] = item_params[:dual_wield] if item_params.key?(:dual_wield)
+      attrs[:trigger_die_sides] = item_params[:trigger_die_sides] if item_params.key?(:trigger_die_sides)
+      attrs[:trigger_effect] = item_params[:trigger_effect] if item_params.key?(:trigger_effect)
       attrs[:uses] = item_params[:uses] if item_params.key?(:uses)
       attrs[:uses_max] = item_params[:uses_max] if item_params.key?(:uses_max)
       attrs[:tag_names] = item_params[:tag_names] if item_params.key?(:tag_names)
@@ -103,6 +113,8 @@ class ItemsController < ApplicationController
         :protection_option,
         :die_sides,
         :dual_wield,
+        :trigger_die_sides,
+        :trigger_effect,
         :uses,
         :uses_max,
         cyberware_subtypes: [],

@@ -1,0 +1,29 @@
+<div data-inventory-move-target="banner" class="hidden">
+  <div class="move-banner fixed inset-x-4 bottom-4 z-40 mx-auto flex max-w-xl items-center justify-between gap-3">
+    <div class="min-w-0">
+      <span class="kicker">Moving</span>
+      <span data-inventory-move-target="bannerName" class="ml-1.5 font-semibold text-ink"></span>
+      <p class="text-xs text-ink-muted">Select a container slot to move, or tap elsewhere to cancel.</p>
+    </div>
+
+    <div class="flex shrink-0 items-center gap-2">
+      <div data-inventory-move-target="bannerMoveWrapper">
+        <button type="button"
+                data-action="click->inventory-move#openMoveDialog"
+                title="Move to container"
+                aria-label="Move to container"
+                class="btn btn-armor btn-icon shrink-0">
+          <%= move_icon(classes: "h-4 w-4") %>
+        </button>
+      </div>
+
+      <button type="button"
+              data-action="click->inventory-move#cancelMove"
+              title="Cancel move"
+              aria-label="Cancel move"
+              class="btn btn-danger btn-icon shrink-0">
+        <%= close_icon(classes: "h-4 w-4") %>
+      </button>
+    </div>
+  </div>
+</div>

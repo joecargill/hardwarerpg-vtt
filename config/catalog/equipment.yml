@@ -28,7 +28,7 @@
   petty: false
   tag_names: []
   price: 500
-  description: "Ignore Max CTR cost of one cyberware for a day."
+  description: "Ignore Max CTL cost of one cyberware for a day."
 
 - key: drug-nebulizer
   name: "Drug Nebulizer"

@@ -1,9 +1,9 @@
 <%# locals: (item:) %>
 <%
-  panel_classes = item.depleted? ? "border-rose-500/45 bg-rose-950/35 text-rose-200" : "border-stone-700 bg-stone-950/80 text-stone-200"
-  btn_classes = item.depleted? ? "border-rose-500/45 bg-rose-950/60 text-rose-200 hover:bg-rose-500/25" : "border-stone-700 bg-stone-800 text-stone-100 hover:border-amber-500/60 hover:text-amber-300"
+  panel_classes = item.depleted? ? "border-wound-border bg-wound-surface text-wound-ink" : "border-line bg-surface-well text-ink"
+  btn_classes = item.depleted? ? "btn-wound" : "btn-secondary"
 %>
-<div class="flex items-center justify-between gap-4 rounded-2xl border px-4 py-3 <%= panel_classes %>">
+<div class="flex items-center justify-between gap-4 rounded-inner border px-4 py-3 <%= panel_classes %>">
   <%= button_to "−", item_uses_path(item),
         method: :patch,
         params: { delta: -1 },
@@ -11,8 +11,8 @@
         title: "Decrease uses",
         "aria-label": "Decrease uses for #{item.name}",
         form: { class: "inline-flex", data: { keep_dialog_open: "true" } },
-        class: "inline-flex h-14 w-14 cursor-pointer items-center justify-center rounded-xl border font-mono text-2xl font-bold transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-35 #{btn_classes}" %>
-  <div class="text-center select-none">
+        class: "btn btn-stepper-lg #{btn_classes}" %>
+  <div class="select-none text-center">
     <span class="font-mono text-xl font-bold" title="<%= item.uses_label %> uses"><%= item.uses_label %> uses</span>
   </div>
   <%= button_to "+", item_uses_path(item),
@@ -22,5 +22,5 @@
         title: "Increase uses",
         "aria-label": "Increase uses for #{item.name}",
         form: { class: "inline-flex", data: { keep_dialog_open: "true" } },
-        class: "inline-flex h-14 w-14 cursor-pointer items-center justify-center rounded-xl border font-mono text-2xl font-bold transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-35 #{btn_classes}" %>
+        class: "btn btn-stepper-lg #{btn_classes}" %>
 </div>

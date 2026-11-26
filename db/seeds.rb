@@ -13,6 +13,8 @@ def add_catalog_item!(container, key, slot_position: nil, petty: nil, uses: nil)
     cyberware_subtypes: entry.cyberware_subtypes,
     die_sides: entry.die_sides,
     dual_wield: entry.dual_wield,
+    trigger_die_sides: entry.trigger_die_sides,
+    trigger_effect: entry.trigger_effect,
     protection_type: entry.protection_type,
     protection_option: entry.protection_option,
     uses: uses,
@@ -143,11 +145,15 @@ if party.characters.empty?
   add_catalog_item!(van, "rifle-ammo", slot_position: 2)
   add_catalog_item!(van, "cutting-torch", slot_position: 3)
   add_catalog_item!(van, "keycard-skimmer", slot_position: 4)
+  add_catalog_item!(van, "deftech-g1-launcher", slot_position: 5)
+  add_catalog_item!(van, "kinetic-barrier", slot_position: 7)
 
   add_catalog_item!(vault, "assault-suit", slot_position: 0)
   add_catalog_item!(vault, "onosen-viii-cyberdeck", slot_position: 2)
   add_catalog_item!(vault, "blackout", slot_position: 4)
   add_catalog_item!(vault, "neurodampers", slot_position: 5)
+  add_catalog_item!(vault, "projectile-launch-system", slot_position: 6)
+  add_catalog_item!(vault, "molly-razors", slot_position: 7)
 
   # Sample trashed item so Trash restore is immediately visible
   discarded = add_catalog_item!(heavy.pack, "stimpak", slot_position: 9, uses: 0)
@@ -191,3 +197,5 @@ if syndicate.characters.empty?
   add_catalog_item!(syndicate_van, "mechanical-lockpick-kit", slot_position: 0)
   add_catalog_item!(syndicate_van, "grappling-hook", slot_position: 1)
 end
+
+DemoSandbox.reset! if DemoSandbox.enabled?

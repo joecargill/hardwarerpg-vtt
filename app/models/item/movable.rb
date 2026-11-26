@@ -1,14 +1,50 @@
 module Item::Movable
   extend ActiveSupport::Concern
 
-  def move_to!(target_container:, slot_position: nil, petty: false)
+  # A container the item could be sent to from the move form. Full and current
+  # containers are still listed so the player can see why they're unavailable.
+  Destination = Data.define(:container, :status) do
+    def selectable?
+      status == :available
+    end
+
+    def full?
+      status == :full
+    end
+
+    def current?
+      status == :current
+    end
+  end
+
+  def move_destinations
+    character_packs = party.characters.includes(:pack)
+                           .sort_by { |character| character.name.downcase }
+                           .filter_map(&:pack)
+    character_cyberware = if cyberware?
+      party.characters.includes(:installed_cyberware)
+           .sort_by { |character| character.name.downcase }
+           .filter_map(&:installed_cyberware)
+    else
+      []
+    end
+    party_containers = party.containers.sort_by { |container| container.name.downcase }
+
+    (character_packs + character_cyberware + party_containers).map do |candidate|
+      Destination.new(container: candidate, status: destination_status_for(candidate))
+    end
+  end
+
+  def move_to!(target_container:, slot_position: nil, petty: nil)
     unless target_container.party_id == party_id
       errors.add(:container, "must belong to the same party")
       raise ActiveRecord::RecordInvalid, self
     end
 
-    if condition?
-      errors.add(:base, "#{condition_label} cannot be moved")
+    is_petty = petty.nil? ? (slot_position.blank? && petty? && target_container.supports_petty?) : (ActiveModel::Type::Boolean.new.cast(petty) == true)
+
+    if condition? && (target_container.id != container_id || is_petty)
+      errors.add(:base, "#{condition_label} can only be moved within its character's inventory")
       raise ActiveRecord::RecordInvalid, self
     end
 
@@ -16,8 +52,6 @@ module Item::Movable
       errors.add(:base, "Only Cyberware items can be placed in Installed Cyberware")
       raise ActiveRecord::RecordInvalid, self
     end
-
-    is_petty = ActiveModel::Type::Boolean.new.cast(petty)
 
     if is_petty
       move_to_petty!(target_container)
@@ -27,9 +61,22 @@ module Item::Movable
   end
 
   private
+    def destination_status_for(candidate)
+      return :current if active? && candidate.id == container_id
+      return :available if petty? && candidate.supports_petty?
+
+      needed_size = bulky? && !candidate.character_cyberware? ? 2 : 1
+      candidate.has_space_for?(needed_size, excluding: self) ? :available : :full
+    end
+
     def move_to_petty!(target_container)
       unless target_container.supports_petty?
-        errors.add(:petty, "items can only be placed in a character's petty area")
+        errors.add(:petty, "items cannot be stored in #{target_container.display_label}")
+        raise ActiveRecord::RecordInvalid, self
+      end
+
+      unless Item::PETTY_CATEGORIES.include?(item_category)
+        errors.add(:petty, "items can only be Gear or Consumable")
         raise ActiveRecord::RecordInvalid, self
       end
 
@@ -40,7 +87,8 @@ module Item::Movable
           petty: true,
           bulky: false,
           tag_names: [],
-          trashed_at: nil
+          trashed_at: nil,
+          trashed_from_label: nil
         )
       end
     end
@@ -59,7 +107,7 @@ module Item::Movable
         occupant = requested_slot.present? ? target_container.item_at(requested_slot) : nil
 
         if occupant == self
-          update!(trashed_at: nil) if trashed?
+          update!(trashed_at: nil, trashed_from_label: nil) if trashed?
           return true
         end
 
@@ -95,15 +143,16 @@ module Item::Movable
         slot_position: resolved_slot,
         petty: false,
         bulky: effective_bulky,
-        trashed_at: nil
+        trashed_at: nil,
+        trashed_from_label: nil
       )
     end
 
     def swap_with!(occupant, target_container, requested_slot)
       needed_size = bulky? ? 2 : 1
 
-      if occupant.condition?
-        errors.add(:base, "Cannot swap with a #{occupant.condition_label}")
+      if occupant.condition? && (container_id != target_container.id || petty? || trashed?)
+        errors.add(:base, "Cannot swap with a #{occupant.condition_label} from another container")
         raise ActiveRecord::RecordInvalid, self
       end
 
@@ -131,7 +180,8 @@ module Item::Movable
           container: target_container,
           slot_position: resolved_slot,
           petty: false,
-          trashed_at: nil
+          trashed_at: nil,
+          trashed_from_label: nil
         )
         return
       end
@@ -142,6 +192,11 @@ module Item::Movable
 
       if source_container.character_cyberware? && !occupant.cyberware?
         errors.add(:base, "Only Cyberware items can be placed in Installed Cyberware")
+        raise ActiveRecord::RecordInvalid, self
+      end
+
+      if source_petty && !Item::PETTY_CATEGORIES.include?(occupant.item_category)
+        errors.add(:base, "Only Gear and Consumable items can be moved into Petty items")
         raise ActiveRecord::RecordInvalid, self
       end
 
@@ -183,7 +238,8 @@ module Item::Movable
         container: target_container,
         slot_position: self_slot,
         petty: false,
-        trashed_at: nil
+        trashed_at: nil,
+        trashed_from_label: nil
       )
     end
 end

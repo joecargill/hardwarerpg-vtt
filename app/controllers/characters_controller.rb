@@ -1,5 +1,5 @@
 class CharactersController < ApplicationController
-  before_action :set_party, only: %i[ create destroy ]
+  before_action :set_party, only: %i[ new create destroy ]
   before_action :require_game_master, only: :destroy
 
   def index
@@ -21,13 +21,31 @@ class CharactersController < ApplicationController
     @trashed_items = @character.party.trashed_items.to_a
   end
 
+  def new
+    @membership = @party.membership_for(Current.user)
+    @draft = Character::Draft.roll(name: params[:name])
+  end
+
   def create
-    @character = @party.build_character_for(user: Current.user, **character_params.to_h.symbolize_keys)
-    if @character.save
-      redirect_to @party
+    if params[:draft_token].present?
+      @draft = Character::Draft.from_token(params[:draft_token], name: character_params[:name])
+      @character = @draft.create_for!(party: @party, user: Current.user)
+      redirect_to @party, notice: "#{@character.name} joined #{@party.name}."
     else
-      redirect_to @party, alert: @character.errors.full_messages.to_sentence
+      @character = @party.build_character_for(user: Current.user, **character_params.to_h.symbolize_keys)
+      if @character.save
+        redirect_to @party
+      else
+        redirect_to @party, alert: @character.errors.full_messages.to_sentence
+      end
     end
+  rescue ActiveRecord::RecordInvalid => e
+    @character = e.record
+    @membership = @party.membership_for(Current.user)
+    render :new, status: :unprocessable_entity
+  rescue ActiveSupport::MessageVerifier::InvalidSignature
+    redirect_to new_party_character_path(@party, name: character_params[:name]),
+                alert: "Character roll expired. Here is a fresh roll."
   end
 
   def destroy

@@ -1,22 +1,30 @@
-<%# locals: (party:, trashed_items:) %>
+<%# locals: (party:, trashed_items:, can_empty: false) %>
 <section id="party_trash"
          data-drop-kind="trash"
-         class="rounded-2xl border border-dashed border-stone-700 bg-stone-900/50 p-4 transition-all">
-  <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+         class="panel-dashed p-4 transition-all">
+  <div class="mb-3 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
     <div class="flex items-center gap-2">
-      <svg class="h-4 w-4 text-rose-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-        <path fill-rule="evenodd" d="M8.75 1A2.75 2.75 0 006 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 10.23 1.482l.149-.022.841 10.518A2.75 2.75 0 007.596 19h4.807a2.75 2.75 0 002.742-2.53l.841-10.52.149.023a.75.75 0 00.23-1.482A41.03 41.03 0 0014 4.193V3.75A2.75 2.75 0 0011.25 1h-2.5zM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4zM8.58 7.72a.75.75 0 00-1.5.06l.3 7.5a.75.75 0 101.5-.06l-.3-7.5zm4.34.06a.75.75 0 10-1.5-.06l-.3 7.5a.75.75 0 101.5.06l.3-7.5z" clip-rule="evenodd" />
-      </svg>
-      <h2 class="text-sm font-bold uppercase tracking-wider text-stone-300">
-        Trash
-      </h2>
-      <span class="rounded-full bg-stone-800 px-2 py-0.5 text-xs text-stone-400">
+      <%= trash_icon(classes: "h-4 w-4 text-wound-ink") %>
+      <h2 class="section-title">Trash</h2>
+      <span class="badge badge-neutral font-mono">
         <%= trashed_items.size %>
       </span>
     </div>
-    <p class="text-xs text-stone-500">
-      Move an item onto Trash to discard, or click Restore / move a trashed item back into any slot.
-    </p>
+
+    <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+      <p class="text-xs text-ink-muted">
+        Move an item onto Trash to discard it. View a trashed item to restore or move it.
+      </p>
+      <% if can_empty && trashed_items.any? %>
+        <%= button_to "Empty trash", party_trash_path(party),
+              method: :delete,
+              form: {
+                class: "w-full sm:w-auto",
+                data: { turbo_confirm: "Permanently delete all #{pluralize(trashed_items.size, 'item')} in the trash? This cannot be undone." }
+              },
+              class: "btn btn-danger-soft btn-sm w-full sm:w-auto" %>
+      <% end %>
+    </div>
   </div>
 
   <% if trashed_items.any? %>
@@ -26,55 +34,46 @@
           <div data-item-id="<%= item.id %>"
                data-item-name="<%= item.name %>"
                data-item-url="<%= item_path(item) %>"
-               data-action="pointerdown->inventory-move#handlePointerDown click->inventory-move#handleItemClick dragstart->inventory-move#preventNativeDrag"
-               class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-stone-800 bg-stone-950/80 px-3 py-1.5 text-sm text-stone-300 transition hover:border-amber-500/40">
+               data-action="click->inventory-move#handleItemClick dragstart->inventory-move#preventNativeDrag"
+               class="trash-item">
             <div class="flex flex-col">
               <%= link_to item.name, item_path(item),
                     draggable: false,
                     data: { turbo_frame: "item_editor_frame" },
-                    class: "font-medium text-stone-200 transition hover:text-amber-300 focus:outline-none focus-visible:text-amber-300" %>
-              <% traits = [] %>
-              <% traits << "petty" if item.petty? %>
-              <% traits << "bulky" if item.bulky? %>
-              <% traits << item.die_label if item.has_die? %>
-              <% traits << item.protection_label if item.protection? %>
-              <% traits << "#{item.uses_label} uses" if item.has_uses? %>
-              <% item.tag_names.each { |tag| traits << item.tag_label(tag) } %>
-              <span class="text-[10px] text-stone-500">
-                from <%= item.container.display_label %><%= " (#{traits.join(', ')})" if traits.any? %>
+                    class: "font-medium text-ink transition hover:text-ink-muted focus:outline-none" %>
+              <span class="text-[10px] text-ink-subtle">
+                from <%= item.source_label %>
               </span>
             </div>
 
-            <div class="flex items-center gap-1.5 ml-2">
-              <div data-move-view-action class="shrink-0">
+            <div data-move-view-action class="ml-2 shrink-0">
+              <div class="flex items-center gap-1.5">
                 <%= link_to item_path(item),
                       draggable: false,
                       data: { turbo_frame: "item_editor_frame", move_view_trigger: true },
                       title: "View #{item.name}",
                       "aria-label": "View #{item.name}",
-                      class: "flex h-10 w-10 cursor-pointer items-center justify-center rounded-md border border-amber-400/70 bg-amber-500/20 text-amber-200 transition hover:bg-amber-500/35 hover:text-amber-100" do %>
+                      class: "btn btn-elevated btn-icon" do %>
                   <%= eye_icon(classes: "h-4 w-4") %>
                 <% end %>
+
+                <%= button_to item_trashing_path(item),
+                      method: :delete,
+                      form: { class: "inline-flex" },
+                      data: { move_inline_action: true },
+                      title: "Restore #{item.name}",
+                      "aria-label": "Restore #{item.name}",
+                      class: "btn btn-positive btn-icon" do %>
+                  <%= restore_icon(classes: "h-4 w-4") %>
+                <% end %>
               </div>
-
-              <%= button_to "Restore", item_trashing_path(item), method: :delete,
-                    class: "cursor-pointer rounded bg-emerald-500/15 border border-emerald-500/30 min-h-10 px-3 py-1.5 sm:min-h-0 sm:px-2 sm:py-1 text-xs font-medium text-emerald-300 transition hover:bg-emerald-500/25" %>
-
-              <%= button_to item_path(item), method: :delete,
-                    title: "Delete permanently",
-                    "aria-label": "Permanently delete #{item.name}",
-                    class: "inline-flex h-10 w-10 items-center justify-center sm:h-auto sm:w-auto cursor-pointer rounded sm:p-1 text-stone-500 transition hover:bg-rose-500/20 hover:text-rose-400" do %>
-                <svg class="h-4 w-4 sm:h-3.5 sm:w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                  <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
-                </svg>
-              <% end %>
             </div>
           </div>
         </div>
       <% end %>
     </div>
   <% else %>
-    <p class="py-3 text-center text-xs text-stone-600">
+    <p class="py-3 text-center text-xs text-ink-subtle">
       Trash is empty. Move an item here to remove it from an inventory.
     </p>
   <% end %>

@@ -23,12 +23,12 @@ module Item::Trashable
   def restore!
     return true if active?
 
-    if petty? && container.supports_petty?
-      return update!(trashed_at: nil, slot_position: nil)
+    if petty? && container&.supports_petty?
+      return update!(trashed_at: nil, trashed_from_label: nil, slot_position: nil)
     end
 
     needed_size = bulky? ? 2 : 1
-    target_container = if container.accepts_item?(self) && container.has_space_for?(needed_size)
+    target_container = if container.present? && container.accepts_item?(self) && container.has_space_for?(needed_size)
       container
     else
       party.all_containers.order(:id).detect { |c| c.accepts_item?(self) && c.has_space_for?(needed_size) }
@@ -49,6 +49,7 @@ module Item::Trashable
       update!(
         container: target_container,
         trashed_at: nil,
+        trashed_from_label: nil,
         slot_position: resolved_slot,
         petty: false
       )

@@ -1,15 +1,14 @@
 <%# locals: (character:) %>
 <section id="<%= dom_id(character, :stats) %>"
          aria-label="Attributes, Stamina, Armor, and Buffer"
-         class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-  <% Character::Stats::STATS.each do |stat| %>
+         class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
+  <% %w[ agility body control stamina ].each do |stat| %>
     <% current = character.effective_stat(stat) %>
     <% maximum = character.max_stat(stat) %>
     <% base = character.base_stat(stat) %>
     <% stamina_locked = stat == "stamina" && character.inventory_full? %>
-    <div id="<%= dom_id(character, stat) %>"
-         class="flex flex-col items-center justify-between rounded-2xl border border-stone-800 bg-stone-900/75 px-3 py-3.5 shadow-lg">
-      <span class="text-xs font-bold uppercase tracking-widest <%= stat == 'stamina' ? 'text-amber-400' : 'text-stone-400' %>">
+    <div id="<%= dom_id(character, stat) %>" class="stat-tile">
+      <span class="kicker <%= 'text-ink' if stat == 'stamina' %>">
         <%= Character::Stats::STAT_LABELS[stat] %>
       </span>
 
@@ -20,11 +19,11 @@
               disabled: stamina_locked || current <= 0,
               title: "Decrease #{Character::Stats::STAT_LABELS[stat]}",
               "aria-label": "Decrease #{Character::Stats::STAT_LABELS[stat]}",
-              class: "inline-flex h-10 w-10 sm:h-7 sm:w-7 cursor-pointer items-center justify-center rounded-lg border border-stone-700 bg-stone-800 font-mono text-base sm:text-sm font-bold text-stone-200 transition hover:border-amber-500/60 hover:text-amber-300 disabled:cursor-not-allowed disabled:opacity-30" %>
+              class: "btn btn-secondary btn-stepper" %>
 
         <div class="min-w-[3.25rem] text-center font-mono">
-          <span class="text-xl font-bold text-stone-100"><%= current %></span>
-          <span class="text-xs text-stone-500">/ <%= maximum %></span>
+          <span class="text-xl font-bold text-ink"><%= current %></span>
+          <span class="text-xs text-ink-subtle">/ <%= maximum %></span>
         </div>
 
         <%= button_to "+", character_stat_path(character, stat),
@@ -33,10 +32,10 @@
               disabled: stamina_locked || current >= maximum,
               title: "Increase #{Character::Stats::STAT_LABELS[stat]}",
               "aria-label": "Increase #{Character::Stats::STAT_LABELS[stat]}",
-              class: "inline-flex h-10 w-10 sm:h-7 sm:w-7 cursor-pointer items-center justify-center rounded-lg border border-stone-700 bg-stone-800 font-mono text-base sm:text-sm font-bold text-stone-200 transition hover:border-amber-500/60 hover:text-amber-300 disabled:cursor-not-allowed disabled:opacity-30" %>
+              class: "btn btn-secondary btn-stepper" %>
       </div>
 
-      <div class="mt-1.5 flex items-center gap-3 text-[10px] uppercase tracking-wider text-stone-500">
+      <div class="mt-1.5 flex items-center gap-3 font-mono text-[10px] uppercase tracking-wider text-ink-subtle">
         <% if base.present? %>
           <span>Base <%= base %></span>
         <% else %>
@@ -46,37 +45,23 @@
     </div>
   <% end %>
 
-  <div id="<%= dom_id(character, :armor) %>"
-       class="flex flex-col items-center justify-between rounded-2xl border border-stone-800 bg-stone-900/75 px-3 py-3.5 shadow-lg">
-    <span class="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-widest text-sky-400">
-      <%= shield_icon(classes: "h-3.5 w-3.5") %>
-      <span>Armor</span>
-    </span>
-
-    <div class="mt-2 text-center font-mono">
-      <span class="text-xl font-bold text-stone-100"><%= character.armor %></span>
-      <span class="text-xs text-stone-500">/ <%= Character::Stats::MAX_ARMOR %></span>
+  <div class="stat-tile col-span-2 gap-2 sm:col-span-1">
+    <div id="<%= dom_id(character, :armor) %>" class="flex w-full items-center justify-between gap-2">
+      <span class="inline-flex items-center gap-1 font-mono text-xs font-bold uppercase tracking-widest text-armor-ink">
+        <%= shield_icon(classes: "h-3.5 w-3.5") %>
+        <span>Armor</span>
+      </span>
+      <span class="font-mono text-lg font-bold text-ink"><%= character.armor %></span>
     </div>
 
-    <div class="mt-1.5 text-[10px] uppercase tracking-wider text-stone-500">
-      <span>From Gear</span>
-    </div>
-  </div>
+    <div class="w-full border-t border-line"></div>
 
-  <div id="<%= dom_id(character, :buffer) %>"
-       class="flex flex-col items-center justify-between rounded-2xl border border-stone-800 bg-stone-900/75 px-3 py-3.5 shadow-lg">
-    <span class="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-widest text-teal-400">
-      <%= buffer_icon(classes: "h-3.5 w-3.5") %>
-      <span>Buffer</span>
-    </span>
-
-    <div class="mt-2 text-center font-mono">
-      <span class="text-xl font-bold text-stone-100"><%= character.buffer %></span>
-      <span class="text-xs text-stone-500">/ <%= Character::Stats::MAX_BUFFER %></span>
-    </div>
-
-    <div class="mt-1.5 text-[10px] uppercase tracking-wider text-stone-500">
-      <span>From Gear</span>
+    <div id="<%= dom_id(character, :buffer) %>" class="flex w-full items-center justify-between gap-2">
+      <span class="inline-flex items-center gap-1 font-mono text-xs font-bold uppercase tracking-widest text-buffer-ink">
+        <%= buffer_icon(classes: "h-3.5 w-3.5") %>
+        <span>Buffer</span>
+      </span>
+      <span class="font-mono text-lg font-bold text-ink"><%= character.buffer %></span>
     </div>
   </div>
 </section>

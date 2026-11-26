@@ -19,6 +19,8 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_select "a[href='#{new_character_condition_path(@bram, kind: 'wound')}'][data-turbo-frame='item_editor_frame']", text: "+ Wound"
     assert_select "a[href='#{new_character_condition_path(@bram, kind: 'strain')}'][data-turbo-frame='item_editor_frame']", text: "+ Strain"
     assert_select "#character_#{@bram.id} header", text: /Player:\s*Alice/
+    assert_select "#character_#{@bram.id} header span.font-medium.text-ink", text: "Alice"
+    assert_select "#character_#{@bram.id} header span.badge-hack", count: 0
     assert_select "#character_#{@bram.id} header", text: /Creds/
     assert_select "#character_#{@bram.id} header", text: /Slots/
   end
@@ -95,15 +97,28 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_equal 350, @party.reload.gold
   end
 
-  test "creating party container from presets and custom container modal" do
+  test "creating, editing, and deleting shared storage containers via modal" do
     get party_path(@party)
     assert_response :success
+    assert_select "h2", text: /Shared Storage/
+    assert_select "h2", text: /Party Shared Storage/, count: 0
+    assert_select "a[href='#{new_party_container_path(@party, preset: 'van')}'][data-turbo-frame='item_editor_frame']", text: "+ Van (10)"
     assert_select "a[href='#{new_party_container_path(@party)}'][data-turbo-frame='item_editor_frame']", text: "+ Custom Container"
+    assert_select "##{ActionView::RecordIdentifier.dom_id(@car)} header span", text: "car", count: 0
+    assert_select "##{ActionView::RecordIdentifier.dom_id(@car)} header a[href='#{edit_party_container_path(@party, @car)}'][data-turbo-frame='item_editor_frame']"
+
+    get new_party_container_path(@party, preset: "van"), headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :success
+    assert_select "turbo-frame#item_editor_frame" do
+      assert_select "h2", text: "New Container"
+      assert_select "input[name='container[name]'][value='Van'][required]"
+      assert_select "input[type='number'][name='container[capacity]'][value='10']"
+    end
 
     get new_party_container_path(@party), headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_response :success
     assert_select "turbo-frame#item_editor_frame" do
-      assert_select "h2", text: "New Custom Container"
+      assert_select "h2", text: "New Container"
       assert_select "input[name='container[name]'][required]"
       assert_select "input[type='number'][name='container[capacity]']"
       assert_select "button[type='button'][data-action='click->item-dialog#decrementNumber']"
@@ -112,12 +127,55 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     end
 
     assert_difference -> { @party.containers.count }, 2 do
-      post party_containers_path(@party), params: { preset: "van" }
+      post party_containers_path(@party), params: { container: { name: "Armored Van", capacity: 10, kind: "van" } }
       post party_containers_path(@party), params: { container: { name: "Safehouse", capacity: 12 } }
     end
 
-    assert_equal 10, @party.containers.find_by!(name: "Van").capacity
+    armored_van = @party.containers.find_by!(name: "Armored Van")
+    assert_equal 10, armored_van.capacity
     assert_equal 12, @party.containers.find_by!(name: "Safehouse").capacity
+
+    rope = armored_van.add_item!(name: "Grapple Line", slot_position: 8)
+    get edit_party_container_path(@party, armored_van), headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :success
+    assert_select "h2", text: "Edit Container"
+    assert_select "form[action='#{party_container_path(@party, armored_van)}'][data-turbo-confirm] button", text: "Delete Container"
+
+    # Shrinking capacity below occupied count fails cleanly
+    patch party_container_path(@party, armored_van), params: { container: { name: "Small Van", capacity: 0 } }, headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :unprocessable_entity
+    assert_equal "Armored Van", armored_van.reload.name
+
+    # Shrinking capacity to 4 compacts out-of-bounds item into slot 0
+    patch party_container_path(@party, armored_van), params: { container: { name: "Compact Van", capacity: 4 } }
+    assert_redirected_to party_path(@party)
+    assert_equal "Compact Van", armored_van.reload.name
+    assert_equal 4, armored_van.capacity
+    assert_equal 0, rope.reload.slot_position
+
+    # Duplicate shared container name is rejected with 422
+    assert_no_difference -> { @party.containers.count } do
+      post party_containers_path(@party), params: { container: { name: "Compact Van", capacity: 6 } }, headers: { "Turbo-Frame" => "item_editor_frame" }
+    end
+    assert_response :unprocessable_entity
+    assert_select "[role='alert']", text: /already used by another container/
+
+    # Deleting shared container moves its items to Trash instead of deleting them permanently
+    assert_difference -> { @party.containers.count }, -1 do
+      assert_no_difference -> { Item.count } do
+        delete party_container_path(@party, armored_van)
+      end
+    end
+    assert_redirected_to party_path(@party)
+    assert rope.reload.trashed?
+    assert_nil rope.container_id
+    assert_equal "Compact Van", rope.source_label
+
+    # Trashed item from a deleted container can still be restored to another available container
+    delete item_trashing_path(rope)
+    assert_redirected_to party_path(@party)
+    assert rope.reload.active?
+    assert_not_nil rope.container
   end
 
   test "editing an item name and bulky status via PATCH" do
@@ -132,18 +190,40 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_equal 8, item.slot_position
   end
 
-  test "viewing standalone character sheet shows BOD/AGL/CTL/Stamina, Armor, Buffer, and Installed Cyberware" do
+  test "viewing standalone character sheet shows AGL/BOD/CTL/Stamina, compact Armor/Buffer values, single header, and cyberware sidebar" do
     get character_path(@bram)
     assert_response :success
     assert_select "h1", "Bram"
     assert_select "a[href=?]", party_path(@party)
+    assert_select "#stats_character_#{@bram.id}.md\\:grid-cols-5"
+    stat_ids = css_select("#stats_character_#{@bram.id} > div").map { |el| el["id"] }.compact
+    assert_equal [
+      "agility_character_#{@bram.id}",
+      "body_character_#{@bram.id}",
+      "control_character_#{@bram.id}",
+      "stamina_character_#{@bram.id}"
+    ], stat_ids
     assert_select "#body_character_#{@bram.id}", text: /Base 14/
     assert_select "#agility_character_#{@bram.id}", text: /Base 11/
     assert_select "#control_character_#{@bram.id}", text: /Base 9/
     assert_select "#stamina_character_#{@bram.id}", text: /Cur \/ Max/
-    assert_select "#armor_character_#{@bram.id}"
-    assert_select "#buffer_character_#{@bram.id}"
+    assert_select "#armor_character_#{@bram.id}", text: /0/
+    assert_select "#armor_character_#{@bram.id}", text: /\/ 3/, count: 0
+    assert_select "#buffer_character_#{@bram.id}", text: /0/
+    assert_select "#buffer_character_#{@bram.id}", text: /\/ 3/, count: 0
+    assert_select "#character_#{@bram.id} header h3", count: 0
+    assert_select "#character_#{@bram.id} header", text: /Player:/, count: 0
     assert_select "#installed_cyberware_character_#{@bram.id}[data-drop-kind='cyberware']"
+  end
+
+  test "party view has collapsible Party Members and Shared Storage sections and dense grid" do
+    get party_path(@party)
+    assert_response :success
+    assert_select "button[data-action='click->section-toggle#toggle'][data-move-passthrough='true'][aria-label='Toggle Party Members']"
+    assert_select "button[data-action='click->section-toggle#toggle'][data-move-passthrough='true'][aria-label='Toggle Shared Storage']"
+    assert_select "[data-section-toggle-key-value='party-#{@party.id}-storage'] .grid-flow-dense"
+    assert_select "#container_#{@car.id} [data-drop-kind='petty'] a[href='#{new_container_item_path(@car, petty: true)}']", text: "+ Add petty"
+    assert_select "#character_#{@bram.id} [data-petty-list].flex.flex-wrap"
   end
 
   test "adjusting character stats via PATCH" do
@@ -183,10 +263,10 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     strain = @bram.pack.items.active.strains.first!
     assert_equal 4, wound.condition_value
     assert_equal "cutting", wound.condition_source
-    assert_equal 9, wound.slot_position
+    assert_equal 0, wound.slot_position
     assert_equal 2, strain.condition_value
     assert_equal "stress", strain.condition_source
-    assert_equal 8, strain.slot_position
+    assert_equal 1, strain.slot_position
 
     patch character_condition_path(@bram, strain), params: { condition_value: 11 }
     assert_redirected_to character_path(@bram)
@@ -200,7 +280,15 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "span.font-medium:not(.italic)", text: "Wound (4)"
     assert_select "span.font-medium:not(.italic)", text: "Strain (11)"
-    assert_select "p", text: /Cutting · Heavy blood loss/
+    assert_select "p", text: "Heavy blood loss"
+    assert_select "p", text: /Cutting ·/, count: 0
+    assert_select "p", text: /Stress ·/, count: 0
+
+    get character_condition_path(@bram, wound), headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :success
+    assert_select "header button[aria-label='Close']"
+    assert_select "header button[aria-label='Delete #{wound.display_name}']", count: 0
+    assert_select "footer form[action='#{character_condition_path(@bram, wound)}'] button[aria-label='Delete #{wound.display_name}']"
 
     assert_difference -> { @bram.pack.items.active.conditions.count }, -2 do
       delete character_condition_path(@bram, wound)
@@ -327,7 +415,9 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     end
     assert_select "input[name='item[name]'][value='Carbine'][role='combobox'][aria-controls='catalog_suggestions_listbox']"
     assert_select "input[type='radio'][name='item[item_category]']", count: 6
-    assert_select "input[type='checkbox'][name='item[cyberware_subtypes][]']", count: 3
+    assert_select "input[type='checkbox'][name='item[cyberware_subtypes][]']", count: 4
+    assert_select "input[type='hidden'][name='item[trigger_die_sides]'][value='4']"
+    assert_select "textarea[name='item[trigger_effect]']"
     assert_select "input[type='radio'][name='item[protection_type]']", count: 2
     assert_select "input[type='hidden'][name='item[die_sides]'][value='4']"
     assert_select "input#item_dual_wield_toggle[type='checkbox'][data-action='change->item-dialog#toggleDualWield']"
@@ -336,10 +426,33 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_select "input#item_protection_bonus_toggle[type='checkbox'][data-action='change->item-dialog#toggleProtectionBonus']"
     assert_select "input[type='hidden'][name='item[uses_max]'][value='1']"
 
+    assert_select "span", text: "Type"
+    assert_select "span", text: "Size"
+    assert_select "input[type='radio'][name='item_size']", count: 3
+    assert_select "input#item_size_standard[type='radio'][value='standard'][checked]"
+    assert_select "input[type='hidden'][name='item[bulky]'][value='0']"
+    assert_select "input[type='hidden'][name='item[petty]'][value='0']"
+
     get new_container_item_path(@bram.pack), params: { petty: "1", name: "Charm" }
     assert_response :success
     assert_select "input[name='item[name]'][value='Charm']"
-    assert_select "input[name='item[tag_names][]']", count: 0
+    assert_select "input#item_size_petty[type='radio'][value='petty'][checked]"
+    assert_select "input[type='hidden'][name='item[petty]'][value='1']"
+    assert_select "[data-item-dialog-target='gearTagsPanel'].hidden"
+    assert_select "[data-item-dialog-target='nonPettyCategoryOption'].hidden", count: 4
+
+    # Creating from a slot with petty=true places in Petty; removing petty moves to slot
+    post container_items_path(@bram.pack), params: {
+      item: { name: "Pocket Lighter", slot_position: 4, petty: "1", item_category: "gear" }
+    }
+    lighter = @bram.pack.items.active.find_by!(name: "Pocket Lighter")
+    assert lighter.petty?
+    assert_nil lighter.slot_position
+
+    patch item_path(lighter), params: { item: { name: "Pocket Lighter", petty: "0", item_category: "gear" } }
+    assert_redirected_to party_path(@party)
+    assert_not lighter.reload.petty?
+    assert_not_nil lighter.slot_position
   end
 
   test "creating, viewing, and editing protection, cyberware, hack, and consumable items via modal workflow" do
@@ -380,9 +493,13 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "turbo-frame#item_editor_frame" do
       assert_select "header" do
-        assert_select "form[action='#{item_trashing_path(armor)}'] button[aria-label='Delete #{armor.name}'] svg"
-        assert_select "a[href='#{edit_item_path(armor)}'][data-turbo-frame='item_editor_frame'][aria-label='Edit #{armor.name}'] svg"
         assert_select "button[aria-label='Close']"
+        assert_select "a[href='#{edit_item_path(armor)}']", count: 0
+      end
+      assert_select "footer" do
+        assert_select "form[action='#{item_trashing_path(armor)}'] button[aria-label='Delete #{armor.name}'] svg"
+        assert_select "a[href='#{edit_item_move_path(armor)}'][data-turbo-frame='item_editor_frame'][aria-label='Move #{armor.name}'] svg"
+        assert_select "a[href='#{edit_item_path(armor)}'][data-turbo-frame='item_editor_frame'][aria-label='Edit #{armor.name}'] svg"
       end
       assert_select "h2", text: "Powered Armor"
       assert_select "span", text: "2 Armor"
@@ -392,6 +509,14 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     get edit_item_path(armor)
     assert_response :success
     assert_select "turbo-frame#item_editor_frame" do
+      assert_select "header a[href='#{item_path(armor)}']", count: 0
+      assert_select "footer.grid.grid-cols-2" do
+        assert_select "button", text: "Cancel"
+        assert_select "input[type='submit'][value='Save Changes']"
+      end
+      assert_select "footer button", text: "Delete", count: 0
+      assert_select "span", text: /Stacks with base protection/, count: 0
+      assert_select "span", text: /Rolls two weapon dice/, count: 0
       assert_select "input[type='radio'][name='item[item_category]'][value='protection'][checked]"
       assert_select "input[type='radio'][name='item[protection_type]'][value='armor'][checked]"
       assert_select "input[type='hidden'][name='item[protection_option]'][value='2']"
@@ -404,15 +529,22 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
         item: {
           name: "Kinetic Barrier",
           item_category: "cyberware",
-          cyberware_subtypes: [ "", "protection", "weapon" ],
+          cyberware_subtypes: [ "", "protection", "trigger" ],
           protection_type: "armor",
           protection_option: "+1",
-          die_sides: "4"
+          trigger_die_sides: "4",
+          trigger_effect: "Increase to +2 Armor until your next turn."
         }
       }
     end
     assert_equal 3, @bram.armor
     assert_equal 8, @bram.max_stat("control")
+
+    barrier = @bram.installed_cyberware.items.active.last
+    get item_path(barrier), headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :success
+    assert_select "span", text: "d4"
+    assert_select "p", text: "Increase to +2 Armor until your next turn."
 
     # Switch category from Protection -> Hack
     patch item_path(armor), params: {
@@ -593,7 +725,7 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_equal "d8", smgs.die_label
   end
 
-  test "item type icons replace bulky icons in pack and show subtype icons only in installed cyberware" do
+  test "below-name visual tags show type icons and Cyberware only outside Installed Cyberware" do
     weapon = @bram.pack.add_item!(name: "Shotgun", slot_position: 0, bulky: true, item_category: "weapon", die_sides: 8)
     hack = @bram.pack.add_item!(name: "Ping", slot_position: 2, item_category: "hack", die_sides: 4)
     armor = @bram.pack.add_item!(name: "Kevlar Vest", slot_position: 3, bulky: true, item_category: "protection", protection_type: "armor", protection_option: "1")
@@ -602,10 +734,11 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
       name: "Packed Barrier",
       slot_position: 7,
       item_category: "cyberware",
-      cyberware_subtypes: %w[ weapon protection ],
-      die_sides: 4,
+      cyberware_subtypes: %w[ protection trigger ],
       protection_type: "armor",
-      protection_option: "+1"
+      protection_option: "+1",
+      trigger_die_sides: 4,
+      trigger_effect: "Increase to +2 Armor."
     )
     gear = @bram.pack.add_item!(name: "Crowbar", slot_position: 8, item_category: "gear")
     consumable = @bram.pack.add_item!(name: "Medkit", slot_position: 9, item_category: "consumable", uses_max: 3)
@@ -613,17 +746,17 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     installed_hybrid = @bram.installed_cyberware.add_item!(
       name: "Kinetic Barrier",
       item_category: "cyberware",
-      cyberware_subtypes: %w[ weapon protection ],
-      die_sides: 4,
+      cyberware_subtypes: %w[ protection trigger ],
       protection_type: "armor",
-      protection_option: "+1"
+      protection_option: "+1",
+      trigger_die_sides: 4,
+      trigger_effect: "Increase to +2 Armor."
     )
-    installed_buffer = @bram.installed_cyberware.add_item!(
-      name: "Self ICE",
+    installed_weapon = @bram.installed_cyberware.add_item!(
+      name: "Monowire",
       item_category: "cyberware",
-      cyberware_subtypes: [ "protection" ],
-      protection_type: "buffer",
-      protection_option: "+1"
+      cyberware_subtypes: [ "weapon" ],
+      die_sides: 6
     )
     installed_utility = @bram.installed_cyberware.add_item!(
       name: "Smartlink",
@@ -634,26 +767,30 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     get party_path(@party)
     assert_response :success
     assert_select "[title='Bulky (2 slots)']", count: 0
-    assert_select "#card_item_#{weapon.id} span[aria-label='Weapon']"
-    assert_select "#card_item_#{hack.id} span[aria-label='Hack']"
-    assert_select "#card_item_#{armor.id} span[aria-label='Armor']"
-    assert_select "#card_item_#{buffer.id} span[aria-label='Buffer']"
-    assert_select "#card_item_#{packed_cyber.id} span[aria-label='Cyberware']"
-    assert_select "#card_item_#{packed_cyber.id} span[aria-label='Weapon']", count: 0
-    assert_select "#card_item_#{packed_cyber.id} span[aria-label='Armor']", count: 0
-    assert_select "#card_item_#{gear.id} span[aria-label]", count: 0
-    assert_select "#card_item_#{consumable.id} span[aria-label]", count: 0
+    assert_select "[aria-label='Weapon']", count: 0
+    assert_select "[aria-label='Hack']", count: 0
+    assert_select "[aria-label='Cyberware']", count: 0
+
+    assert_select "#card_item_#{weapon.id} span[title='Roll d8']", text: "d8"
+    assert_select "#card_item_#{hack.id} span[title='Hack d4']", text: "d4"
+    assert_select "#card_item_#{armor.id} span[title='1 Armor']", text: "1"
+    assert_select "#card_item_#{buffer.id} span[title='+1 Buffer']", text: "+1"
+    assert_select "#card_item_#{packed_cyber.id} span[title='Cyberware']", text: "Cyberware"
+    assert_select "#card_item_#{packed_cyber.id} span[title='+1 Armor']", text: "+1"
+    assert_select "#card_item_#{packed_cyber.id} span[title='Trigger d4']", text: "d4"
+    assert_select "#card_item_#{gear.id} [data-controller='tag-overflow']", count: 0
+    assert_select "#card_item_#{consumable.id} span", text: "3 uses"
 
     get character_path(@bram)
     assert_response :success
-    assert_select "#card_item_#{installed_hybrid.id} span[aria-label='Weapon']"
-    assert_select "#card_item_#{installed_hybrid.id} span[aria-label='Armor']"
-    assert_select "#card_item_#{installed_hybrid.id} span[aria-label='Cyberware']", count: 0
-    assert_select "#card_item_#{installed_buffer.id} span[aria-label='Buffer']"
-    assert_select "#card_item_#{installed_utility.id} span[aria-label='Cyberware']", count: 0
+    assert_select "#card_item_#{installed_hybrid.id} span[title='Cyberware']", count: 0
+    assert_select "#card_item_#{installed_hybrid.id} span[title='+1 Armor']", text: "+1"
+    assert_select "#card_item_#{installed_hybrid.id} span[title='Trigger d4']", text: "d4"
+    assert_select "#card_item_#{installed_weapon.id} span[title='Roll d6']", text: "d6"
+    assert_select "#card_item_#{installed_utility.id} [data-controller='tag-overflow']", count: 0
   end
 
-  test "inventory items, petty items, and conditions render swipe-to-delete and immovable condition wiring" do
+  test "inventory items, petty items, and conditions render tap-to-move, whole-container targets, and swipe-to-delete" do
     sword = @bram.pack.add_item!(name: "Longsword", slot_position: 0)
     halberd = @bram.pack.add_item!(name: "Halberd", slot_position: 2, bulky: true)
     coin = @bram.pack.add_item!(name: "Coin", petty: true)
@@ -663,17 +800,24 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     get party_path(@party)
     assert_response :success
 
+    assert_select "[data-action*='handlePointerDown']", count: 0
+    assert_select "[data-immovable-slot]", count: 0
+    assert_select "[data-item-immovable]", count: 0
+    assert_select "section#character_#{@bram.id}[data-drop-kind='container'][data-container-id='#{@bram.pack.id}']"
+    assert_select "section#container_#{@car.id}[data-drop-kind='container'][data-container-id='#{@car.id}']"
+
     [ sword, halberd, coin ].each do |item|
       assert_select "#card_item_#{item.id}" do
+        assert_select "[data-item-id='#{item.id}'][data-item-container-id='#{@bram.pack.id}'][data-action='click->inventory-move#handleItemClick dragstart->inventory-move#preventNativeDrag']"
         assert_select "[data-controller='swipe-delete'].swipe-reveal" do
           assert_select "form[action='#{item_trashing_path(item)}'] button[data-swipe-delete-target='deleteButton'][aria-label='Confirm delete #{item.name}'] svg"
         end
       end
     end
 
-    assert_select "[data-drop-kind='slot'][data-immovable-slot='true']" do
+    assert_select "[data-drop-kind='slot'][data-container-id='#{@bram.pack.id}'][data-slot-position='#{wound.slot_position}']" do
       assert_select "#edit_item_#{wound.id}" do
-        assert_select "[data-item-id='#{wound.id}'][data-item-immovable='true'][data-action='click->inventory-move#handleItemClick dragstart->inventory-move#preventNativeDrag']" do
+        assert_select "[data-item-id='#{wound.id}'][data-item-container-id='#{@bram.pack.id}'][data-item-condition='true'][data-action='click->inventory-move#handleItemClick dragstart->inventory-move#preventNativeDrag']" do
           assert_select "[data-move-view-action] a[data-move-view-trigger][href='#{character_condition_path(@bram, wound)}'][data-turbo-frame='item_editor_frame']"
         end
         assert_select "form[action='#{character_condition_path(@bram, wound)}'] button[data-swipe-delete-target='deleteButton'][aria-label='Confirm delete #{wound.display_name}'] svg"

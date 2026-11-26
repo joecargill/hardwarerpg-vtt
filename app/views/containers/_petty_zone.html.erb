@@ -1,0 +1,58 @@
+<%# locals: (container:) %>
+<div class="panel-footer mt-auto transition-all"
+     data-drop-kind="petty"
+     data-container-id="<%= container.id %>">
+  <div class="mb-2 flex items-center justify-between gap-2">
+    <span class="field-label">Petty Items</span>
+  </div>
+
+  <div data-petty-list class="flex flex-wrap items-center justify-start gap-1.5">
+    <% container.petty_items.each do |item| %>
+      <div id="<%= dom_id(item, :card) %>" data-item-card class="w-fit max-w-full">
+        <div data-controller="swipe-delete"
+             data-action="scroll->swipe-delete#handleScroll"
+             class="swipe-reveal swipe-reveal-pill rounded-inner">
+          <div class="swipe-reveal-content">
+            <div data-item-id="<%= item.id %>"
+                 data-item-name="<%= item.name %>"
+                 data-item-url="<%= item_path(item) %>"
+                 data-item-container-id="<%= container.id %>"
+                 data-action="click->inventory-move#handleItemClick dragstart->inventory-move#preventNativeDrag"
+                 class="petty-item inline-flex max-w-full whitespace-nowrap <%= 'petty-item-depleted' if item.depleted? %>">
+              <%= link_to item.name, item_path(item),
+                    draggable: false,
+                    data: { turbo_frame: "item_editor_frame" },
+                    class: "truncate transition hover:text-ink-muted focus:outline-none" %>
+              <% if item.has_uses? || item.protection? || item.has_die? || item.has_trigger? || item.cyberware? %>
+                <div class="flex shrink-0 items-center gap-1">
+                  <%= render "items/badges", item: item %>
+                </div>
+              <% end %>
+              <div data-move-view-action class="shrink-0">
+                <%= link_to item_path(item),
+                      draggable: false,
+                      data: { turbo_frame: "item_editor_frame", move_view_trigger: true },
+                      title: "View #{item.name}",
+                      "aria-label": "View #{item.name}",
+                      class: "btn btn-elevated h-9 w-9 sm:h-7 sm:w-7 p-0" do %>
+                  <%= eye_icon(classes: "h-4 w-4") %>
+                <% end %>
+              </div>
+            </div>
+          </div>
+
+          <%= render "items/swipe_delete_panel",
+                name: item.name,
+                url: item_trashing_path(item),
+                method: :post,
+                pill: true %>
+        </div>
+      </div>
+    <% end %>
+
+    <%= link_to "+ Add petty",
+          new_container_item_path(container, petty: true),
+          data: { turbo_frame: "item_editor_frame" },
+          class: "petty-empty" %>
+  </div>
+</div>

@@ -30,6 +30,11 @@ module Item::Usable
       raise ActiveRecord::RecordInvalid, self
     end
 
+    if trashed?
+      errors.add(:base, "Trashed items cannot be edited")
+      raise ActiveRecord::RecordInvalid, self
+    end
+
     new_uses = (uses.to_i + delta.to_i).clamp(0, uses_max)
     update!(uses: new_uses)
   end
