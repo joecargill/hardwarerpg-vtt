@@ -17,7 +17,7 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 1, ActionMailer::Base.deliveries.size
     mail = ActionMailer::Base.deliveries.last
     assert_equal [ @user.email_address ], mail.to
-    assert_equal "Reset your Hardware RPG VTT password", mail.subject
+    assert_equal "Reset your Terminal password", mail.subject
     assert_match %r{/passwords/.+/edit}, mail.text_part.body.decoded
 
     follow_redirect!

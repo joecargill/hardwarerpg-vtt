@@ -1,19 +1,11 @@
-<% content_for :title, "#{@party.name} — Hardware RPG VTT" %>
+<% content_for :title, "#{@party.name} — Terminal" %>
 <%= turbo_stream_from @party %>
 
 <div data-controller="inventory-move" class="space-y-8">
   <%# Top Header Bar %>
   <header class="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-5">
-    <div>
-      <%= link_to parties_path,
-            class: "link-subtle inline-flex items-center gap-1.5 text-xs font-medium" do %>
-        <span aria-hidden="true">&larr;</span>
-        <span>All Parties</span>
-      <% end %>
-
-      <div class="mt-1 flex flex-wrap items-center gap-3">
-        <h1 class="page-title"><%= @party.name %></h1>
-      </div>
+    <div class="flex flex-wrap items-center gap-3">
+      <h1 class="page-title"><%= @party.name %></h1>
     </div>
 
     <div class="flex flex-wrap items-center gap-2">

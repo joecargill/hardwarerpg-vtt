@@ -12,6 +12,9 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     get party_path(@party)
     assert_response :success
     assert_select "h1", "The Iron Lanterns"
+    assert_select "title", /Terminal/
+    assert_no_match "Hardware RPG VTT", response.body
+    assert_select "a", text: /All Parties/, count: 0
     assert_select "header span.kicker", text: "Game Master", count: 0
     assert_select "header span.kicker", text: "Player", count: 0
     assert_select "header a[href='#{new_party_character_path(@party)}']", text: "+ Add Character"
