@@ -1,6 +1,6 @@
 # Design System Guide — Hardware RPG VTT
 
-This guide documents the CSS-first design system for **Hardware RPG VTT**, built on **Tailwind CSS v4** (`@theme inline`, `@layer components`), **Propshaft**, and native **`color-scheme` / `light-dark()`** theming with zero extra Ruby gems or JS libraries.
+This guide documents the CSS-first monochrome design system for **Hardware RPG VTT**, built on **Tailwind CSS v4** (`@theme inline`, `@layer components`), **Propshaft**, and native **`color-scheme` / `light-dark()`** theming with zero extra Ruby gems or JS libraries.
 
 A living preview of all tokens, typography, buttons, forms, badges, and inventory slots is available in development at `/styleguide` ([styleguides/show.html.erb](../../app/views/styleguides/show.html.erb)).
 
@@ -12,53 +12,45 @@ All fonts are self-hosted in `app/assets/fonts/` and declared in [fonts.css](../
 
 | Token / Class | Font Family | Weights | Role |
 | :--- | :--- | :--- | :--- |
-| `--font-sans` (default) | **Barlow** | 400, 400i, 500, 600, 700 | Body text, UI labels, descriptions, form inputs |
+| `--font-sans` (default) | **Barlow** | 400, 400i, 500, 600, 700 | Headings (`.page-title`, `.section-title`, `.card-title`), body text, UI labels, descriptions, form inputs |
 | `--font-mono` (`font-mono`) | **IBM Plex Mono** | 400, 500, 600, 700 | Slot numbers, stats, dice (`d4`–`d12`), Creds, kickers (`tabular-nums`) |
-| `--font-display` (`font-display`) | **Chakra Petch** | 600, 700 | `.site-title`, `.page-title`, `.section-title`, `.card-title`, character monograms |
+| `--font-display` (`font-display`) | **Chakra Petch** | 600, 700 | `.site-title` (`terminal`) only |
 
 Do not use `font-serif` in application views.
 
 ---
 
-## 2. Geometry & Surface Rules
+## 2. Geometry & Border-Based Separation
 
-- **Outer containers = sharp corners (`--radius-outer: 0px`, `rounded-outer`):** `.panel`, `.panel-dashed`, `.stat-tile`, `.dialog-shell`, `.popover-panel`, `.move-banner`.
-- **Internals = slightly rounded corners (`--radius-inner: 0.25rem`, `rounded-inner`):** `.slot-card`, `.slot-empty`, `.petty-item`, `.petty-empty`, `.btn`, `.field-input`, `.badge`, `.alert-*`. Do not use `rounded-full` pills on buttons or petty items.
-- **Flat borderless buttons & items:** All `.btn` variants use flat background fills with `border: 0` (and `@media (forced-colors: active) { border: 1px solid ButtonBorder; }` for High Contrast Mode). Item cards (`.slot-card`, `.petty-item`, `.trash-item`) are likewise borderless at rest (`border: 1px solid transparent`) and reveal a border on hover or move-selection. Structural `1px` borders are reserved for outer panels, dividers, inputs, badges, and empty slots.
+- **Sharp corners everywhere (`--radius-outer: 0px`, `--radius-inner: 0px`):** All panels, slots, buttons, inputs, and badges use crisp `0px` corners. Do not use `rounded-full` or rounded corners on borders.
+- **Border discipline:** Borders are reserved strictly for outer structural panels (`.panel`, `.panel-dashed`, `.stat-tile`, `.dialog-shell`), interactable controls/items/slots (`.btn`, `.field-input`, `.slot-card`, `.slot-empty`, `.petty-item`, `.petty-empty`, `.trash-item`), and item tags (`.badge` on items). Non-interactable labels, counts, read-only fields, prose blocks, and stepper wrappers remain borderless.
+  - **Light mode:** pure white (`oklch(1 0 0)`) backgrounds everywhere; black (`--ds-line-strong`) `1px` borders on outer panels, items, primary stat badges, buttons, and inputs; grey (`--ds-line`) `1px` borders on empty slots (dashed), depleted items, dividers, and non-primary tags.
+  - **Dark mode:** uniform dark (`oklch(0.14 0 0)`) backgrounds everywhere; white (`--ds-line-strong`) `1px` borders on outer panels, items, primary stat badges, buttons, and inputs; grey (`--ds-line`) `1px` borders on empty slots (dashed), depleted items, dividers, and non-primary tags.
+  - Hover states use a subtle neutral shift (`--ds-control-hover`) and primary actions use inverted solid fills (`--ds-accent` / `--ds-accent-ink`). Red (`--ds-danger-*`) is reserved exclusively for delete/destructive buttons (`.btn-danger` and `.btn-danger-soft`).
 
 ---
 
-## 3. Curated Neutrals & Light/Dark Theming
+## 3. Monochrome Tokens & Light/Dark Theming
 
 The app defaults to the OS `prefers-color-scheme` via `<meta name="color-scheme" content="light dark">` in [application.html.erb](../../app/views/layouts/application.html.erb) and `:root { color-scheme: light dark; }` in [tokens.css](../../app/assets/tailwind/tokens.css). Users can override it (`System`, `Light`, `Dark`) in Account Settings (`edit_profile_path`), which persists `User#theme` in the database and renders the saved scheme directly in `<meta name="color-scheme">` across devices, with live preview via [theme_controller.js](../../app/javascript/controllers/theme_controller.js).
 
 | Semantic Token | Light Mode | Dark Mode | Usage |
 | :--- | :--- | :--- | :--- |
-| `bg-canvas` | `oklch(1 0 0)` (white) | `oklch(0.155 0 0)` (dark grey) | Page background |
-| `bg-surface` | `oklch(0.97 0 0)` | `oklch(0.205 0 0)` | Outer panels, header, dialogs |
-| `bg-surface-raised` | `oklch(0.915 0 0)` | `oklch(0.265 0 0)` | Filled inventory slots, petty items, trash items |
-| `bg-surface-well` | `oklch(0.955 0 0)` | `oklch(0.13 0 0)` | Form inputs, panel footers, recessed wells |
-| `bg-control` / `-hover` | `oklch(0.92 0 0)` / `0.86` | `oklch(0.27 0 0)` / `0.33` | Secondary flat buttons, toggle chips |
-| `bg-accent` / `text-accent-ink` | `oklch(0.16 0 0)` / `0.99` | `oklch(0.86 0 0)` / `0.15` | Primary CTA buttons, active selections |
-| `text-ink` / `-muted` / `-subtle` | `0.15` / `0.42` / `0.54` | `0.93` / `0.71` / `0.56` | Text hierarchy |
-| `border-line` / `-strong` | `0.84` / `0.68` | `0.32` / `0.45` | Hairline borders, input borders |
+| `bg-canvas` / `bg-surface` | `oklch(1 0 0)` | `oklch(0.14 0 0)` | Uniform page, panel, item, and input backgrounds |
+| `bg-control-hover` | `oklch(0.94 0 0)` | `oklch(0.22 0 0)` | Subtle hover feedback on items and buttons |
+| `bg-accent` / `text-accent-ink` | `oklch(0.10 0 0)` / `1` | `oklch(0.95 0 0)` / `0.12` | Primary CTA buttons, active toggles |
+| `text-ink` / `-muted` / `-subtle` | `0.10` / `0.46` / `0.55` | `0.96` / `0.76` / `0.66` | Primary ink (black/white) vs muted/grey text |
+| `border-line-strong` | `oklch(0.12 0 0)` | `oklch(0.90 0 0)` | Panels, items, primary badges, buttons, inputs |
+| `border-line` | `oklch(0.70 0 0)` | `oklch(0.54 0 0)` | Empty slots, depleted items, non-primary tags, dividers |
 
 ---
 
-## 4. Harmonized Domain Palette
+## 4. Primary Stats vs Non-Primary Tags
 
-Every domain color has paired `*-ink`, `*-surface`, `*-surface-hover`, and `*-border` tokens tuned in `oklch` for >= 4.5:1 text contrast in both light and dark modes:
+All symbols and badges are monochrome (black on white in light mode, white on dark in dark mode):
 
-| Domain | Utility Prefix | Meaning |
-| :--- | :--- | :--- |
-| **Armor** | `armor-*` | Physical protection, Move actions |
-| **Buffer** | `buffer-*` | Stress protection |
-| **Wound / Danger** | `wound-*` | Wounds, destructive actions, errors |
-| **Strain / Warning** | `strain-*` | Strain, Pack Full warning |
-| **Hack / Positive** | `hack-*` | Hacks, Restore, Yours badge, notices |
-| **Weapon** | `weapon-*` | Weapon attack dice |
-| **Trigger** | `trigger-*` | Cyberware trigger dice & effects |
-| **Cyberware / Creds** | `cyberware-*` | Installed cyberware, `-Max CTL`, Creds |
+- **Primary stats** (`.badge-primary`, `.badge-armor`, `.badge-buffer`, `.badge-wound`, `.badge-strain`, `.badge-hack`, `.badge-weapon`, `.badge-trigger`, `.badge-cyberware`): `border-line-strong` + `text-ink`.
+- **Non-primary tags & depleted states** (`.badge-tag`, `.badge-neutral`): `border-line` + `text-ink-muted` (matching empty slot grey).
 
 ---
 
@@ -68,10 +60,10 @@ Defined in [components.css](../../app/assets/tailwind/components.css):
 
 - **Typography:** `.site-title`, `.page-title`, `.section-title`, `.card-title`, `.kicker`
 - **Containers:** `.panel`, `.panel-dashed`, `.panel-header`, `.panel-footer`, `.stat-tile`, `.dialog-shell`, `.popover-panel`, `.move-banner`
-- **Buttons:** `.btn` + size (`.btn-md`, `.btn-sm`, `.btn-xs`, `.btn-icon`, `.btn-icon-lg`, `.btn-stepper`, `.btn-stepper-lg`) + variant (`.btn-primary`, `.btn-secondary`, `.btn-ghost`, `.btn-danger`, `.btn-danger-soft`, `.btn-wound`, `.btn-strain`, `.btn-positive`, `.btn-armor`, `.btn-cyberware`)
+- **Buttons:** `.btn` + size (`.btn-md`, `.btn-sm`, `.btn-xs`, `.btn-icon`, `.btn-icon-lg`, `.btn-stepper`, `.btn-stepper-lg`) + variant (`.btn-primary`, `.btn-secondary`, `.btn-elevated`, `.btn-ghost`, `.btn-danger`, `.btn-danger-soft`, `.btn-wound`, `.btn-strain`, `.btn-positive`, `.btn-armor`, `.btn-cyberware`)
 - **Forms & Alerts:** `.field-label`, `.field-input`, `.field-readonly`, `.alert-danger`, `.alert-positive`, `.toast-danger`
-- **Badges:** `.badge` (+ `.badge-md`) + `.badge-neutral`, `.badge-accent`, `.badge-armor`, `.badge-buffer`, `.badge-wound`, `.badge-strain`, `.badge-hack`, `.badge-weapon`, `.badge-trigger`, `.badge-cyberware`, `.badge-tag`
-- **Inventory Internals:** `.slot-card`, `.slot-card-depleted`, `.slot-card-wound`, `.slot-card-strain`, `.slot-empty`, `.petty-item`, `.petty-item-depleted`, `.petty-empty`
+- **Badges:** `.badge` (+ `.badge-md`) + `.badge-primary`, `.badge-neutral`, `.badge-tag`, `.badge-accent`, and domain aliases
+- **Inventory Internals:** `.slot-card`, `.slot-card-depleted`, `.slot-card-wound`, `.slot-card-strain`, `.slot-empty`, `.petty-item`, `.petty-item-depleted`, `.petty-empty`, `.trash-item`
 
 ### Non-Negotiable View Rules
 1. **No raw Tailwind color scales** (`stone-*`, `amber-*`, `rose-*`, etc.) in `app/views/`, `app/helpers/`, or `app/javascript/`. Always use semantic design-system tokens/classes.

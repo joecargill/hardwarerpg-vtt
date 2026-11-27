@@ -1,7 +1,8 @@
-# ADR 0013: Shared Demo Sandbox and Daily 00:00 UTC Reset
+# ADR 0010: Shared Demo Sandbox and Daily 00:00 UTC Reset
 
-**Status:** Accepted  
-**Date:** 2026-11-26
+## Status
+
+Accepted
 
 ## Context
 
@@ -11,7 +12,7 @@ Visitors arriving at Hardware RPG VTT should be able to explore the app immediat
 
 1. **Single shared Player demo account (`DemoSandbox`):**
    - `DemoSandbox` (`app/models/demo_sandbox.rb`) manages a dedicated demo sandbox consisting of three `demo: true` users (`demo@hardwarerpg.test`, `demo-gm@hardwarerpg.test`, `demo-teammate@hardwarerpg.test`) and one `demo: true` party (`The Neon Jackals`).
-   - Clicking **Try Live Demo** on `/session/new` posts to `DemoSessionsController#create` (`POST /demo_session`), which ensures the sandbox is ready and signs the visitor in as `demo@hardwarerpg.test` — a **Player** (not Game Master) with an assigned character (`Tomasz Kowalski`), a teammate (`Naomi Sato`), an unassigned character (`Elena Vance`), shared party containers, and a sample trashed item.
+   - Clicking **Try Live Demo** on `/session/new` posts to `DemoSessionsController#create` (`POST /demo_session`), which ensures the sandbox is ready and signs the visitor in as `demo@hardwarerpg.test` — a **Player** (not Game Master) with an owned character (`Tomasz Kowalski`, equipped armor and petty consumables), a read-only teammate (`Naomi Sato`), an adoptable unassigned character (`Elena Vance`, with a sample Wound), shared party containers, and a sample trashed item.
    - Making the shared demo user a Player rather than a Game Master prevents visitors from deleting characters, emptying trash, renaming the party, or generating invite links.
 
 2. **Database-level `demo` isolation (`users.demo`, `parties.demo`):**

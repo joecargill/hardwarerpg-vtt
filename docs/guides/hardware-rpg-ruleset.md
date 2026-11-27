@@ -19,6 +19,12 @@ This guide captures ruleset mechanics from `../hardwarerpg` that are essential f
   - Has **Current and Max only** (no `Base`).
   - Represents ability to avoid damage and endure stress, not physical health.
   - When all 10 Pack slots are occupied (`inventory_full?`), `effective_stamina` drops to `0` until a slot is freed.
+- **Status Alerts (Priority Order):**
+  - Character and Party headers display the highest-priority active status alert:
+    1. **Dead** (`Current BOD = 0`, highest priority)
+    2. **Cyberpsychosis** (`Current CTL = 0`)
+    3. **Paralyzed** (`Current AGL = 0`)
+    4. **Encumbered** (`Current Stamina = 0`)
 
 ---
 
@@ -29,8 +35,8 @@ This guide captures ruleset mechanics from `../hardwarerpg` that are essential f
   - **Base** values (`1`–`3`, e.g. Combat Jacket `1`, Assault Suit `2`) do **not** stack; the highest base value wins.
   - **Bonus** values (`+1`–`+3`, e.g. Helmet `+1`, Riot Shield `+1`, Cyberdeck `+1`) stack additively on top of base protection, up to the cap of `3`.
 - **Where protection comes from:**
-  - Non-cyberware Protection items in the character's **Pack** contribute to Armor/Buffer.
-  - **Cyberware** items only contribute to Armor/Buffer when placed in the character's **Installed Cyberware** container (cyberware sitting in the Pack is carried, not installed).
+  - Non-cyberware Protection items in the character's **Pack** contribute to Armor/Buffer only when explicitly **Equipped** (`equipped: true`).
+  - **Cyberware** items only contribute to Armor/Buffer when placed in the character's **Installed Cyberware** container (where they are always equipped; cyberware sitting in the Pack is carried, not installed).
   - Trashed items and items in party containers do not contribute.
 
 ---
