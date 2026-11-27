@@ -2,30 +2,6 @@
 
 seed_password = "Password123!"
 
-def add_catalog_item!(container, key, slot_position: nil, petty: nil, uses: nil)
-  entry = CatalogItem.find(key)
-  raise ArgumentError, "Unknown catalog item: #{key}" unless entry
-
-  container.add_item!(
-    name: entry.name,
-    description: entry.description,
-    item_category: entry.item_category,
-    cyberware_subtypes: entry.cyberware_subtypes,
-    die_sides: entry.die_sides,
-    dual_wield: entry.dual_wield,
-    trigger_die_sides: entry.trigger_die_sides,
-    trigger_effect: entry.trigger_effect,
-    protection_type: entry.protection_type,
-    protection_option: entry.protection_option,
-    uses: uses,
-    uses_max: entry.uses_max,
-    bulky: entry.bulky,
-    petty: petty.nil? ? entry.petty : petty,
-    slot_position: slot_position,
-    tag_names: (petty.nil? ? entry.petty : petty) ? [] : entry.tag_names
-  )
-end
-
 gm = User.find_or_create_by!(email_address: "gm@hardwarerpg.test") do |u|
   u.name = "Sam"
   u.password = seed_password
@@ -84,48 +60,50 @@ if party.characters.empty?
     stamina: 4, stamina_max: 4
   )
 
-  # Tank — Installed Cyberware (2 -> Max CTL 7) + Pack
-  add_catalog_item!(heavy.installed_cyberware, "subdermal-armor")
-  add_catalog_item!(heavy.installed_cyberware, "pain-editor")
+  # Tomasz Kowalski — Installed Cyberware (2 -> Max CTL 7) + Pack
+  heavy.installed_cyberware.add_catalog_item!("subdermal-armor")
+  heavy.installed_cyberware.add_catalog_item!("pain-editor")
 
-  add_catalog_item!(heavy.pack, "onizuka-antibody-combat-shotgun", slot_position: 0)
-  add_catalog_item!(heavy.pack, "combat-jacket", slot_position: 2)
-  add_catalog_item!(heavy.pack, "riot-shield", slot_position: 3)
-  add_catalog_item!(heavy.pack, "combat-knife", slot_position: 4)
-  add_catalog_item!(heavy.pack, "shotgun-ammo", slot_position: 5)
-  add_catalog_item!(heavy.pack, "shredder-mod", slot_position: 6)
-  add_catalog_item!(heavy.pack, "frag-grenade", slot_position: 7)
-  add_catalog_item!(heavy.pack, "medkit", slot_position: 8, uses: 2)
-  add_catalog_item!(heavy.pack, "lighter")
-  add_catalog_item!(heavy.pack, "credchip-empty")
+  heavy.pack.add_catalog_item!("onizuka-antibody-combat-shotgun", slot_position: 0)
+  heavy.pack.add_catalog_item!("combat-jacket", slot_position: 2, equipped: true)
+  heavy.pack.add_catalog_item!("riot-shield", slot_position: 3, equipped: true)
+  heavy.pack.add_catalog_item!("combat-knife", slot_position: 4)
+  heavy.pack.add_catalog_item!("shotgun-ammo", slot_position: 5)
+  heavy.pack.add_catalog_item!("shredder-mod", slot_position: 6)
+  heavy.pack.add_catalog_item!("frag-grenade", slot_position: 7)
+  heavy.pack.add_catalog_item!("medkit", slot_position: 8, uses: 2)
+  heavy.pack.add_catalog_item!("lighter")
+  heavy.pack.add_catalog_item!("credchip-empty")
+  heavy.pack.add_catalog_item!("magnesium-strip", uses: 2)
 
-  # Zero — Installed Cyberware (2 -> Max CTL 14) + Pack
-  add_catalog_item!(hacker.installed_cyberware, "self-ice")
-  add_catalog_item!(hacker.installed_cyberware, "cybereyes")
+  # Naomi Sato — Installed Cyberware (2 -> Max CTL 14) + Pack
+  hacker.installed_cyberware.add_catalog_item!("self-ice")
+  hacker.installed_cyberware.add_catalog_item!("cybereyes")
 
-  add_catalog_item!(hacker.pack, "kuang-mk1-cyberdeck", slot_position: 0)
-  add_catalog_item!(hacker.pack, "optic-reset", slot_position: 2)
-  add_catalog_item!(hacker.pack, "system-shock", slot_position: 3)
-  add_catalog_item!(hacker.pack, "ping", slot_position: 4)
-  add_catalog_item!(hacker.pack, "euroarms-directive-pistol", slot_position: 5)
-  add_catalog_item!(hacker.pack, "handgun-ammo", slot_position: 6)
-  add_catalog_item!(hacker.pack, "electronic-lockpick-kit", slot_position: 7)
-  add_catalog_item!(hacker.pack, "helmet", slot_position: 8)
-  add_catalog_item!(hacker.pack, "datachip-empty")
-  add_catalog_item!(hacker.pack, "credchip-empty")
+  hacker.pack.add_catalog_item!("kuang-mk1-cyberdeck", slot_position: 0, equipped: true)
+  hacker.pack.add_catalog_item!("optic-reset", slot_position: 2)
+  hacker.pack.add_catalog_item!("system-shock", slot_position: 3)
+  hacker.pack.add_catalog_item!("ping", slot_position: 4)
+  hacker.pack.add_catalog_item!("euroarms-directive-pistol", slot_position: 5)
+  hacker.pack.add_catalog_item!("handgun-ammo", slot_position: 6)
+  hacker.pack.add_catalog_item!("electronic-lockpick-kit", slot_position: 7)
+  hacker.pack.add_catalog_item!("helmet", slot_position: 8, equipped: true)
+  hacker.pack.add_catalog_item!("datachip-empty")
+  hacker.pack.add_catalog_item!("credchip-empty")
 
-  # Shade (unassigned) — Installed Cyberware (2 -> Max CTL 9) + Pack
-  add_catalog_item!(infiltrator.installed_cyberware, "smartlink")
-  add_catalog_item!(infiltrator.installed_cyberware, "reinforced-tendons")
+  # Elena Vance (unassigned) — Installed Cyberware (2 -> Max CTL 9) + Pack
+  infiltrator.installed_cyberware.add_catalog_item!("smartlink")
+  infiltrator.installed_cyberware.add_catalog_item!("reinforced-tendons")
 
-  add_catalog_item!(infiltrator.pack, "deftech-r7-intercess-sniper-rifle", slot_position: 0)
-  add_catalog_item!(infiltrator.pack, "aegis-vector-smart-pistol", slot_position: 2)
-  add_catalog_item!(infiltrator.pack, "helmet", slot_position: 3)
-  add_catalog_item!(infiltrator.pack, "rifle-ammo", slot_position: 4)
-  add_catalog_item!(infiltrator.pack, "smart-ammo", slot_position: 5)
-  add_catalog_item!(infiltrator.pack, "grappling-hook", slot_position: 6)
-  add_catalog_item!(infiltrator.pack, "breathing-mask", slot_position: 7)
-  add_catalog_item!(infiltrator.pack, "zip-ties")
+  infiltrator.pack.add_catalog_item!("deftech-r7-intercess-sniper-rifle", slot_position: 0)
+  infiltrator.pack.add_catalog_item!("aegis-vector-smart-pistol", slot_position: 2)
+  infiltrator.pack.add_catalog_item!("helmet", slot_position: 3, equipped: true)
+  infiltrator.pack.add_catalog_item!("rifle-ammo", slot_position: 4)
+  infiltrator.pack.add_catalog_item!("smart-ammo", slot_position: 5)
+  infiltrator.pack.add_catalog_item!("grappling-hook", slot_position: 6)
+  infiltrator.pack.add_catalog_item!("breathing-mask", slot_position: 7)
+  infiltrator.pack.add_catalog_item!("zip-ties")
+  infiltrator.add_condition!(:wound, value: 2, source: "gunshot")
 
   # Party Shared Containers
   motorcycle = party.create_container_from_preset!("motorcycle")
@@ -133,34 +111,51 @@ if party.characters.empty?
   van        = party.create_container_from_preset!("van")
   vault      = party.create_container_from_preset!("vault")
 
-  add_catalog_item!(motorcycle, "smoke-grenade", slot_position: 0)
-  add_catalog_item!(motorcycle, "paracord", slot_position: 1)
+  motorcycle.add_catalog_item!("smoke-grenade", slot_position: 0)
+  motorcycle.add_catalog_item!("paracord", slot_position: 1)
 
-  add_catalog_item!(car, "kevlar-vest", slot_position: 0)
-  add_catalog_item!(car, "crowbar", slot_position: 2)
-  add_catalog_item!(car, "stimpak", slot_position: 3, uses: 3)
-  add_catalog_item!(car, "flashlight", slot_position: 4)
+  car.add_catalog_item!("kevlar-vest", slot_position: 0)
+  car.add_catalog_item!("crowbar", slot_position: 2)
+  car.add_catalog_item!("stimpak", slot_position: 3, uses: 3)
+  car.add_catalog_item!("flashlight", slot_position: 4)
 
-  add_catalog_item!(van, "kuang-x20-assault-rifle", slot_position: 0)
-  add_catalog_item!(van, "rifle-ammo", slot_position: 2)
-  add_catalog_item!(van, "cutting-torch", slot_position: 3)
-  add_catalog_item!(van, "keycard-skimmer", slot_position: 4)
-  add_catalog_item!(van, "deftech-g1-launcher", slot_position: 5)
-  add_catalog_item!(van, "kinetic-barrier", slot_position: 7)
+  van.add_catalog_item!("kuang-x20-assault-rifle", slot_position: 0)
+  van.add_catalog_item!("rifle-ammo", slot_position: 2)
+  van.add_catalog_item!("cutting-torch", slot_position: 3)
+  van.add_catalog_item!("keycard-skimmer", slot_position: 4)
+  van.add_catalog_item!("deftech-g1-launcher", slot_position: 5)
+  van.add_catalog_item!("kinetic-barrier", slot_position: 7)
 
-  add_catalog_item!(vault, "assault-suit", slot_position: 0)
-  add_catalog_item!(vault, "onosen-viii-cyberdeck", slot_position: 2)
-  add_catalog_item!(vault, "blackout", slot_position: 4)
-  add_catalog_item!(vault, "neurodampers", slot_position: 5)
-  add_catalog_item!(vault, "projectile-launch-system", slot_position: 6)
-  add_catalog_item!(vault, "molly-razors", slot_position: 7)
+  vault.add_catalog_item!("assault-suit", slot_position: 0)
+  vault.add_catalog_item!("onosen-viii-cyberdeck", slot_position: 2)
+  vault.add_catalog_item!("blackout", slot_position: 4)
+  vault.add_catalog_item!("neurodampers", slot_position: 5)
+  vault.add_catalog_item!("projectile-launch-system", slot_position: 6)
+  vault.add_catalog_item!("molly-razors", slot_position: 7)
 
   # Sample trashed item so Trash restore is immediately visible
-  discarded = add_catalog_item!(heavy.pack, "stimpak", slot_position: 9, uses: 0)
+  discarded = heavy.pack.add_catalog_item!("stimpak", slot_position: 9, uses: 0)
   discarded.trash!
 else
-  party.characters.find_by(name: "Tomasz Kowalski")&.then { |c| c.update!(user: alice) if c.unassigned? }
-  party.characters.find_by(name: "Naomi Sato")&.then { |c| c.update!(user: bob) if c.unassigned? }
+  party.characters.find_by(name: "Tomasz Kowalski")&.then do |c|
+    c.update!(user: alice) if c.unassigned?
+    if c.pack.items.active.with_protection.where(equipped: true).none?
+      c.pack.items.active.where(name: [ "Combat Jacket", "Riot Shield" ]).find_each { |item| item.set_equipped!(true) }
+    end
+  end
+
+  party.characters.find_by(name: "Naomi Sato")&.then do |c|
+    c.update!(user: bob) if c.unassigned?
+    if c.pack.items.active.with_protection.where(equipped: true).none?
+      c.pack.items.active.where(name: [ "Kuang Mk.1 Cyberdeck", "Helmet" ]).find_each { |item| item.set_equipped!(true) }
+    end
+  end
+
+  party.characters.find_by(name: "Elena Vance")&.then do |c|
+    if c.pack.items.active.with_protection.where(equipped: true).none?
+      c.pack.items.active.where(name: "Helmet").find_each { |item| item.set_equipped!(true) }
+    end
+  end
 end
 
 # Party 2: Alice (GM), Sam (Player) — cross-party roles
@@ -172,7 +167,7 @@ syndicate.party_memberships.find_or_create_by!(user: alice) { |m| m.role = :game
 syndicate.party_memberships.find_or_create_by!(user: gm) { |m| m.role = :player }
 
 if syndicate.characters.empty?
-  vex = syndicate.characters.create!(
+  delgado = syndicate.characters.create!(
     name: "Marcus Delgado",
     gold: 400,
     user: gm,
@@ -182,20 +177,21 @@ if syndicate.characters.empty?
     stamina: 4, stamina_max: 4
   )
 
-  add_catalog_item!(vex.installed_cyberware, "adrenal-booster")
-  add_catalog_item!(vex.installed_cyberware, "omnihand")
+  delgado.installed_cyberware.add_catalog_item!("adrenal-booster")
+  delgado.installed_cyberware.add_catalog_item!("omnihand")
 
-  add_catalog_item!(vex.pack, "kuang-x20-assault-rifle", slot_position: 0)
-  add_catalog_item!(vex.pack, "combat-jacket", slot_position: 2)
-  add_catalog_item!(vex.pack, "helmet", slot_position: 3)
-  add_catalog_item!(vex.pack, "deftech-m9-justice-stun-baton", slot_position: 4)
-  add_catalog_item!(vex.pack, "medkit", slot_position: 5, uses: 2)
-  add_catalog_item!(vex.pack, "zip-ties")
-  add_catalog_item!(vex.pack, "magnesium-strip")
+  delgado.pack.add_catalog_item!("kuang-x20-assault-rifle", slot_position: 0)
+  delgado.pack.add_catalog_item!("combat-jacket", slot_position: 2, equipped: true)
+  delgado.pack.add_catalog_item!("helmet", slot_position: 3, equipped: true)
+  delgado.pack.add_catalog_item!("deftech-m9-justice-stun-baton", slot_position: 4)
+  delgado.pack.add_catalog_item!("medkit", slot_position: 5, uses: 2)
+  delgado.pack.add_catalog_item!("zip-ties")
+  delgado.pack.add_catalog_item!("magnesium-strip", uses: 3)
+  delgado.add_condition!(:strain, value: 3)
 
   syndicate_van = syndicate.create_container_from_preset!("van")
-  add_catalog_item!(syndicate_van, "mechanical-lockpick-kit", slot_position: 0)
-  add_catalog_item!(syndicate_van, "grappling-hook", slot_position: 1)
+  syndicate_van.add_catalog_item!("mechanical-lockpick-kit", slot_position: 0)
+  syndicate_van.add_catalog_item!("grappling-hook", slot_position: 1)
 end
 
 DemoSandbox.reset! if DemoSandbox.enabled?

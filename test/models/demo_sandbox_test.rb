@@ -30,6 +30,12 @@ class DemoSandboxTest < ActiveSupport::TestCase
 
     assert_equal 4, party.containers.count
     assert_equal 1, party.trashed_items.count
+    assert_equal 3, tomasz.armor
+    assert_equal 1, naomi.armor
+    assert_equal 2, naomi.buffer
+    assert_equal 1, elena.armor
+    assert_equal 1, elena.pack.items.active.conditions.count
+    assert tomasz.petty_items.any? { |item| item.name == "Magnesium Strip" && item.uses == 2 }
   end
 
   test "reset! restores mutated demo state without touching real users, parties, or sessions" do

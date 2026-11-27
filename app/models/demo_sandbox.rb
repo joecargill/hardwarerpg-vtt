@@ -101,8 +101,8 @@ class DemoSandbox
     heavy.installed_cyberware.add_catalog_item!("pain-editor")
 
     heavy.pack.add_catalog_item!("onizuka-antibody-combat-shotgun", slot_position: 0)
-    heavy.pack.add_catalog_item!("combat-jacket", slot_position: 2)
-    heavy.pack.add_catalog_item!("riot-shield", slot_position: 3)
+    heavy.pack.add_catalog_item!("combat-jacket", slot_position: 2, equipped: true)
+    heavy.pack.add_catalog_item!("riot-shield", slot_position: 3, equipped: true)
     heavy.pack.add_catalog_item!("combat-knife", slot_position: 4)
     heavy.pack.add_catalog_item!("shotgun-ammo", slot_position: 5)
     heavy.pack.add_catalog_item!("shredder-mod", slot_position: 6)
@@ -110,6 +110,7 @@ class DemoSandbox
     heavy.pack.add_catalog_item!("medkit", slot_position: 8, uses: 2)
     heavy.pack.add_catalog_item!("lighter")
     heavy.pack.add_catalog_item!("credchip-empty")
+    heavy.pack.add_catalog_item!("magnesium-strip", uses: 2)
 
     discarded = heavy.pack.add_catalog_item!("stimpak", slot_position: 9, uses: 0)
     discarded.trash!
@@ -117,14 +118,14 @@ class DemoSandbox
     hacker.installed_cyberware.add_catalog_item!("self-ice")
     hacker.installed_cyberware.add_catalog_item!("cybereyes")
 
-    hacker.pack.add_catalog_item!("kuang-mk1-cyberdeck", slot_position: 0)
+    hacker.pack.add_catalog_item!("kuang-mk1-cyberdeck", slot_position: 0, equipped: true)
     hacker.pack.add_catalog_item!("optic-reset", slot_position: 2)
     hacker.pack.add_catalog_item!("system-shock", slot_position: 3)
     hacker.pack.add_catalog_item!("ping", slot_position: 4)
     hacker.pack.add_catalog_item!("euroarms-directive-pistol", slot_position: 5)
     hacker.pack.add_catalog_item!("handgun-ammo", slot_position: 6)
     hacker.pack.add_catalog_item!("electronic-lockpick-kit", slot_position: 7)
-    hacker.pack.add_catalog_item!("helmet", slot_position: 8)
+    hacker.pack.add_catalog_item!("helmet", slot_position: 8, equipped: true)
     hacker.pack.add_catalog_item!("datachip-empty")
     hacker.pack.add_catalog_item!("credchip-empty")
 
@@ -133,12 +134,13 @@ class DemoSandbox
 
     infiltrator.pack.add_catalog_item!("deftech-r7-intercess-sniper-rifle", slot_position: 0)
     infiltrator.pack.add_catalog_item!("aegis-vector-smart-pistol", slot_position: 2)
-    infiltrator.pack.add_catalog_item!("helmet", slot_position: 3)
+    infiltrator.pack.add_catalog_item!("helmet", slot_position: 3, equipped: true)
     infiltrator.pack.add_catalog_item!("rifle-ammo", slot_position: 4)
     infiltrator.pack.add_catalog_item!("smart-ammo", slot_position: 5)
     infiltrator.pack.add_catalog_item!("grappling-hook", slot_position: 6)
     infiltrator.pack.add_catalog_item!("breathing-mask", slot_position: 7)
     infiltrator.pack.add_catalog_item!("zip-ties")
+    infiltrator.add_condition!(:wound, value: 2, source: "gunshot")
 
     motorcycle = party.create_container_from_preset!("motorcycle")
     car        = party.create_container_from_preset!("car")
