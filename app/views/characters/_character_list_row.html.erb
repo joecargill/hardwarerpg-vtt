@@ -16,10 +16,10 @@
         <% if show_you && character.assigned_to?(Current.user) %>
           <span class="shrink-0 text-xs font-medium text-ink-muted">(you)</span>
         <% end %>
-        <%= render "characters/status_alert", character: character %>
         <% if character.user.blank? %>
           <span class="shrink-0 text-xs font-medium text-ink-muted">(Unassigned)</span>
         <% end %>
+        <%= render "characters/status_alert", character: character %>
       </div>
 
       <% if show_party %>

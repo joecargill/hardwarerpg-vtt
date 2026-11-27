@@ -25,6 +25,10 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_select "h3", "Car"
     assert_select "a[href='#{party_character_path(@party, @bram)}'], form[action='#{party_character_path(@party, @bram)}']", count: 0
     assert_select "#installed_cyberware_character_#{@bram.id}", count: 0
+    assert_select "#character_#{@bram.id} [title='Armor'] span.sr-only", text: "Armor"
+    assert_select "#character_#{@bram.id} [title='Buffer'] span.sr-only", text: "Buffer"
+    assert_select "#character_#{@bram.id} [title='Armor'] span", text: "Arm", count: 0
+    assert_select "#character_#{@bram.id} [title='Buffer'] span", text: "Buf", count: 0
     assert_select "a[href='#{new_character_condition_path(@bram)}'][data-turbo-frame='item_editor_frame'][aria-label='Add Wound or Strain']" do
       assert_select "svg", count: 2
     end
@@ -533,7 +537,10 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     get party_path(@party)
     assert_response :success
     assert_select "[data-inline-slot-target='form']", count: 0
-    assert_select "a[href='#{new_container_item_path(@bram.pack, slot_position: 0, petty: false)}'][data-turbo-frame='item_editor_frame'][aria-label='Add item to slot 1']", text: "1"
+    assert_select "a[href='#{new_container_item_path(@bram.pack, slot_position: 0, petty: false)}'][data-turbo-frame='item_editor_frame'][aria-label='Add item to slot 1']" do
+      assert_select "span", text: "1"
+      assert_select ".slot-empty-plus", text: "+"
+    end
     assert_no_match "Empty slot", response.body
     assert_select "a[href='#{new_container_item_path(@bram.pack, petty: true)}'][data-turbo-frame='item_editor_frame'][aria-label='Add petty item']", text: "+"
 

@@ -26,6 +26,10 @@
   border-color: transparent;
 }
 
+[data-moving="true"] .slot-empty-plus {
+  opacity: 0 !important;
+}
+
 [data-moving="true"] [data-drop-kind="slot"]:not([data-move-selected-zone="true"]):not([data-immovable-slot="true"]):hover,
 [data-moving="true"] [data-drop-kind="petty"]:hover,
 [data-moving="true"] [data-drop-kind="trash"]:hover,

@@ -125,15 +125,16 @@
           data: { turbo_frame: "item_editor_frame" },
           title: "Add item to slot #{slot.position + 1}",
           "aria-label": "Add item to slot #{slot.position + 1}",
-          class: "slot-empty" do %>
+          class: "slot-empty slot-empty-addable" do %>
       <div class="flex min-w-0 items-center gap-1 sm:gap-1.5">
         <span class="w-3.5 sm:w-4 shrink-0 text-center font-mono text-[10px] leading-5 text-ink-subtle select-none">
           <%= slot.position + 1 %>
         </span>
       </div>
+      <span aria-hidden="true" class="slot-empty-plus">+</span>
     <% end %>
   <% else %>
-    <div class="slot-empty cursor-default hover:border-line hover:text-ink-muted">
+    <div class="slot-empty">
       <div class="flex min-w-0 items-center gap-1 sm:gap-1.5">
         <span class="w-3.5 sm:w-4 shrink-0 text-center font-mono text-[10px] leading-5 text-ink-subtle select-none">
           <%= slot.position + 1 %>

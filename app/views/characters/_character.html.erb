@@ -15,47 +15,51 @@
             <%= profile_silhouette_icon(classes: "h-full w-full") %>
           <% end %>
 
-          <h3 class="card-title truncate text-lg">
-            <%= link_to character.name, character_path(character), class: "transition hover:text-ink-muted" %>
-          </h3>
+          <div class="flex min-w-0 flex-wrap items-baseline gap-2">
+            <h3 class="card-title truncate text-lg">
+              <%= link_to character.name, character_path(character), class: "transition hover:text-ink-muted" %>
+            </h3>
+            <% if character.user.blank? %>
+              <span class="shrink-0 text-xs font-medium text-ink-muted">(Unassigned)</span>
+            <% end %>
+          </div>
         </div>
 
-        <% if character.user.blank? || character.status_alert.present? %>
+        <% if character.status_alert.present? %>
           <div class="flex shrink-0 items-center gap-2 text-right">
             <%= render "characters/status_alert", character: character %>
-            <% if character.user.blank? %>
-              <span class="text-xs font-medium text-ink-muted">(Unassigned)</span>
-            <% end %>
           </div>
         <% end %>
       </div>
     <% end %>
 
     <% if show_identity %>
-      <div class="grid grid-cols-6 gap-1.5 border-t border-line pt-2.5 text-center font-mono text-xs">
-        <% Character::Stats::STATS.each do |stat| %>
+      <div class="@container border-t border-line pt-2.5">
+        <div class="grid grid-cols-6 gap-1.5 text-center font-mono text-xs">
+          <% Character::Stats::STATS.each do |stat| %>
+            <div class="min-w-0">
+              <span class="flex h-4 items-center justify-center text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+                <%= Character::Stats::STAT_LABELS[stat] %>
+              </span>
+              <span class="font-bold text-ink">
+                <%= character.effective_stat(stat) %><span class="text-[10px] font-normal text-ink-subtle">/<%= character.max_stat(stat) %></span>
+              </span>
+            </div>
+          <% end %>
           <div class="min-w-0">
-            <span class="block text-[10px] font-bold uppercase tracking-wider text-ink-muted">
-              <%= Character::Stats::STAT_LABELS[stat] %>
+            <span class="flex h-4 items-center justify-center gap-0.5 whitespace-nowrap text-[10px] font-bold uppercase tracking-wider text-armor-ink" title="Armor">
+              <%= shield_icon(classes: "h-3.5 w-3.5 shrink-0 @[24rem]:h-2.5 @[24rem]:w-2.5") %>
+              <span class="sr-only @[24rem]:not-sr-only">Armor</span>
             </span>
-            <span class="font-bold text-ink">
-              <%= character.effective_stat(stat) %><span class="text-[10px] font-normal text-ink-subtle">/<%= character.max_stat(stat) %></span>
-            </span>
+            <span class="block font-bold text-ink"><%= character.armor %></span>
           </div>
-        <% end %>
-        <div class="min-w-0">
-          <span class="inline-flex items-center justify-center gap-0.5 text-[10px] font-bold uppercase tracking-wider text-armor-ink" title="Armor">
-            <%= shield_icon(classes: "h-2.5 w-2.5") %>
-            <span>Arm</span>
-          </span>
-          <span class="block font-bold text-ink"><%= character.armor %></span>
-        </div>
-        <div class="min-w-0">
-          <span class="inline-flex items-center justify-center gap-0.5 text-[10px] font-bold uppercase tracking-wider text-buffer-ink" title="Buffer">
-            <%= buffer_icon(classes: "h-2.5 w-2.5") %>
-            <span>Buf</span>
-          </span>
-          <span class="block font-bold text-ink"><%= character.buffer %></span>
+          <div class="min-w-0">
+            <span class="flex h-4 items-center justify-center gap-0.5 whitespace-nowrap text-[10px] font-bold uppercase tracking-wider text-buffer-ink" title="Buffer">
+              <%= buffer_icon(classes: "h-3.5 w-3.5 shrink-0 @[24rem]:h-2.5 @[24rem]:w-2.5") %>
+              <span class="sr-only @[24rem]:not-sr-only">Buffer</span>
+            </span>
+            <span class="block font-bold text-ink"><%= character.buffer %></span>
+          </div>
         </div>
       </div>
     <% end %>

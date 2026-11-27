@@ -202,6 +202,8 @@ class PartiesAndRolesFlowTest < ActionDispatch::IntegrationTest
     assert_select "#character_#{@lyra.id} a[href='#{new_character_condition_path(@lyra)}']", count: 0
     assert_select "#character_#{@lyra.id} a[href='#{party_trash_path(@iron_lanterns, character_id: @lyra.id)}']", count: 0
     assert_select "#character_#{@lyra.id} a[href*='#{new_container_item_path(@lyra.pack)}']", count: 0
+    assert_select "#character_#{@lyra.id} .slot-empty-addable", count: 0
+    assert_select "#character_#{@lyra.id} .slot-empty-plus", count: 0
     assert_select "#character_#{@lyra.id} button.item-move-handle", count: 0
     assert_select "#character_#{@lyra.id} [data-controller='swipe-delete']", count: 0
     assert_select "#installed_cyberware_character_#{@lyra.id} [data-controller='swipe-delete']", count: 0
@@ -211,6 +213,10 @@ class PartiesAndRolesFlowTest < ActionDispatch::IntegrationTest
     assert_select "#character_#{@lyra.id} header .min-h-\\[5\\.5rem\\]", count: 1
     assert_select "#installed_cyberware_character_#{@lyra.id} header .min-h-10.sm\\:min-h-8", count: 1
     assert_select "#character_#{@lyra.id} [data-petty-list].min-h-12.sm\\:min-h-9", count: 1
+
+    get character_path(@bram)
+    assert_response :success
+    assert_select "#character_#{@bram.id} a.slot-empty.slot-empty-addable .slot-empty-plus", text: "+"
 
     get item_path(lyra_medkit), headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_response :success
