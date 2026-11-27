@@ -14,6 +14,8 @@ module Item::Protectable
     scope :with_armor, -> { where(protection_type: "armor").where.not(protection_value: nil) }
     scope :with_buffer, -> { where(protection_type: "buffer").where.not(protection_value: nil) }
 
+    before_validation :normalize_equipped
+
     validates :protection_type, inclusion: { in: PROTECTION_TYPES }, allow_nil: true
     validates :protection_kind, inclusion: { in: PROTECTION_KINDS }, allow_nil: true
     validates :protection_value, numericality: { only_integer: true, in: PROTECTION_VALUE_RANGE },
@@ -85,7 +87,40 @@ module Item::Protectable
     "#{protection_short_label} #{protection_type_label}"
   end
 
+  def equippable?
+    active? && protection? && !cyberware? && container&.character_pack? == true
+  end
+
+  def always_equipped?
+    active? && protection? && container&.character_cyberware? == true
+  end
+
+  def effectively_equipped?
+    always_equipped? || (equippable? && equipped?)
+  end
+
+  def set_equipped!(value)
+    return true if always_equipped?
+
+    unless equippable?
+      errors.add(:base, "Only protection items in a character's inventory can be equipped")
+      raise ActiveRecord::RecordInvalid, self
+    end
+
+    update!(equipped: ActiveModel::Type::Boolean.new.cast(value) == true)
+  end
+
   private
+    def normalize_equipped
+      if !protection? || trashed? || container&.party_storage? || (cyberware? && !container&.character_cyberware?)
+        self.equipped = false
+      elsif container&.character_cyberware?
+        self.equipped = true
+      elsif persisted? && container_id_changed?
+        self.equipped = false
+      end
+    end
+
     def protection_fields_paired
       present_count = [ protection_type.present?, protection_kind.present?, protection_value.present? ].count(true)
       return if present_count == 0 || present_count == 3

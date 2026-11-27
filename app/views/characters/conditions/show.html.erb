@@ -1,6 +1,7 @@
 <%= turbo_frame_tag "item_editor_frame" do %>
   <%
     is_strain = @condition.strain?
+    can_manage = @character.manageable_by?(Current.user)
     panel_classes = is_strain ? "border-strain-border bg-strain-surface" : "border-wound-border bg-wound-surface"
     btn_classes = is_strain ? "btn-strain" : "btn-wound"
     value_classes = is_strain ? "text-strain-ink" : "text-wound-ink"
@@ -10,7 +11,7 @@
   <div data-item-dialog-content class="space-y-5 p-5">
     <header class="flex items-start justify-between gap-3 border-b border-line pb-3">
       <div class="flex min-w-0 items-center gap-2.5">
-        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-inner border <%= is_strain ? 'border-strain-border bg-strain-surface text-strain-ink' : 'border-wound-border bg-wound-surface text-wound-ink' %>">
+        <span class="flex h-7 w-7 shrink-0 items-center justify-center text-ink">
           <%= is_strain ? strain_icon(classes: "h-5 w-5") : wound_icon(classes: "h-5 w-5") %>
         </span>
 
@@ -29,15 +30,17 @@
       </button>
     </header>
 
-    <div class="flex items-center justify-between gap-4 rounded-inner border p-4 <%= panel_classes %>">
-      <%= button_to "−", character_condition_path(@character, @condition),
-            method: :patch,
-            params: { delta: -1 },
-            disabled: @condition.condition_value <= Item::Conditionable::CONDITION_VALUE_RANGE.min,
-            title: "Decrease #{@condition.condition_label}",
-            "aria-label": "Decrease #{@condition.condition_label}",
-            form: { class: "inline-flex", data: { keep_dialog_open: "true" } },
-            class: "btn btn-stepper-lg #{btn_classes}" %>
+    <div class="flex items-center <%= can_manage ? 'justify-between' : 'justify-center' %> gap-4 py-2">
+      <% if can_manage %>
+        <%= button_to "−", character_condition_path(@character, @condition),
+              method: :patch,
+              params: { delta: -1 },
+              disabled: @condition.condition_value <= Item::Conditionable::CONDITION_VALUE_RANGE.min,
+              title: "Decrease #{@condition.condition_label}",
+              "aria-label": "Decrease #{@condition.condition_label}",
+              form: { class: "inline-flex", data: { keep_dialog_open: "true" } },
+              class: "btn btn-stepper-lg #{btn_classes}" %>
+      <% end %>
 
       <div class="select-none text-center font-mono">
         <div>
@@ -47,20 +50,22 @@
         <span class="mt-0.5 block font-sans text-[11px] uppercase tracking-wider text-ink-muted">Severity</span>
       </div>
 
-      <%= button_to "+", character_condition_path(@character, @condition),
-            method: :patch,
-            params: { delta: 1 },
-            disabled: @condition.condition_value >= Item::Conditionable::CONDITION_VALUE_RANGE.max,
-            title: "Increase #{@condition.condition_label}",
-            "aria-label": "Increase #{@condition.condition_label}",
-            form: { class: "inline-flex", data: { keep_dialog_open: "true" } },
-            class: "btn btn-stepper-lg #{btn_classes}" %>
+      <% if can_manage %>
+        <%= button_to "+", character_condition_path(@character, @condition),
+              method: :patch,
+              params: { delta: 1 },
+              disabled: @condition.condition_value >= Item::Conditionable::CONDITION_VALUE_RANGE.max,
+              title: "Increase #{@condition.condition_label}",
+              "aria-label": "Increase #{@condition.condition_label}",
+              form: { class: "inline-flex", data: { keep_dialog_open: "true" } },
+              class: "btn btn-stepper-lg #{btn_classes}" %>
+      <% end %>
     </div>
 
-    <% if is_strain %>
-      <div class="flex items-center justify-between rounded-inner border border-line bg-surface-well px-3.5 py-2.5 text-xs">
+    <% if is_strain || !can_manage %>
+      <div class="flex items-center justify-between border-t border-line pt-3 text-xs">
         <span class="field-label">Source</span>
-        <span class="font-semibold text-strain-ink"><%= @condition.condition_source_label %></span>
+        <span class="font-semibold text-ink"><%= @condition.condition_source_label %></span>
       </div>
     <% else %>
       <div>
@@ -73,18 +78,18 @@
                   method: :patch,
                   params: { condition_source: src },
                   form: { class: "block w-full", data: { keep_dialog_open: "true" } },
-                  class: "btn btn-sm w-full min-h-11 #{active ? 'btn-danger' : 'btn-secondary'}" %>
+                  class: "btn btn-sm w-full min-h-11 #{active ? 'btn-primary' : 'btn-secondary'}" %>
           <% end %>
         </div>
       </div>
     <% end %>
 
-    <div class="space-y-1.5 rounded-inner border border-line bg-surface-well p-3.5">
+    <div class="space-y-1.5 border-t border-line pt-3">
       <div class="flex items-center justify-between gap-2">
         <span class="text-xs font-semibold text-ink">
           <%= @condition.condition_source_label %> — <%= @condition.condition_injury %>
         </span>
-        <span class="badge badge-neutral uppercase tracking-wider">
+        <span class="font-mono text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
           <%= @condition.condition_tier %>
         </span>
       </div>
@@ -93,15 +98,17 @@
       </p>
     </div>
 
-    <footer class="flex items-center justify-center border-t border-line pt-4">
-      <%= button_to character_condition_path(@character, @condition),
-            method: :delete,
-            form: { class: "inline-flex" },
-            title: "Delete #{@condition.display_name}",
-            "aria-label": "Delete #{@condition.display_name}",
-            class: "btn btn-danger-soft h-20 w-20 sm:h-24 sm:w-24 p-0" do %>
-        <%= trash_icon(classes: "h-8 w-8") %>
-      <% end %>
-    </footer>
+    <% if can_manage %>
+      <footer class="flex items-center justify-center border-t border-line pt-4">
+        <%= button_to character_condition_path(@character, @condition),
+              method: :delete,
+              form: { class: "inline-flex" },
+              title: "Delete #{@condition.display_name}",
+              "aria-label": "Delete #{@condition.display_name}",
+              class: "btn btn-danger-monochrome h-20 w-20 sm:h-24 sm:w-24 p-0" do %>
+          <%= trash_icon(classes: "h-8 w-8") %>
+        <% end %>
+      </footer>
+    <% end %>
   </div>
 <% end %>

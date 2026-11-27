@@ -3,13 +3,13 @@
   .site-title {
     font-family: var(--font-display);
     font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    text-transform: lowercase;
     color: var(--ds-ink);
   }
 
   .page-title {
-    font-family: var(--font-display);
+    font-family: var(--font-sans);
     font-size: 1.5rem;
     line-height: 1.2;
     font-weight: 700;
@@ -18,7 +18,7 @@
   }
 
   .section-title {
-    font-family: var(--font-display);
+    font-family: var(--font-sans);
     font-size: 0.875rem;
     line-height: 1.25;
     font-weight: 700;
@@ -28,7 +28,7 @@
   }
 
   .card-title {
-    font-family: var(--font-display);
+    font-family: var(--font-sans);
     font-weight: 700;
     letter-spacing: -0.01em;
     color: var(--ds-ink);
@@ -44,28 +44,35 @@
     color: var(--ds-ink-muted);
   }
 
-  /* Outer containers: sharp 0px corners, crisp 1px borders */
+  /* Outer containers: sharp 0px corners, crisp 1px primary borders */
   .panel {
     border-radius: var(--radius-outer);
-    border: 1px solid var(--ds-line);
+    border: 1px solid var(--ds-line-strong);
     background-color: var(--ds-surface);
   }
 
   .panel-dashed {
     border-radius: var(--radius-outer);
-    border: 1px dashed var(--ds-line-strong);
-    background-color: var(--ds-surface-well);
+    border: 1px dashed var(--ds-line);
+    background-color: var(--ds-surface);
+  }
+
+  @media (max-width: 639px) {
+    .panel-edge {
+      margin-inline: -0.5rem;
+      border-inline-width: 0;
+    }
   }
 
   .panel-header {
     border-bottom: 1px solid var(--ds-line);
-    padding: 0.875rem 1rem;
+    padding: 0.75rem 0.5rem;
   }
 
   .panel-footer {
     border-top: 1px solid var(--ds-line);
-    background-color: var(--ds-surface-well);
-    padding: 0.75rem 1rem;
+    background-color: var(--ds-surface);
+    padding: 0.75rem 0.5rem;
   }
 
   .stat-tile {
@@ -74,15 +81,31 @@
     align-items: center;
     justify-content: space-between;
     border-radius: var(--radius-outer);
-    border: 1px solid var(--ds-line);
+    border: 1px solid var(--ds-line-strong);
     background-color: var(--ds-surface);
-    padding: 0.875rem 0.75rem;
+    padding: 0.75rem 0.5rem;
+  }
+
+  @media (min-width: 640px) {
+    .panel-header {
+      padding: 0.875rem 1rem;
+    }
+
+    .panel-footer {
+      padding: 0.75rem 1rem;
+    }
+
+    .stat-tile {
+      padding: 0.875rem 0.75rem;
+    }
   }
 
   .dialog-shell {
     margin: auto;
-    width: calc(100% - 2rem);
-    max-width: 28rem;
+    width: calc(100% - 1rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+    max-width: calc(100% - 1rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+    max-height: calc(100vh - 1.5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    max-height: calc(100dvh - 1.5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
     border-radius: var(--radius-outer);
     border: 1px solid var(--ds-line-strong);
     background-color: var(--ds-surface);
@@ -91,8 +114,44 @@
     box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.25);
   }
 
+  .dialog-shell:modal {
+    inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    overscroll-behavior: contain;
+  }
+
   .dialog-shell::backdrop {
     background-color: rgb(0 0 0 / 0.6);
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+
+  .item-form-dialog {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 1.5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    height: calc(100dvh - 1.5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    overflow: hidden;
+  }
+
+  @media (min-width: 640px) {
+    .dialog-shell {
+      width: calc(100% - 2rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+      max-width: 28rem;
+      max-height: calc(100vh - 2rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+      max-height: calc(100dvh - 2rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    }
+
+    .item-form-dialog {
+      height: min(44rem, calc(100vh - 2rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
+      height: min(44rem, calc(100dvh - 2rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
+    }
+  }
+
+  .item-form-scroll {
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
   .popover-panel {
@@ -104,6 +163,7 @@
   }
 
   .move-banner {
+    bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
     border-radius: var(--radius-outer);
     border: 1px solid var(--ds-line-strong);
     background-color: var(--ds-surface);
@@ -113,18 +173,18 @@
     box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.2);
   }
 
-  /* Flat borderless buttons with slightly rounded internals */
+  /* Monochrome buttons with sharp corners */
   .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.375rem;
     border-radius: var(--radius-inner);
-    border: 0;
+    border: 1px solid transparent;
     font-weight: 600;
     line-height: 1.25;
     cursor: pointer;
-    transition: background-color 150ms ease, color 150ms ease, opacity 150ms ease;
+    transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, opacity 150ms ease;
   }
 
   .btn:disabled {
@@ -215,102 +275,81 @@
 
   .btn-primary {
     background-color: var(--ds-accent);
+    border-color: var(--ds-accent);
     color: var(--ds-accent-ink);
   }
 
   .btn-primary:hover:not(:disabled) {
     background-color: var(--ds-accent-hover);
+    border-color: var(--ds-accent-hover);
   }
 
-  .btn-secondary {
-    background-color: var(--ds-control);
+  .btn-danger {
+    background-color: var(--ds-danger-solid);
+    border-color: var(--ds-danger-solid);
+    color: #ffffff;
+  }
+
+  .btn-danger:hover:not(:disabled) {
+    background-color: var(--ds-danger-solid-hover);
+    border-color: var(--ds-danger-solid-hover);
+  }
+
+  .btn-danger-soft {
+    background-color: var(--ds-surface);
+    border-color: var(--ds-line-strong);
+    color: var(--ds-danger-ink);
+  }
+
+  .btn-danger-soft:hover:not(:disabled) {
+    background-color: var(--ds-danger-solid);
+    border-color: var(--ds-danger-solid);
+    color: #ffffff;
+  }
+
+  .btn-danger-monochrome {
+    background-color: var(--ds-surface);
+    border-color: var(--ds-line-strong);
     color: var(--ds-ink);
   }
 
-  .btn-secondary:hover:not(:disabled) {
+  .btn-danger-monochrome:hover:not(:disabled) {
+    background-color: var(--ds-danger-solid);
+    border-color: var(--ds-danger-solid);
+    color: #ffffff;
+  }
+
+  .btn-secondary,
+  .btn-elevated,
+  .btn-wound,
+  .btn-strain,
+  .btn-positive,
+  .btn-armor,
+  .btn-cyberware {
+    background-color: var(--ds-surface);
+    border-color: var(--ds-line-strong);
+    color: var(--ds-ink);
+  }
+
+  .btn-secondary:hover:not(:disabled),
+  .btn-elevated:hover:not(:disabled),
+  .btn-wound:hover:not(:disabled),
+  .btn-strain:hover:not(:disabled),
+  .btn-positive:hover:not(:disabled),
+  .btn-armor:hover:not(:disabled),
+  .btn-cyberware:hover:not(:disabled) {
     background-color: var(--ds-control-hover);
   }
 
   .btn-ghost {
     background-color: transparent;
+    border-color: transparent;
     color: var(--ds-ink-muted);
   }
 
   .btn-ghost:hover:not(:disabled) {
-    background-color: var(--ds-control);
+    background-color: var(--ds-control-hover);
     color: var(--ds-ink);
-  }
-
-  .btn-elevated {
-    background-color: var(--ds-btn-elevated);
-    color: var(--ds-ink);
-  }
-
-  .btn-elevated:hover:not(:disabled) {
-    background-color: var(--ds-btn-elevated-hover);
-  }
-
-  .btn-danger {
-    background-color: var(--ds-wound-solid);
-    color: #ffffff;
-  }
-
-  .btn-danger:hover:not(:disabled) {
-    opacity: 0.9;
-  }
-
-  .btn-danger-soft {
-    background-color: var(--ds-wound-surface);
-    color: var(--ds-wound-ink);
-  }
-
-  .btn-danger-soft:hover:not(:disabled) {
-    background-color: var(--ds-wound-surface-hover);
-  }
-
-  .btn-wound {
-    background-color: var(--ds-wound-surface);
-    color: var(--ds-wound-ink);
-  }
-
-  .btn-wound:hover:not(:disabled) {
-    background-color: var(--ds-wound-surface-hover);
-  }
-
-  .btn-strain {
-    background-color: var(--ds-strain-surface);
-    color: var(--ds-strain-ink);
-  }
-
-  .btn-strain:hover:not(:disabled) {
-    background-color: var(--ds-strain-surface-hover);
-  }
-
-  .btn-positive {
-    background-color: var(--ds-hack-surface);
-    color: var(--ds-hack-ink);
-  }
-
-  .btn-positive:hover:not(:disabled) {
-    background-color: var(--ds-hack-surface-hover);
-  }
-
-  .btn-armor {
-    background-color: var(--ds-armor-surface);
-    color: var(--ds-armor-ink);
-  }
-
-  .btn-armor:hover:not(:disabled) {
-    background-color: var(--ds-armor-surface-hover);
-  }
-
-  .btn-cyberware {
-    background-color: var(--ds-cyberware-surface);
-    color: var(--ds-cyberware-ink);
-  }
-
-  .btn-cyberware:hover:not(:disabled) {
-    background-color: var(--ds-cyberware-surface-hover);
   }
 
   /* Navigation & Links */
@@ -319,11 +358,12 @@
     min-height: 2.5rem;
     align-items: center;
     border-radius: var(--radius-inner);
+    border: 1px solid transparent;
     padding: 0.375rem 0.75rem;
     font-size: 0.75rem;
     font-weight: 600;
     color: var(--ds-ink-muted);
-    transition: background-color 150ms ease, color 150ms ease;
+    transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
   }
 
   @media (min-width: 640px) {
@@ -333,12 +373,13 @@
   }
 
   .nav-link:hover {
-    background-color: var(--ds-control);
+    background-color: var(--ds-control-hover);
     color: var(--ds-ink);
   }
 
   .nav-link-active {
-    background-color: var(--ds-control);
+    border-color: var(--ds-line-strong);
+    background-color: var(--ds-surface);
     color: var(--ds-ink);
   }
 
@@ -368,11 +409,17 @@
     width: 100%;
     border-radius: var(--radius-inner);
     border: 1px solid var(--ds-line-strong);
-    background-color: var(--ds-surface-well);
+    background-color: var(--ds-surface);
     padding: 0.5rem 0.75rem;
-    font-size: 0.875rem;
+    font-size: 1rem;
     color: var(--ds-ink);
     transition: border-color 150ms ease;
+  }
+
+  @media (min-width: 640px) and (pointer: fine) {
+    .field-input {
+      font-size: 0.875rem;
+    }
   }
 
   .field-input::placeholder {
@@ -384,51 +431,21 @@
     outline: none;
   }
 
-  .field-number-seamless {
-    appearance: textfield;
-    -moz-appearance: textfield;
-    border-color: transparent;
-    background-color: transparent;
-  }
-
-  .field-number-seamless::-webkit-inner-spin-button,
-  .field-number-seamless::-webkit-outer-spin-button {
-    -webkit-appearance: none;
-    margin: 0;
-  }
-
-  .field-number-seamless:focus {
-    border-color: var(--ds-accent);
-    background-color: transparent;
-    outline: none;
-  }
-
   .field-readonly {
-    border-radius: var(--radius-inner);
-    border: 1px solid var(--ds-line);
-    background-color: var(--ds-surface-well);
-    padding: 0.5rem 0.75rem;
+    padding: 0.25rem 0;
     font-family: var(--font-mono);
     font-size: 0.875rem;
-    color: var(--ds-ink-muted);
+    color: var(--ds-ink);
   }
 
-  .alert-danger {
-    border-radius: var(--radius-inner);
-    border: 1px solid var(--ds-wound-border);
-    background-color: var(--ds-wound-surface);
-    padding: 0.625rem 0.75rem;
-    font-size: 0.75rem;
-    color: var(--ds-wound-ink);
-  }
-
+  .alert-danger,
   .alert-positive {
     border-radius: var(--radius-inner);
-    border: 1px solid var(--ds-hack-border);
-    background-color: var(--ds-hack-surface);
+    border: 1px solid var(--ds-line-strong);
+    background-color: var(--ds-surface);
     padding: 0.625rem 0.75rem;
     font-size: 0.75rem;
-    color: var(--ds-hack-ink);
+    color: var(--ds-ink);
   }
 
   .toast-danger {
@@ -437,16 +454,16 @@
     bottom: 1rem;
     z-index: 50;
     border-radius: var(--radius-inner);
-    border: 1px solid var(--ds-wound-border);
-    background-color: var(--ds-wound-surface);
+    border: 1px solid var(--ds-line-strong);
+    background-color: var(--ds-surface);
     padding: 0.625rem 1rem;
     font-size: 0.875rem;
     font-weight: 500;
-    color: var(--ds-wound-ink);
+    color: var(--ds-ink);
     box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.2);
   }
 
-  /* Badges & Tags */
+  /* Badges & Tags: Primary (black/white) vs Non-Primary (grey) */
   .badge {
     display: inline-flex;
     flex-shrink: 0;
@@ -455,7 +472,7 @@
     white-space: nowrap;
     border-radius: var(--radius-inner);
     border: 1px solid var(--ds-line);
-    background-color: var(--ds-surface-raised);
+    background-color: var(--ds-surface);
     padding: 0.125rem 0.375rem;
     font-size: 0.625rem;
     line-height: 1.25;
@@ -468,121 +485,85 @@
     font-size: 0.75rem;
   }
 
-  .badge-neutral {
+  .badge-neutral,
+  .badge-tag {
     border-color: var(--ds-line);
-    background-color: var(--ds-surface-raised);
+    background-color: var(--ds-surface);
     color: var(--ds-ink-muted);
   }
 
+  .badge-tag {
+    font-style: italic;
+    font-weight: 500;
+  }
+
   .badge-accent {
-    border-color: transparent;
+    border-color: var(--ds-accent);
     background-color: var(--ds-accent);
     color: var(--ds-accent-ink);
   }
 
-  .badge-armor {
-    border-color: var(--ds-armor-border);
-    background-color: var(--ds-armor-surface);
-    color: var(--ds-armor-ink);
-  }
-
-  .badge-buffer {
-    border-color: var(--ds-buffer-border);
-    background-color: var(--ds-buffer-surface);
-    color: var(--ds-buffer-ink);
-  }
-
-  .badge-wound {
-    border-color: var(--ds-wound-border);
-    background-color: var(--ds-wound-surface);
-    color: var(--ds-wound-ink);
-  }
-
-  .badge-strain {
-    border-color: var(--ds-strain-border);
-    background-color: var(--ds-strain-surface);
-    color: var(--ds-strain-ink);
-  }
-
-  .badge-hack {
-    border-color: var(--ds-hack-border);
-    background-color: var(--ds-hack-surface);
-    color: var(--ds-hack-ink);
-  }
-
-  .badge-weapon {
-    border-color: var(--ds-weapon-border);
-    background-color: var(--ds-weapon-surface);
-    color: var(--ds-weapon-ink);
-  }
-
-  .badge-trigger {
-    border-color: var(--ds-trigger-border);
-    background-color: var(--ds-trigger-surface);
-    color: var(--ds-trigger-ink);
-  }
-
+  .badge-primary,
+  .badge-armor,
+  .badge-buffer,
+  .badge-wound,
+  .badge-strain,
+  .badge-hack,
+  .badge-weapon,
+  .badge-trigger,
   .badge-cyberware {
-    border-color: var(--ds-cyberware-border);
-    background-color: var(--ds-cyberware-surface);
-    color: var(--ds-cyberware-ink);
+    border-color: var(--ds-line-strong);
+    background-color: var(--ds-surface);
+    color: var(--ds-ink);
   }
 
-  .badge-tag {
-    border-color: var(--ds-line);
-    background-color: var(--ds-surface-well);
-    font-style: italic;
-    font-weight: 500;
-    color: var(--ds-ink-muted);
-  }
-
-  /* Inventory Internals (slightly rounded 4px; borderless at rest) */
+  /* Inventory Internals */
   .slot-card {
     display: flex;
     height: 100%;
     cursor: pointer;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
-    gap: 0.5rem;
-    overflow: hidden;
+    gap: 0.375rem;
     border-radius: var(--radius-inner);
-    border: 1px solid transparent;
-    background-color: var(--ds-surface-raised);
-    padding: 0.375rem 0.625rem;
-    transition: border-color 150ms ease, background-color 150ms ease, opacity 150ms ease;
+    border: 1px solid var(--ds-line-strong);
+    background-color: var(--ds-surface);
+    padding: 0.625rem 0.4375rem 0.375rem;
+    transition: border-color 150ms ease, background-color 150ms ease;
+  }
+
+  @media (min-width: 640px) {
+    .slot-card {
+      gap: 0.5rem;
+      padding: 0.625rem 0.625rem 0.375rem;
+    }
   }
 
   .slot-card:hover {
-    border-color: var(--ds-accent);
+    border-color: var(--ds-line-strong);
+    background-color: var(--ds-control-hover);
   }
 
   .slot-card-depleted {
-    background-color: var(--ds-surface-raised);
+    border-color: var(--ds-line);
+    background-color: var(--ds-surface);
     color: var(--ds-ink-muted);
-    opacity: 0.68;
   }
 
-  .slot-card-depleted:hover,
-  .slot-card-depleted[data-move-selected="true"] {
-    opacity: 1;
+  .slot-card-depleted:hover {
+    border-color: var(--ds-line-strong);
   }
 
-  .slot-card-wound {
-    background-color: var(--ds-wound-surface);
-  }
-
-  .slot-card-wound:hover {
-    border-color: var(--ds-wound-border);
-    background-color: var(--ds-wound-surface-hover);
-  }
-
+  .slot-card-wound,
   .slot-card-strain {
-    background-color: var(--ds-strain-surface);
+    border-style: dashed;
+    border-color: var(--ds-line-strong);
+    background-color: var(--ds-surface);
   }
 
+  .slot-card-wound:hover,
   .slot-card-strain:hover {
-    border-color: var(--ds-strain-border);
-    background-color: var(--ds-strain-surface-hover);
+    background-color: var(--ds-control-hover);
   }
 
   .slot-empty {
@@ -590,34 +571,43 @@
     height: 100%;
     width: 100%;
     cursor: pointer;
-    align-items: center;
-    gap: 0.5rem;
+    align-items: flex-start;
+    gap: 0.375rem;
     border-radius: var(--radius-inner);
     border: 1px dashed var(--ds-line);
     background-color: transparent;
-    padding: 0.5rem 0.625rem;
+    padding: 0.625rem 0.4375rem 0.375rem;
     text-align: left;
-    transition: border-color 150ms ease, background-color 150ms ease;
+    color: var(--ds-ink-muted);
+    transition: border-color 150ms ease, color 150ms ease;
+  }
+
+  @media (min-width: 640px) {
+    .slot-empty {
+      gap: 0.5rem;
+      padding: 0.625rem 0.625rem 0.375rem;
+    }
   }
 
   .slot-empty:hover {
     border-color: var(--ds-line-strong);
-    background-color: var(--ds-surface-raised);
+    color: var(--ds-ink);
   }
 
   .petty-item {
-    display: inline-flex;
+    display: flex;
     min-height: 3rem;
     cursor: pointer;
     align-items: center;
+    justify-content: space-between;
     gap: 0.375rem;
     border-radius: var(--radius-inner);
-    border: 1px solid transparent;
-    background-color: var(--ds-surface-raised);
+    border: 1px solid var(--ds-line-strong);
+    background-color: var(--ds-surface);
     padding: 0.25rem 0.625rem;
     font-size: 0.75rem;
     color: var(--ds-ink);
-    transition: border-color 150ms ease, background-color 150ms ease, opacity 150ms ease;
+    transition: border-color 150ms ease, background-color 150ms ease;
   }
 
   @media (min-width: 640px) {
@@ -627,63 +617,70 @@
   }
 
   .petty-item:hover {
-    border-color: var(--ds-accent);
+    border-color: var(--ds-line-strong);
+    background-color: var(--ds-control-hover);
   }
 
   .petty-item-depleted {
-    background-color: var(--ds-surface-raised);
+    border-color: var(--ds-line);
+    background-color: var(--ds-surface);
     color: var(--ds-ink-muted);
-    opacity: 0.68;
   }
 
-  .petty-item-depleted:hover,
-  .petty-item-depleted[data-move-selected="true"] {
-    opacity: 1;
+  .petty-item-depleted:hover {
+    border-color: var(--ds-line-strong);
   }
 
-  .trash-item {
+  .item-move-handle {
     display: inline-flex;
-    cursor: pointer;
+    flex-shrink: 0;
+    align-self: stretch;
     align-items: center;
-    gap: 0.5rem;
-    border-radius: var(--radius-inner);
-    border: 1px solid transparent;
-    background-color: var(--ds-surface-raised);
-    padding: 0.375rem 0.75rem;
-    font-size: 0.875rem;
+    justify-content: center;
+    border: 0;
+    background: transparent;
     color: var(--ds-ink);
-    transition: border-color 150ms ease, background-color 150ms ease;
+    opacity: 0.24;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
   }
 
-  .trash-item:hover {
-    border-color: var(--ds-accent);
+  .slot-card > .item-move-handle {
+    min-width: 2.25rem;
+    margin: -0.625rem -0.4375rem -0.375rem 0;
+    padding: 0;
   }
 
-  @media (forced-colors: active) {
-    .slot-card,
-    .petty-item,
-    .trash-item {
-      border-color: CanvasText;
+  @media (min-width: 640px) {
+    .slot-card > .item-move-handle {
+      min-width: 2.5rem;
+      margin-right: -0.625rem;
     }
   }
 
   .petty-empty {
     display: inline-flex;
-    min-height: 2.75rem;
+    height: 3rem;
+    width: 3rem;
     cursor: pointer;
     align-items: center;
     justify-content: center;
     border-radius: var(--radius-inner);
     border: 1px dashed var(--ds-line);
-    padding: 0.25rem 0.75rem;
-    font-size: 0.75rem;
+    background-color: transparent;
+    padding: 0;
+    font-size: 1rem;
+    line-height: 1;
+    font-weight: 500;
     color: var(--ds-ink-muted);
     transition: border-color 150ms ease, color 150ms ease;
   }
 
   @media (min-width: 640px) {
     .petty-empty {
-      min-height: 2.25rem;
+      height: 2.25rem;
+      width: 2.25rem;
     }
   }
 
@@ -692,26 +689,35 @@
     color: var(--ds-ink);
   }
 
+  .trash-item {
+    display: inline-flex;
+    cursor: pointer;
+    align-items: center;
+    gap: 0.5rem;
+    border-radius: var(--radius-inner);
+    border: 1px solid var(--ds-line-strong);
+    background-color: var(--ds-surface);
+    padding: 0.375rem 0.75rem;
+    font-size: 0.875rem;
+    color: var(--ds-ink);
+    transition: border-color 150ms ease, background-color 150ms ease;
+  }
+
+  .trash-item:hover {
+    border-color: var(--ds-line-strong);
+    background-color: var(--ds-control-hover);
+  }
+
   /* Item dialog protection stepper state */
-  .protection-stepper-box[data-protection-type="armor"] {
-    border-color: var(--ds-armor-border);
-    background-color: var(--ds-armor-surface);
-    color: var(--ds-armor-ink);
-  }
-
-  .protection-stepper-box[data-protection-type="buffer"] {
-    border-color: var(--ds-buffer-border);
-    background-color: var(--ds-buffer-surface);
-    color: var(--ds-buffer-ink);
-  }
-
-  .protection-stepper-box[data-protection-type="armor"] .protection-stepper-btn {
-    background-color: var(--ds-armor-surface-hover);
-    color: var(--ds-armor-ink);
-  }
-
+  .protection-stepper-box[data-protection-type="armor"] .protection-stepper-btn,
   .protection-stepper-box[data-protection-type="buffer"] .protection-stepper-btn {
-    background-color: var(--ds-buffer-surface-hover);
-    color: var(--ds-buffer-ink);
+    background-color: var(--ds-surface);
+    border-color: var(--ds-line-strong);
+    color: var(--ds-ink);
+  }
+
+  .protection-stepper-box[data-protection-type="armor"] .protection-stepper-btn:hover:not(:disabled),
+  .protection-stepper-box[data-protection-type="buffer"] .protection-stepper-btn:hover:not(:disabled) {
+    background-color: var(--ds-control-hover);
   }
 }

@@ -24,6 +24,29 @@ class Character < ApplicationRecord
     user_id.present? && user_id == other_user&.id
   end
 
+  def manageable_by?(other_user)
+    return false if other_user.nil?
+
+    party.game_master?(other_user) || assigned_to?(other_user)
+  end
+  alias_method :cyberware_manageable_by?, :manageable_by?
+
+  def installable_cyberware_sources
+    sources = []
+
+    if pack.present?
+      pack_cyberware = pack.slotted_items.select(&:cyberware?)
+      sources << [ pack.display_label, pack_cyberware ] if pack_cyberware.any?
+    end
+
+    party.containers.sort_by { |c| c.name.downcase }.each do |container|
+      container_cyberware = container.slotted_items.select(&:cyberware?)
+      sources << [ container.display_label, container_cyberware ] if container_cyberware.any?
+    end
+
+    sources
+  end
+
   def adopt_by!(adopting_user)
     with_lock do
       if user_id.present?

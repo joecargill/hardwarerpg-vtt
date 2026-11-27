@@ -1,0 +1,59 @@
+<%= turbo_frame_tag "item_editor_frame" do %>
+  <div id="party_trash" data-item-dialog-content class="space-y-4 p-5">
+    <header class="flex items-start justify-between gap-3 border-b border-line pb-3">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <%= trash_icon(classes: "h-4 w-4 shrink-0 text-ink") %>
+          <h2 class="card-title text-base">Trash</h2>
+          <span class="font-mono text-xs text-ink-muted">
+            <%= @trashed_items.size %>
+          </span>
+        </div>
+        <p class="mt-0.5 text-xs text-ink-muted">
+          Select a trashed item to view or move it back into a container.
+        </p>
+      </div>
+
+      <button type="button"
+              data-action="click->item-dialog#close"
+              title="Close"
+              aria-label="Close"
+              class="btn btn-ghost btn-icon-lg shrink-0">
+        <%= close_icon(classes: "h-6 w-6") %>
+      </button>
+    </header>
+
+    <% if @trashed_items.any? %>
+      <ul class="max-h-[55vh] space-y-1.5 overflow-y-auto pr-1">
+        <% @trashed_items.each do |item| %>
+          <li data-trash-item data-item-id="<%= item.id %>">
+            <%= link_to item_path(item, character_id: @context_character&.id),
+                  data: { turbo_frame: "item_editor_frame" },
+                  class: "flex min-h-12 w-full items-center justify-between gap-3 rounded-inner border border-line bg-surface px-3.5 py-2.5 text-left transition hover:border-line-strong hover:bg-control-hover" do %>
+              <div class="min-w-0">
+                <p class="truncate text-sm font-medium text-ink"><%= item.name %></p>
+                <p class="truncate text-xs text-ink-subtle">from <%= item.source_label %></p>
+              </div>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p class="py-6 text-center text-xs text-ink-subtle">
+        Trash is empty. Deleted items appear here until emptied by the Game Master.
+      </p>
+    <% end %>
+
+    <% if @membership.game_master? && @trashed_items.any? %>
+      <footer class="border-t border-line pt-4">
+        <%= button_to "Empty trash", party_trash_path(@party),
+              method: :delete,
+              form: {
+                class: "w-full",
+                data: { turbo_confirm: "Permanently delete all #{pluralize(@trashed_items.size, 'item')} in the trash? This cannot be undone." }
+              },
+              class: "btn btn-danger-soft btn-md w-full" %>
+      </footer>
+    <% end %>
+  </div>
+<% end %>

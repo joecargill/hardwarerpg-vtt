@@ -1,9 +1,5 @@
 <%# locals: (item:) %>
-<%
-  panel_classes = item.depleted? ? "border-wound-border bg-wound-surface text-wound-ink" : "border-line bg-surface-well text-ink"
-  btn_classes = item.depleted? ? "btn-wound" : "btn-secondary"
-%>
-<div class="flex items-center justify-between gap-4 rounded-inner border px-4 py-3 <%= panel_classes %>">
+<div class="flex items-center justify-between gap-4 py-2 text-ink">
   <%= button_to "−", item_uses_path(item),
         method: :patch,
         params: { delta: -1 },
@@ -11,7 +7,7 @@
         title: "Decrease uses",
         "aria-label": "Decrease uses for #{item.name}",
         form: { class: "inline-flex", data: { keep_dialog_open: "true" } },
-        class: "btn btn-stepper-lg #{btn_classes}" %>
+        class: "btn btn-secondary btn-stepper-lg" %>
   <div class="select-none text-center">
     <span class="font-mono text-xl font-bold" title="<%= item.uses_label %> uses"><%= item.uses_label %> uses</span>
   </div>
@@ -22,5 +18,5 @@
         title: "Increase uses",
         "aria-label": "Increase uses for #{item.name}",
         form: { class: "inline-flex", data: { keep_dialog_open: "true" } },
-        class: "btn btn-stepper-lg #{btn_classes}" %>
+        class: "btn btn-secondary btn-stepper-lg" %>
 </div>

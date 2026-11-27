@@ -1,6 +1,12 @@
 class Items::UsesController < ApplicationController
   def update
     @item = Current.user.accessible_items.includes(:item_tags, container: :owner).find(params[:item_id])
+    unless @item.manageable_by?(Current.user)
+      return redirect_back_or_to @item.party,
+                                alert: "You can only modify items in your own character's inventory or shared storage.",
+                                status: :see_other
+    end
+
     @item.adjust_uses!(params[:delta])
 
     if turbo_frame_request?

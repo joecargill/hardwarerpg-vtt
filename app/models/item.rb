@@ -60,7 +60,11 @@ class Item < ApplicationRecord
   end
 
   def source_label
-    container&.display_label || trashed_from_label.presence || "Deleted container"
+    if container.present?
+      container.owner_type == "Character" ? container.owner.name : container.display_label
+    else
+      trashed_from_label.presence || "Deleted container"
+    end
   end
 
   def has_die?
@@ -83,6 +87,17 @@ class Item < ApplicationRecord
 
   def cyberware?
     !condition? && item_category == "cyberware"
+  end
+
+  def installed_cyberware?
+    active? && container&.character_cyberware? == true
+  end
+
+  def manageable_by?(other_user)
+    return false if other_user.nil?
+    return party.member?(other_user) if trashed?
+
+    container&.manageable_by?(other_user) || false
   end
 
   def hack?

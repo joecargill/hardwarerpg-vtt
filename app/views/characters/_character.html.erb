@@ -1,102 +1,128 @@
-<%# locals: (character:, show_gold: true, show_identity: true, viewer_membership: nil) %>
+<%# locals: (character:, show_identity: true, show_trash: false, trashed_count: 0, viewer_membership: nil) %>
+<% can_manage = character.manageable_by?(Current.user) %>
 <section id="<%= dom_id(character) %>"
          data-drop-kind="container"
          data-container-id="<%= character.pack.id %>"
-         class="panel flex flex-col">
+         class="panel panel-edge flex flex-col">
   <%# Character Header %>
   <header class="panel-header space-y-3">
     <% if show_identity %>
       <div class="flex items-center justify-between gap-3">
         <div class="flex min-w-0 items-center gap-2.5">
           <%= link_to character_path(character),
-                class: "flex h-10 w-10 shrink-0 items-center justify-center rounded-inner bg-control font-display text-base font-bold text-ink transition hover:bg-control-hover" do %>
-            <%= character.name.first.upcase %>
+                "aria-label": character.name,
+                class: "flex h-10 w-10 shrink-0 items-end justify-center overflow-hidden rounded-inner border border-line-strong bg-surface text-ink-muted transition hover:bg-control-hover hover:text-ink" do %>
+            <%= profile_silhouette_icon(classes: "h-full w-full") %>
           <% end %>
 
           <h3 class="card-title truncate text-lg">
             <%= link_to character.name, character_path(character), class: "transition hover:text-ink-muted" %>
           </h3>
-
-          <% if character.unassigned? && viewer_membership&.player? %>
-            <%= button_to "Adopt", character_assignment_path(character), method: :post,
-                  class: "btn btn-primary btn-xs shrink-0" %>
-          <% end %>
         </div>
 
-        <div class="shrink-0 text-right">
-          <% if character.user.present? %>
-            <span class="block max-w-[11rem] truncate text-xs text-ink-muted" title="Player: <%= character.user.display_name %>">
-              Player:
-              <span class="font-medium text-ink">
-                <%= character.user.display_name %>
-              </span>
+        <% if character.user.blank? || character.status_alert.present? %>
+          <div class="flex shrink-0 items-center gap-2 text-right">
+            <%= render "characters/status_alert", character: character %>
+            <% if character.user.blank? %>
+              <span class="text-xs font-medium text-ink-muted">(Unassigned)</span>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+
+    <% if show_identity %>
+      <div class="grid grid-cols-6 gap-1.5 border-t border-line pt-2.5 text-center font-mono text-xs">
+        <% Character::Stats::STATS.each do |stat| %>
+          <div class="min-w-0">
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+              <%= Character::Stats::STAT_LABELS[stat] %>
             </span>
-          <% else %>
-            <span class="badge badge-md badge-neutral">Unassigned</span>
-          <% end %>
+            <span class="font-bold text-ink">
+              <%= character.effective_stat(stat) %><span class="text-[10px] font-normal text-ink-subtle">/<%= character.max_stat(stat) %></span>
+            </span>
+          </div>
+        <% end %>
+        <div class="min-w-0">
+          <span class="inline-flex items-center justify-center gap-0.5 text-[10px] font-bold uppercase tracking-wider text-armor-ink" title="Armor">
+            <%= shield_icon(classes: "h-2.5 w-2.5") %>
+            <span>Arm</span>
+          </span>
+          <span class="block font-bold text-ink"><%= character.armor %></span>
+        </div>
+        <div class="min-w-0">
+          <span class="inline-flex items-center justify-center gap-0.5 text-[10px] font-bold uppercase tracking-wider text-buffer-ink" title="Buffer">
+            <%= buffer_icon(classes: "h-2.5 w-2.5") %>
+            <span>Buf</span>
+          </span>
+          <span class="block font-bold text-ink"><%= character.buffer %></span>
         </div>
       </div>
     <% end %>
 
-    <div class="flex flex-wrap items-center justify-between gap-3 <%= 'border-t border-line pt-3' if show_identity %>">
-      <div class="flex items-center gap-2">
-        <div class="inline-flex min-h-10 items-center gap-1.5 rounded-inner border border-line bg-surface-well px-3 py-1.5">
-          <span class="font-mono text-sm font-bold text-ink">
-            <%= character.occupied_slot_count %> / <%= character.capacity %>
+    <div class="flex items-stretch justify-between gap-3 <%= show_trash ? 'min-h-[5.5rem]' : 'min-h-10' %> <%= 'border-t border-line pt-3' if show_identity %>">
+      <div class="flex min-w-0 flex-col justify-between gap-2">
+        <%= render "shared/gold_control",
+              holder: character,
+              edit_url: edit_character_gold_path(character),
+              label: "Creds",
+              editable: can_manage %>
+
+        <div class="flex items-baseline gap-2 leading-none">
+          <span class="inline-flex items-baseline gap-1.5 text-base font-bold leading-none text-ink">
+            <span class="font-sans font-bold leading-none">Inventory</span>
+            <span class="font-mono text-sm font-semibold leading-none text-ink-muted">(<%= character.occupied_slot_count %>/<%= character.capacity %>)</span>
           </span>
-          <span class="font-mono text-xs font-semibold uppercase tracking-wider text-ink-muted">Slots</span>
+          <% if character.inventory_full? %>
+            <span class="font-mono text-xs font-bold leading-none uppercase tracking-wider text-ink">Full</span>
+          <% end %>
         </div>
-        <% if character.inventory_full? %>
-          <span class="badge badge-md badge-strain uppercase tracking-wider">Full</span>
-        <% end %>
       </div>
 
-      <% if show_gold %>
-        <div class="shrink-0">
-          <%= render "shared/gold_control",
-                holder: character,
-                edit_url: edit_character_gold_path(character),
-                label: "Creds" %>
-        </div>
-      <% end %>
-    </div>
+      <% if can_manage %>
+        <div class="grid shrink-0 grid-cols-1 auto-rows-fr gap-2 <%= 'self-end' unless show_trash %>">
+          <% if character.inventory_full? %>
+            <button type="button"
+                    disabled
+                    title="Pack is full"
+                    aria-label="Pack is full"
+                    class="btn btn-wound btn-sm w-full min-h-10 min-w-[5.5rem] whitespace-nowrap">
+              <%= wound_icon(classes: "h-4 w-4") %>
+              <span aria-hidden="true" class="font-mono text-xs text-ink-muted">/</span>
+              <%= strain_icon(classes: "h-4 w-4") %>
+            </button>
+          <% else %>
+            <%= link_to new_character_condition_path(character),
+                  data: { turbo_frame: "item_editor_frame" },
+                  title: "Add Wound or Strain",
+                  "aria-label": "Add Wound or Strain",
+                  class: "btn btn-wound btn-sm w-full min-h-10 min-w-[5.5rem] whitespace-nowrap" do %>
+              <%= wound_icon(classes: "h-4 w-4") %>
+              <span aria-hidden="true" class="font-mono text-xs text-ink-muted">/</span>
+              <%= strain_icon(classes: "h-4 w-4") %>
+            <% end %>
+          <% end %>
 
-    <div class="grid grid-cols-2 gap-2.5">
-      <% if character.inventory_full? %>
-        <button type="button"
-                disabled
-                title="Pack is full"
-                class="btn btn-wound btn-md w-full min-h-11">
-          + Wound
-        </button>
-        <button type="button"
-                disabled
-                title="Pack is full"
-                class="btn btn-strain btn-md w-full min-h-11">
-          + Strain
-        </button>
-      <% else %>
-        <%= link_to "+ Wound",
-              new_character_condition_path(character, kind: "wound"),
-              data: { turbo_frame: "item_editor_frame" },
-              title: "Add Wound to inventory",
-              class: "btn btn-wound btn-md w-full min-h-11" %>
-        <%= link_to "+ Strain",
-              new_character_condition_path(character, kind: "strain"),
-              data: { turbo_frame: "item_editor_frame" },
-              title: "Add Strain to inventory",
-              class: "btn btn-strain btn-md w-full min-h-11" %>
+          <% if show_trash %>
+            <%= link_to party_trash_path(character.party, character_id: character.id),
+                  data: { turbo_frame: "item_editor_frame" },
+                  class: "btn btn-secondary btn-sm w-full min-h-10 min-w-[5.5rem] whitespace-nowrap" do %>
+              <%= trash_icon(classes: "h-3.5 w-3.5") %>
+              <span>Trash<%= " (#{trashed_count.to_i})" if trashed_count.to_i > 0 %></span>
+            <% end %>
+          <% end %>
+        </div>
       <% end %>
     </div>
   </header>
 
   <%# 10-Slot Inventory Grid %>
-  <div class="grid grid-flow-dense grid-cols-1 gap-2 p-4 sm:grid-cols-2">
+  <div class="grid grid-flow-dense grid-cols-2 gap-1.5 px-2 py-3 sm:gap-2 sm:p-4">
     <% character.slots.each do |slot| %>
-      <%= render "containers/slot", container: character.pack, slot: slot %>
+      <%= render "containers/slot", container: character.pack, slot: slot, manageable: can_manage %>
     <% end %>
   </div>
 
   <%# Petty Items Zone %>
-  <%= render "containers/petty_zone", container: character.pack %>
+  <%= render "containers/petty_zone", container: character.pack, manageable: can_manage %>
 </section>

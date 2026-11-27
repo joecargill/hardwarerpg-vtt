@@ -16,13 +16,13 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
     get item_path(rope), headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_response :success
     assert_select "footer.sm\\:justify-center" do
-      assert_select "a[href='#{edit_item_move_path(rope)}'][aria-label='Move #{rope.name}'][data-turbo-frame='item_editor_frame'].sm\\:h-24.sm\\:w-24 svg"
+      assert_select "a[href='#{edit_item_move_path(rope)}'][data-turbo-frame='item_editor_frame'][aria-label='Move #{rope.name}'].sm\\:h-24.sm\\:w-24 svg"
       assert_select "a[href='#{edit_item_path(rope)}'].sm\\:h-24.sm\\:w-24"
       assert_select "form[action='#{item_trashing_path(rope)}'] button[aria-label='Delete #{rope.name}'].sm\\:h-24.sm\\:w-24"
     end
   end
 
-  test "move picker marks full and current containers as unselectable and uses Cancel/Confirm" do
+  test "move picker marks full containers as unselectable, omits current container, and uses Cancel/Confirm" do
     rope = @bram.pack.add_item!(name: "Hempen Rope", slot_position: 0)
     @motorcycle.add_item!(name: "Saddlebag", slot_position: 0)
     @motorcycle.add_item!(name: "Helmet", slot_position: 1)
@@ -39,10 +39,7 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
         assert_select "[aria-disabled='true']", text: /Full/
       end
 
-      assert_select "##{ActionView::RecordIdentifier.dom_id(@bram.pack, :move_destination)}" do
-        assert_select "input[type='radio']", count: 0
-        assert_select "[aria-disabled='true']", text: /Current/
-      end
+      assert_select "##{ActionView::RecordIdentifier.dom_id(@bram.pack, :move_destination)}", count: 0
 
       assert_select "##{ActionView::RecordIdentifier.dom_id(@car, :move_destination)}" do
         assert_select "input[type='radio'][name='container_id'][value='#{@car.id}'][required]"
@@ -74,11 +71,129 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
     assert_not destination.selectable?
   end
 
-  test "move picker lists installed cyberware only for cyberware items" do
+  test "move picker never lists installed cyberware even for cyberware items" do
     implant = @bram.pack.add_item!(name: "Optic Implant", slot_position: 0, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
 
     containers = implant.move_destinations.map(&:container)
-    assert_includes containers, @bram.installed_cyberware
+    assert_not_includes containers, @bram.installed_cyberware
+
+    get edit_item_move_path(implant), headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :success
+    assert_select "##{ActionView::RecordIdentifier.dom_id(@bram.installed_cyberware, :move_destination)}", count: 0
+    assert_select "h3", text: "Installed Cyberware", count: 0
+  end
+
+  test "installing cyberware via modal lists only character inventory and shared storage and enforces permissions" do
+    own_implant = @bram.pack.add_item!(name: "Optic Implant", slot_position: 0, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
+    shared_implant = @car.add_item!(name: "Subdermal Armor", slot_position: 0, item_category: "cyberware", cyberware_subtypes: %w[ protection ], protection_type: "armor", protection_option: "+1")
+    other_implant = characters(:lyra).pack.add_item!(name: "Lyra Reflexes", slot_position: 0, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
+
+    # Owner can view install modal and install from own pack or shared storage
+    get new_character_cyberware_installation_path(@bram), headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :success
+    assert_select "form[action='#{character_cyberware_installation_path(@bram)}']" do
+      assert_select "##{ActionView::RecordIdentifier.dom_id(own_implant, :install_option)}"
+      assert_select "##{ActionView::RecordIdentifier.dom_id(shared_implant, :install_option)}"
+      assert_select "##{ActionView::RecordIdentifier.dom_id(other_implant, :install_option)}", count: 0
+    end
+
+    post character_cyberware_installation_path(@bram), params: { item_id: shared_implant.id }
+    assert_redirected_to character_path(@bram)
+    assert_equal @bram.installed_cyberware, shared_implant.reload.container
+
+    # Another player cannot install into Bram's cyberware
+    sign_in_as(users(:bob))
+    get character_path(@bram)
+    assert_response :success
+    assert_select "a[href='#{new_character_cyberware_installation_path(@bram)}']", count: 0
+    assert_select "#installed_cyberware_character_#{@bram.id}[data-cyberware-manageable='false']"
+    assert_select ".cyberware-install-overlay", count: 0
+
+    post character_cyberware_installation_path(@bram), params: { item_id: own_implant.id }
+    assert_redirected_to character_path(@bram)
+    assert_equal @bram.pack, own_implant.reload.container
+
+    # GM can install into any character's cyberware
+    sign_in_as(users(:gm))
+    post character_cyberware_installation_path(@bram), params: { item_id: own_implant.id }
+    assert_redirected_to character_path(@bram)
+    assert_equal @bram.installed_cyberware, own_implant.reload.container
+  end
+
+  test "move-mode cyberware drop into installed cyberware is restricted to owner or GM from own pack" do
+    own_implant = @bram.pack.add_item!(name: "Optic Implant", slot_position: 0, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
+    shared_implant = @car.add_item!(name: "Shared Implant", slot_position: 0, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
+
+    # Non-owner player cannot move into Bram's installed cyberware
+    sign_in_as(users(:bob))
+    patch item_move_path(own_implant), params: { container_id: @bram.installed_cyberware.id }, as: :json
+    assert_response :unprocessable_entity
+    assert_equal @bram.pack, own_implant.reload.container
+
+    # Owner cannot move-mode drop from shared storage into installed cyberware
+    sign_in_as(users(:alice))
+    patch item_move_path(shared_implant), params: { container_id: @bram.installed_cyberware.id }, as: :json
+    assert_response :unprocessable_entity
+    assert_equal @car, shared_implant.reload.container
+
+    # Owner can move-mode drop from own pack into installed cyberware
+    get character_path(@bram)
+    assert_response :success
+    assert_select "[data-item-id='#{own_implant.id}'][data-item-cyberware='true']"
+
+    patch item_move_path(own_implant), params: { container_id: @bram.installed_cyberware.id }, as: :json
+    assert_response :success
+    assert_equal @bram.installed_cyberware, own_implant.reload.container
+  end
+
+  test "uninstalling cyberware replaces move button, lists only owner pack and shared storage, and enforces permissions" do
+    implant = @bram.installed_cyberware.add_item!(name: "Smartlink", item_category: "cyberware", cyberware_subtypes: %w[ utility ])
+
+    get character_path(@bram)
+    assert_response :success
+    assert_select "#installed_cyberware_character_#{@bram.id}[data-cyberware-manageable='true'][data-owner-pack-id='#{@bram.pack.id}']" do
+      assert_select ".cyberware-drop-contents"
+      assert_select ".cyberware-install-overlay svg"
+      assert_select "a[href='#{new_character_cyberware_installation_path(@bram)}'] svg"
+      assert_select "#card_item_#{implant.id} button.item-move-handle", count: 0
+    end
+
+    # Item view shows Uninstall button instead of Move button
+    get item_path(implant), headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :success
+    assert_select "footer a[href='#{new_item_uninstall_path(implant)}'][aria-label='Uninstall #{implant.name}'] svg"
+    assert_select "footer a[href='#{edit_item_move_path(implant)}']", count: 0
+
+    # Standard move endpoint rejects installed cyberware
+    patch item_move_path(implant), params: { container_id: @bram.pack.id }, as: :json
+    assert_response :unprocessable_entity
+    assert_equal @bram.installed_cyberware, implant.reload.container
+
+    # Uninstall modal lists only Bram's pack and shared storage (never other characters' packs or cyberware containers)
+    get new_item_uninstall_path(implant), headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :success
+    assert_select "form[action='#{item_uninstall_path(implant)}']" do
+      assert_select "##{ActionView::RecordIdentifier.dom_id(@bram.pack, :uninstall_destination)}"
+      assert_select "##{ActionView::RecordIdentifier.dom_id(@car, :uninstall_destination)}"
+      assert_select "##{ActionView::RecordIdentifier.dom_id(characters(:lyra).pack, :uninstall_destination)}", count: 0
+      assert_select "##{ActionView::RecordIdentifier.dom_id(@bram.installed_cyberware, :uninstall_destination)}", count: 0
+    end
+
+    # Another player cannot view uninstall button or uninstall Bram's cyberware
+    sign_in_as(users(:bob))
+    get item_path(implant), headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :success
+    assert_select "footer a[href='#{new_item_uninstall_path(implant)}']", count: 0
+
+    post item_uninstall_path(implant), params: { container_id: @bram.pack.id }
+    assert_redirected_to character_path(@bram)
+    assert_equal @bram.installed_cyberware, implant.reload.container
+
+    # Owner can uninstall to shared storage or own pack
+    sign_in_as(users(:alice))
+    post item_uninstall_path(implant), params: { container_id: @car.id }
+    assert_redirected_to character_path(@bram)
+    assert_equal @car, implant.reload.container
   end
 
   test "submitting the move picker moves the item into the chosen container" do
@@ -101,12 +216,12 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
     assert_equal @bram.pack, rope.reload.container
   end
 
-  test "trashed item view has restore and move but no edit or delete" do
+  test "trashed item view has Restore link to move picker but no edit or delete" do
     get item_path(@vial), headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_response :success
 
-    assert_select "form[action='#{item_trashing_path(@vial)}'] button[aria-label='Restore #{@vial.name}']"
-    assert_select "a[href='#{edit_item_move_path(@vial)}']"
+    assert_select "footer button", text: "Restore", count: 0
+    assert_select "footer a[href='#{edit_item_move_path(@vial)}'][data-turbo-frame='item_editor_frame']", text: "Restore"
     assert_select "a[href='#{edit_item_path(@vial)}']", count: 0
     assert_select "button[aria-label='Delete #{@vial.name}']", count: 0
   end
@@ -133,17 +248,18 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
     assert_equal @car, @vial.container
   end
 
-  test "move picker lists Characters and Shared Storage alphabetically without Pack suffix" do
+  test "move picker lists Party and Shared Storage alphabetically without Pack suffix" do
     rope = @bram.pack.add_item!(name: "Hempen Rope", slot_position: 0)
 
     get edit_item_move_path(rope), headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_response :success
 
-    assert_select "h3", text: "Characters"
+    assert_select "h3", text: "Party"
+    assert_select "h3", text: "Characters", count: 0
     assert_select "h3", text: "Shared Storage"
     assert_select "h3", text: "Party Storage", count: 0
 
-    character_names = css_select("section:has(h3:contains('Characters')) li span.font-medium").map(&:text)
+    character_names = css_select("section:has(h3:contains('Party')) li span.font-medium").map(&:text)
     assert_equal character_names.sort_by(&:downcase), character_names
     assert character_names.none? { |n| n.include?("Pack") }
 
@@ -151,42 +267,49 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
     assert_equal storage_names.sort_by(&:downcase), storage_names
   end
 
-  test "move banner shows updated copy and Move button" do
+  test "move banner shows item name below Moving with Cancel button and no container list button" do
     get party_path(@party)
     assert_response :success
     assert_select "[data-inventory-move-target='banner']" do
-      assert_select "p", text: "Select a container slot to move, or tap elsewhere to cancel."
-      assert_select "button[data-action='click->inventory-move#openMoveDialog'][aria-label='Move to container']"
-      assert_select "button[data-action='click->inventory-move#cancelMove'][aria-label='Cancel move']"
+      assert_select "p", text: /Select a container slot/, count: 0
+      assert_select "span.kicker.block", text: "Moving"
+      assert_select "span[data-inventory-move-target='bannerName'].block"
+      assert_select "button[data-action='click->inventory-move#cancelMove'][aria-label='Cancel move'].btn-ghost.btn-icon-lg svg"
+      assert_select "[data-inventory-move-target='bannerMoveWrapper']", count: 0
+      assert_select "button[aria-label='Move to container']", count: 0
     end
   end
 
-  test "trash container lists items without tags or delete buttons and puts restore beside view" do
+  test "trash is opened via a button modal instead of inline on party view and lists items without tags or delete buttons" do
     @vial.update_columns(die_sides: 8)
 
     get party_path(@party)
     assert_response :success
+    assert_select "#party_trash", count: 0
+    assert_select "a[href='#{party_trash_path(@party)}'][data-turbo-frame='item_editor_frame']", text: /Trash \(1\)/
 
+    get party_trash_path(@party), headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :success
     assert_select "#party_trash" do
       assert_select "[data-item-id='#{@vial.id}']" do
-        assert_select "span", text: /from/
-        assert_select "span", text: /d8/, count: 0
-        assert_select "[data-move-view-action]" do
-          assert_select "a[href='#{item_path(@vial)}'][data-move-view-trigger]"
-          assert_select "form[action='#{item_trashing_path(@vial)}'] button[aria-label='Restore #{@vial.name}']"
+        assert_select "a[href='#{item_path(@vial)}'][data-turbo-frame='item_editor_frame']" do
+          assert_select "p", text: @vial.name
+          assert_select "p", text: /from/
         end
+        assert_select "span", text: /d8/, count: 0
       end
       assert_select "form[action='#{item_path(@vial)}']", count: 0
       assert_select "form[action='#{party_trash_path(@party)}']", count: 0
     end
   end
 
-  test "GM can empty the trash from the party view with full-width mobile button and confirmation" do
+  test "GM can empty the trash from the trash modal with full-width button and confirmation" do
     sign_in_as(users(:gm))
     rope = @bram.pack.add_item!(name: "Hempen Rope", slot_position: 0)
     rope.trash!
 
-    get party_path(@party)
+    get party_trash_path(@party), headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :success
     assert_select "#party_trash form.w-full[action='#{party_trash_path(@party)}'][data-turbo-confirm] button.w-full", text: "Empty trash"
 
     assert_difference -> { @party.items.trashed.count }, -2 do
@@ -203,10 +326,63 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
     assert_redirected_to party_path(@party)
   end
 
-  test "non-installed cyberware shows a Cyberware tag in containers" do
+  test "non-installed cyberware shows an Install tag in containers" do
     implant = @bram.pack.add_item!(name: "Optic Implant", slot_position: 0, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
 
     get party_path(@party)
-    assert_select "#card_item_#{implant.id} span[title='Cyberware']", text: "Cyberware"
+    assert_select "#card_item_#{implant.id} span[title='Install']", text: "Install"
+  end
+
+  test "character view trash restores directly into current character inventory, while party view filters move destinations and shows character name as source" do
+    # Source label for pack and installed cyberware is just character name; shared storage is container name
+    pack_item = @bram.pack.add_item!(name: "Flashlight", slot_position: 0)
+    pack_item.trash!
+    assert_equal "Bram", pack_item.source_label
+
+    installed_implant = @bram.installed_cyberware.add_item!(name: "Smartlink", item_category: "cyberware", cyberware_subtypes: %w[ utility ])
+    installed_implant.trash!
+    assert_equal "Bram", installed_implant.source_label
+
+    car_item = @car.add_item!(name: "Wrench", slot_position: 0)
+    car_item.trash!
+    assert_equal "Car", car_item.source_label
+
+    get party_trash_path(@party, character_id: @bram.id), headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :success
+    assert_select "a[href='#{item_path(car_item, character_id: @bram.id)}'] p", text: "from Car"
+    assert_select "a[href='#{item_path(pack_item, character_id: @bram.id)}'] p", text: "from Bram"
+
+    # Character view trashed item shows only Take item button (no move link), and restores into @bram.pack
+    get item_path(car_item, character_id: @bram.id), headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :success
+    assert_select "footer button", text: "Take item"
+    assert_select "footer button", text: "Restore", count: 0
+    assert_select "footer a[href='#{edit_item_move_path(car_item)}']", count: 0
+
+    delete item_trashing_path(car_item), params: { character_id: @bram.id }
+    assert_redirected_to character_path(@bram)
+    assert car_item.reload.active?
+    assert_equal @bram.pack, car_item.container
+
+    # Party view trashed item move picker lists only Alice's character + shared storage (not Lyra or Pip)
+    get edit_item_move_path(@vial), headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :success
+    assert_select "##{ActionView::RecordIdentifier.dom_id(@bram.pack, :move_destination)}"
+    assert_select "##{ActionView::RecordIdentifier.dom_id(@car, :move_destination)}"
+    assert_select "##{ActionView::RecordIdentifier.dom_id(characters(:lyra).pack, :move_destination)}", count: 0
+    assert_select "##{ActionView::RecordIdentifier.dom_id(characters(:pip).pack, :move_destination)}", count: 0
+
+    patch item_move_path(@vial), params: { container_id: characters(:lyra).pack.id }, headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :unprocessable_entity
+    assert @vial.reload.trashed?
+
+    # GM sees all characters in party view trashed item move picker
+    sign_in_as(users(:gm))
+    get edit_item_move_path(@vial), headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :success
+    assert_select "##{ActionView::RecordIdentifier.dom_id(@bram.pack, :move_destination)}"
+    assert_select "##{ActionView::RecordIdentifier.dom_id(characters(:lyra).pack, :move_destination)}"
+    assert_select "##{ActionView::RecordIdentifier.dom_id(characters(:pip).pack, :move_destination)}"
+    assert_select "##{ActionView::RecordIdentifier.dom_id(@car, :move_destination)}"
   end
 end

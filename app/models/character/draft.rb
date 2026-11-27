@@ -176,7 +176,12 @@ class Character::Draft
     Character.transaction do
       character.save!
       installed_cyberware_items.each { |entry| character.installed_cyberware.add_catalog_item!(entry) }
-      pack_items.each { |entry| character.pack.add_catalog_item!(entry) }
+      pack_items.each do |entry|
+        character.pack.add_catalog_item!(
+          entry,
+          equipped: entry.protection_type.present? && entry.item_category != "cyberware"
+        )
+      end
       petty_items.each { |entry| character.pack.add_catalog_item!(entry, petty: true) }
     end
 

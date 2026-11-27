@@ -1,8 +1,9 @@
 <%= turbo_frame_tag "item_editor_frame" do %>
+  <% can_manage = @party.game_master?(Current.user) %>
   <div data-item-dialog-content class="space-y-5 p-5">
     <header class="flex items-start justify-between gap-3 border-b border-line pb-3">
       <div class="min-w-0">
-        <h2 class="card-title truncate text-base">Manage Party</h2>
+        <h2 class="card-title truncate text-base"><%= can_manage ? "Manage Party" : "View Party" %></h2>
         <p class="mt-0.5 text-xs text-ink-muted"><%= @party.name %></p>
       </div>
 
@@ -18,23 +19,27 @@
     <section class="space-y-2">
       <h3 class="field-label">Party Name</h3>
 
-      <% if @party.errors.any? %>
-        <div role="alert" class="alert-danger">
-          <%= @party.errors.full_messages.to_sentence %>
-        </div>
-      <% end %>
+      <% if can_manage %>
+        <% if @party.errors.any? %>
+          <div role="alert" class="alert-danger">
+            <%= @party.errors.full_messages.to_sentence %>
+          </div>
+        <% end %>
 
-      <%= form_with model: @party,
-            url: party_path(@party),
-            method: :patch,
-            data: { keep_dialog_open: "true" },
-            class: "flex items-center gap-2" do |f| %>
-        <%= f.label :name, "Party Name", class: "sr-only" %>
-        <%= f.text_field :name,
-              required: true,
-              maxlength: 120,
-              class: "field-input min-w-0 flex-1" %>
-        <%= f.submit "Save", class: "btn btn-primary btn-sm shrink-0" %>
+        <%= form_with model: @party,
+              url: party_path(@party),
+              method: :patch,
+              data: { keep_dialog_open: "true" },
+              class: "flex items-center gap-2" do |f| %>
+          <%= f.label :name, "Party Name", class: "sr-only" %>
+          <%= f.text_field :name,
+                required: true,
+                maxlength: 120,
+                class: "field-input min-w-0 flex-1" %>
+          <%= f.submit "Save", class: "btn btn-primary btn-sm shrink-0" %>
+        <% end %>
+      <% else %>
+        <p class="field-readonly"><%= @party.name %></p>
       <% end %>
     </section>
 
@@ -42,9 +47,9 @@
       <h3 class="field-label">Characters (<%= @characters.size %>)</h3>
 
       <% if @characters.any? %>
-        <ul class="divide-y divide-line rounded-inner border border-line bg-surface-well">
+        <ul class="divide-y divide-line">
           <% @characters.each do |character| %>
-            <li class="flex items-center justify-between gap-3 px-3.5 py-2.5">
+            <li class="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
               <div class="min-w-0">
                 <p class="truncate text-sm font-medium text-ink"><%= character.name %></p>
                 <p class="truncate text-xs text-ink-muted">
@@ -52,18 +57,31 @@
                 </p>
               </div>
 
-              <%= button_to "Delete",
-                    party_character_path(@party, character),
-                    method: :delete,
-                    form: { class: "inline-flex shrink-0", data: { keep_dialog_open: "true" } },
-                    data: { turbo_confirm: "Delete #{character.name} and their inventory?" },
-                    "aria-label": "Delete #{character.name}",
-                    class: "btn btn-danger-soft btn-xs" %>
+              <% if can_manage %>
+                <div class="flex shrink-0 items-center gap-1.5">
+                  <% if character.user.present? %>
+                    <%= button_to "Unassign",
+                          character_assignment_path(character),
+                          method: :delete,
+                          form: { class: "inline-flex shrink-0", data: { keep_dialog_open: "true" } },
+                          "aria-label": "Unassign #{character.name}",
+                          class: "btn btn-secondary btn-xs" %>
+                  <% end %>
+
+                  <%= button_to "Delete",
+                        party_character_path(@party, character),
+                        method: :delete,
+                        form: { class: "inline-flex shrink-0", data: { keep_dialog_open: "true" } },
+                        data: { turbo_confirm: "Delete #{character.name} and their inventory?" },
+                        "aria-label": "Delete #{character.name}",
+                        class: "btn btn-danger-soft btn-xs" %>
+                </div>
+              <% end %>
             </li>
           <% end %>
         </ul>
       <% else %>
-        <p class="rounded-inner border border-dashed border-line px-3.5 py-4 text-center text-xs text-ink-subtle">
+        <p class="py-3 text-xs text-ink-subtle">
           No characters in this party.
         </p>
       <% end %>
@@ -74,9 +92,9 @@
 
       <% player_memberships = @memberships.select(&:player?) %>
       <% if player_memberships.any? %>
-        <ul class="divide-y divide-line rounded-inner border border-line bg-surface-well">
+        <ul class="divide-y divide-line">
           <% player_memberships.each do |membership| %>
-            <li class="flex items-center justify-between gap-3 px-3.5 py-2.5">
+            <li class="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
               <div class="min-w-0">
                 <p class="truncate text-sm font-medium text-ink"><%= membership.user.display_name %></p>
                 <% if membership.user.name.present? %>
@@ -84,28 +102,41 @@
                 <% end %>
               </div>
 
-              <%= button_to "Remove",
-                    party_membership_path(@party, membership),
-                    method: :delete,
-                    form: { class: "inline-flex shrink-0", data: { keep_dialog_open: "true" } },
-                    data: { turbo_confirm: "Remove #{membership.user.display_name} from #{@party.name}? Any characters assigned to them will become unassigned." },
-                    "aria-label": "Remove #{membership.user.display_name}",
-                    class: "btn btn-danger-soft btn-xs" %>
+              <% if can_manage %>
+                <%= button_to "Remove",
+                      party_membership_path(@party, membership),
+                      method: :delete,
+                      form: { class: "inline-flex shrink-0", data: { keep_dialog_open: "true" } },
+                      data: { turbo_confirm: "Remove #{membership.user.display_name} from #{@party.name}? Any characters assigned to them will become unassigned." },
+                      "aria-label": "Remove #{membership.user.display_name}",
+                      class: "btn btn-danger-soft btn-xs" %>
+              <% end %>
             </li>
           <% end %>
         </ul>
       <% else %>
-        <p class="rounded-inner border border-dashed border-line px-3.5 py-4 text-center text-xs text-ink-subtle">
+        <p class="py-3 text-xs text-ink-subtle">
           No players have joined this party yet.
         </p>
       <% end %>
-
-      <% gm_memberships = @memberships.select(&:game_master?) %>
-      <% if gm_memberships.any? %>
-        <p class="text-[11px] text-ink-subtle">
-          Game Master: <%= gm_memberships.map { |m| m.user.display_name }.join(", ") %>
-        </p>
-      <% end %>
     </section>
+
+    <% gm_memberships = @memberships.select(&:game_master?) %>
+    <% if gm_memberships.any? %>
+      <section class="space-y-2.5">
+        <h3 class="field-label">Game Master</h3>
+
+        <ul class="divide-y divide-line">
+          <% gm_memberships.each do |membership| %>
+            <li class="py-2.5 first:pt-0 last:pb-0">
+              <p class="truncate text-sm font-medium text-ink"><%= membership.user.display_name %></p>
+              <% if membership.user.name.present? %>
+                <p class="truncate text-xs text-ink-muted"><%= membership.user.email_address %></p>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      </section>
+    <% end %>
   </div>
 <% end %>

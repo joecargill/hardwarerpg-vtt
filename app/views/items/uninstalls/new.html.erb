@@ -1,0 +1,81 @@
+<%= turbo_frame_tag "item_editor_frame" do %>
+  <%
+    destinations = @item.uninstall_destinations
+    has_selectable = destinations.any?(&:selectable?)
+    sections = [
+      [ "Character Inventory", destinations.select { |d| d.container.character_pack? } ],
+      [ "Shared Storage", destinations.select { |d| d.container.party_storage? } ]
+    ].reject { |_, list| list.empty? }
+  %>
+
+  <div data-item-dialog-content class="space-y-4 p-5">
+    <header class="flex items-start justify-between gap-3 border-b border-line pb-3">
+      <div class="min-w-0">
+        <h2 class="card-title truncate text-base">Uninstall <%= @item.name %></h2>
+        <p class="mt-0.5 text-xs text-ink-muted">
+          <%= @item.container.display_label %>
+        </p>
+      </div>
+
+      <button type="button"
+              data-action="click->item-dialog#close"
+              title="Close"
+              aria-label="Close"
+              class="btn btn-ghost btn-icon-lg shrink-0">
+        <%= close_icon(classes: "h-6 w-6") %>
+      </button>
+    </header>
+
+    <% if flash.now[:alert].present? %>
+      <p role="alert" class="alert-danger font-medium"><%= flash.now[:alert] %></p>
+    <% end %>
+
+    <%= form_with url: item_uninstall_path(@item), method: :post, class: "space-y-4" do %>
+      <div class="max-h-[55vh] space-y-4 overflow-y-auto pr-1">
+        <% sections.each do |group_name, group_destinations| %>
+          <section>
+            <h3 class="field-label mb-1.5"><%= group_name %></h3>
+            <ul class="space-y-1.5">
+              <% group_destinations.each do |destination| %>
+                <% container = destination.container %>
+                <% name = container.party_storage? ? container.name : container.owner.name %>
+                <% usage = "#{container.occupied_slot_count}/#{container.capacity} slots" %>
+                <li id="<%= dom_id(container, :uninstall_destination) %>">
+                  <% if destination.selectable? %>
+                    <label class="block cursor-pointer select-none">
+                      <%= radio_button_tag :container_id, container.id, false, required: true, class: "peer sr-only" %>
+                      <span class="flex min-h-12 w-full items-center justify-between gap-3 rounded-inner border border-line bg-surface-well px-4 py-2.5 text-left text-sm text-ink transition hover:border-line-strong peer-checked:border-accent peer-checked:bg-accent peer-checked:text-accent-ink peer-focus-visible:outline-2 peer-focus-visible:outline-accent">
+                        <span class="font-medium"><%= name %></span>
+                        <span class="font-mono text-xs opacity-75"><%= usage %></span>
+                      </span>
+                    </label>
+                  <% else %>
+                    <div aria-disabled="true"
+                         class="flex min-h-12 w-full cursor-not-allowed items-center justify-between gap-3 px-4 py-2.5 text-sm text-ink-subtle opacity-70">
+                      <span class="font-medium"><%= name %></span>
+                      <span class="flex items-center gap-2">
+                        <span class="font-mono text-xs"><%= usage %></span>
+                        <span class="font-mono text-[10px] font-semibold uppercase tracking-wider text-ink-muted">Full</span>
+                      </span>
+                    </div>
+                  <% end %>
+                </li>
+              <% end %>
+            </ul>
+          </section>
+        <% end %>
+      </div>
+
+      <footer class="grid grid-cols-2 gap-3 border-t border-line pt-4">
+        <button type="button"
+                data-action="click->item-dialog#close"
+                class="btn btn-secondary btn-md w-full min-h-12">
+          Cancel
+        </button>
+        <%= submit_tag "Uninstall",
+              disabled: !has_selectable,
+              class: "btn btn-primary btn-md w-full min-h-12" %>
+      </footer>
+    <% end %>
+  </div>
+<% end %>

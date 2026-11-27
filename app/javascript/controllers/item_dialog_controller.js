@@ -43,6 +43,7 @@ export default class extends Controller {
     "cyberwareSubtypesPanel",
     "cyberwareSubtypeCheckbox",
     "fixedCategoryInput",
+    "containerKindInput",
     "numberInput",
     "sizeRadio",
     "bulkyInput",
@@ -52,6 +53,9 @@ export default class extends Controller {
     "tagCheckbox",
     "categoryRadio",
     "conditionPreviewData",
+    "conditionKindRadio",
+    "woundSourcePanel",
+    "strainSourcePanel",
     "conditionSeverityInput",
     "conditionSeverityDisplay",
     "conditionSeverityDecrement",
@@ -68,7 +72,7 @@ export default class extends Controller {
     this.filteredCatalogItems = []
     this.activeCatalogIndex = -1
     this.closeCatalogTimer = null
-    this.conditionTable = []
+    this.conditionTables = {}
   }
 
   disconnect() {
@@ -94,6 +98,7 @@ export default class extends Controller {
     this.syncProtectionStepper()
     this.syncTriggerStepper()
     this.syncUsesMaxStepper()
+    this.syncConditionKind()
     this.syncConditionPreview()
 
     const autofocusEl = this.frameTarget.querySelector("[data-autofocus]")
@@ -122,15 +127,15 @@ export default class extends Controller {
 
   loadConditionTable() {
     if (!this.hasConditionPreviewDataTarget) {
-      this.conditionTable = []
+      this.conditionTables = {}
       return
     }
 
     try {
-      const parsed = JSON.parse(this.conditionPreviewDataTarget.dataset.conditionTable || "[]")
-      this.conditionTable = Array.isArray(parsed) ? parsed : []
+      const parsed = JSON.parse(this.conditionPreviewDataTarget.dataset.conditionTables || "{}")
+      this.conditionTables = parsed && typeof parsed === "object" ? parsed : {}
     } catch (_) {
-      this.conditionTable = []
+      this.conditionTables = {}
     }
   }
 
@@ -188,7 +193,7 @@ export default class extends Controller {
 
       const button = document.createElement("button")
       button.type = "button"
-      button.className = "flex w-full min-h-11 cursor-pointer flex-col items-start justify-center gap-0.5 px-3 py-2 text-left transition hover:bg-control"
+      button.className = "flex w-full min-h-11 cursor-pointer flex-col items-start justify-center gap-0.5 px-3 py-2 text-left transition hover:bg-control-hover"
 
       const topRow = document.createElement("div")
       topRow.className = "flex w-full items-baseline justify-between gap-2"
@@ -265,7 +270,7 @@ export default class extends Controller {
       option.setAttribute("aria-selected", isActive ? "true" : "false")
       const button = option.querySelector("button")
       if (button) {
-        button.classList.toggle("bg-control", isActive)
+        button.classList.toggle("bg-control-hover", isActive)
       }
       if (isActive) {
         this.nameInputTarget.setAttribute("aria-activedescendant", option.id)
@@ -282,6 +287,17 @@ export default class extends Controller {
     }
     if (this.hasDescriptionInputTarget) {
       this.descriptionInputTarget.value = item.description || ""
+    }
+
+    if (!this.hasCategoryRadioTarget && !this.hasFixedCategoryInputTarget) {
+      if (this.hasNumberInputTarget && item.capacity != null) {
+        this.numberInputTarget.value = String(item.capacity)
+      }
+      if (this.hasContainerKindInputTarget && item.kind) {
+        this.containerKindInputTarget.value = item.kind
+      }
+      this.closeCatalog()
+      return
     }
 
     const category = this.hasFixedCategoryInputTarget
@@ -512,6 +528,17 @@ export default class extends Controller {
     }
   }
 
+  startMove(event) {
+    event.preventDefault()
+    event.stopPropagation()
+
+    const { itemId, itemName, itemMoveUrl } = event.currentTarget.dataset
+    this.close()
+    if (!itemId) return
+
+    this.dispatch("move", { detail: { itemId, itemName, itemMoveUrl } })
+  }
+
   handleSubmitEnd(event) {
     if (!event.detail.success) return
 
@@ -537,7 +564,7 @@ export default class extends Controller {
     this.catalogItems = []
     this.filteredCatalogItems = []
     this.activeCatalogIndex = -1
-    this.conditionTable = []
+    this.conditionTables = {}
     this.frameTarget.innerHTML = ""
     this.frameTarget.removeAttribute("src")
   }
@@ -780,6 +807,39 @@ export default class extends Controller {
     this.setConditionSeverity(this.currentConditionSeverity() + 1)
   }
 
+  selectedConditionKind() {
+    if (!this.hasConditionKindRadioTarget) return "wound"
+
+    return this.conditionKindRadioTargets.find((radio) => radio.checked)?.value || "wound"
+  }
+
+  selectConditionKind() {
+    this.syncConditionKind()
+  }
+
+  syncConditionKind() {
+    if (!this.hasConditionKindRadioTarget) return
+
+    const kind = this.selectedConditionKind()
+    const isStrain = kind === "strain"
+
+    if (this.hasWoundSourcePanelTarget) {
+      this.togglePanel(this.woundSourcePanelTarget, !isStrain)
+    }
+    if (this.hasStrainSourcePanelTarget) {
+      this.togglePanel(this.strainSourcePanelTarget, isStrain)
+    }
+    if (!isStrain && this.hasConditionSourceRadioTarget) {
+      const anyChecked = this.conditionSourceRadioTargets.some((radio) => radio.checked)
+      if (!anyChecked) {
+        const gunshot = this.conditionSourceRadioTargets.find((radio) => radio.value === "gunshot")
+        if (gunshot) gunshot.checked = true
+      }
+    }
+
+    this.syncConditionPreview()
+  }
+
   selectConditionSource() {
     this.syncConditionPreview()
   }
@@ -809,14 +869,20 @@ export default class extends Controller {
   }
 
   syncConditionPreview() {
-    if (!this.hasConditionPreviewDataTarget || this.conditionTable.length === 0) return
+    if (!this.hasConditionPreviewDataTarget) return
+
+    const kind = this.selectedConditionKind()
+    const table = Array.isArray(this.conditionTables[kind]) ? this.conditionTables[kind] : []
+    if (table.length === 0) return
 
     const severity = this.currentConditionSeverity()
-    const source = this.hasConditionSourceRadioTarget
-      ? (this.conditionSourceRadioTargets.find((r) => r.checked)?.value || "gunshot")
-      : (this.hasConditionSourceInputTarget ? this.conditionSourceInputTarget.value : "stress")
+    const source = kind === "strain"
+      ? "stress"
+      : (this.hasConditionSourceRadioTarget
+        ? (this.conditionSourceRadioTargets.find((r) => r.checked)?.value || "gunshot")
+        : "gunshot")
 
-    const row = this.conditionTable.find((entry) => severity >= entry.min && severity <= entry.max)
+    const row = table.find((entry) => severity >= entry.min && severity <= entry.max)
     if (!row) return
 
     const injury = (row.injuries && row.injuries[source]) || ""

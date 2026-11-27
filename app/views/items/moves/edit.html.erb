@@ -1,10 +1,9 @@
 <%= turbo_frame_tag "item_editor_frame" do %>
   <%
-    destinations = @item.move_destinations
+    destinations = @item.move_destinations(for_user: Current.user)
     has_selectable = destinations.any?(&:selectable?)
     sections = [
-      [ "Characters", destinations.select { |d| d.container.character_pack? } ],
-      [ "Installed Cyberware", destinations.select { |d| d.container.character_cyberware? } ],
+      [ "Party", destinations.select { |d| d.container.character_pack? } ],
       [ "Shared Storage", destinations.select { |d| d.container.party_storage? } ]
     ].reject { |_, list| list.empty? }
   %>
@@ -53,15 +52,11 @@
                     </label>
                   <% else %>
                     <div aria-disabled="true"
-                         class="flex min-h-12 w-full cursor-not-allowed items-center justify-between gap-3 rounded-inner border border-line bg-surface-well px-4 py-2.5 text-sm text-ink-subtle opacity-70">
+                         class="flex min-h-12 w-full cursor-not-allowed items-center justify-between gap-3 px-4 py-2.5 text-sm text-ink-subtle opacity-70">
                       <span class="font-medium"><%= name %></span>
                       <span class="flex items-center gap-2">
                         <span class="font-mono text-xs"><%= usage %></span>
-                        <% if destination.full? %>
-                          <span class="badge badge-wound uppercase tracking-wider">Full</span>
-                        <% else %>
-                          <span class="badge badge-neutral uppercase tracking-wider">Current</span>
-                        <% end %>
+                        <span class="font-mono text-[10px] font-semibold uppercase tracking-wider text-ink-muted">Full</span>
                       </span>
                     </div>
                   <% end %>

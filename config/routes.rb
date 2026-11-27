@@ -21,7 +21,7 @@ Rails.application.routes.draw do
     resource :gold, only: %i[ edit update ], module: :parties
     resource :invite, only: %i[ create destroy ], module: :parties
     resource :management, only: :show, module: :parties
-    resource :trash, only: :destroy, module: :parties
+    resource :trash, only: %i[ show destroy ], module: :parties
     resources :memberships, only: :destroy, module: :parties
     resources :characters, only: %i[ new create destroy ]
     resources :containers, only: %i[ new create edit update destroy ]
@@ -29,6 +29,7 @@ Rails.application.routes.draw do
 
   resources :characters, only: %i[ index show ] do
     resource :assignment, only: %i[ create destroy ], module: :characters
+    resource :cyberware_installation, only: %i[ new create ], module: :characters
     resource :gold, only: %i[ edit update ], module: :characters
     resources :stats, only: :update, module: :characters, param: :name
     resources :conditions, only: %i[ new show create update destroy ], module: :characters
@@ -39,8 +40,10 @@ Rails.application.routes.draw do
   end
 
   resources :items, only: %i[ show edit update destroy ] do
+    resource :equipping, only: :update, module: :items
     resource :move, only: %i[ edit update ], module: :items
     resource :trashing, only: %i[ create destroy ], module: :items
+    resource :uninstall, only: %i[ new create ], module: :items
     resource :uses, only: :update, module: :items
   end
 end

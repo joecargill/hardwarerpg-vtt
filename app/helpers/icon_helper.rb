@@ -1,12 +1,11 @@
 module IconHelper
-  def eye_icon(classes: "h-5 w-5")
+  def list_icon(classes: "h-5 w-5")
     tag.svg(class: classes, viewBox: "0 0 20 20", fill: "currentColor", aria: { hidden: true }) do
-      tag.path(d: "M10 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z") +
-        tag.path(
-          "fill-rule": "evenodd",
-          "clip-rule": "evenodd",
-          d: "M.664 10.59a1.651 1.651 0 010-1.186A10.004 10.004 0 0110 3c4.257 0 7.893 2.66 9.336 6.41.147.381.146.804 0 1.186A10.004 10.004 0 0110 17c-4.257 0-7.893-2.66-9.336-6.41zM14 10a4 4 0 11-8 0 4 4 0 018 0z"
-        )
+      tag.path(
+        "fill-rule": "evenodd",
+        "clip-rule": "evenodd",
+        d: "M6 4.75A.75.75 0 016.75 4h10.5a.75.75 0 010 1.5H6.75A.75.75 0 016 4.75zM6 10a.75.75 0 01.75-.75h10.5a.75.75 0 010 1.5H6.75A.75.75 0 016 10zm0 5.25a.75.75 0 01.75-.75h10.5a.75.75 0 010 1.5H6.75a.75.75 0 01-.75-.75zM1.99 4.75a1 1 0 011-1H3a1 1 0 011 1v.01a1 1 0 01-1 1h-.01a1 1 0 01-1-1v-.01zM1.99 10a1 1 0 011-1H3a1 1 0 011 1v.01a1 1 0 01-1 1h-.01a1 1 0 01-1-1V10zm0 5.25a1 1 0 011-1H3a1 1 0 011 1v.01a1 1 0 01-1 1h-.01a1 1 0 01-1-1v-.01z"
+      )
     end
   end
 
@@ -38,12 +37,19 @@ module IconHelper
     end
   end
 
-  def restore_icon(classes: "h-5 w-5")
-    tag.svg(class: classes, viewBox: "0 0 20 20", fill: "currentColor", aria: { hidden: true }) do
+  def move_cross_icon(classes: "h-4 w-4")
+    tag.svg(
+      class: classes,
+      viewBox: "0 0 20 20",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": "1.4",
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      aria: { hidden: true }
+    ) do
       tag.path(
-        "fill-rule": "evenodd",
-        "clip-rule": "evenodd",
-        d: "M7.79 4.21a.75.75 0 010 1.06L5.56 7.5h6.69a4.75 4.75 0 010 9.5H10a.75.75 0 010-1.5h2.25a3.25 3.25 0 000-6.5H5.56l2.23 2.23a.75.75 0 11-1.06 1.06l-3.5-3.5a.75.75 0 010-1.06l3.5-3.5a.75.75 0 011.06 0z"
+        d: "M10 3v14M3 10h14M7.5 5.5L10 3l2.5 2.5M7.5 14.5L10 17l2.5-2.5M5.5 7.5L3 10l2.5 2.5M14.5 7.5L17 10l-2.5 2.5"
       )
     end
   end
@@ -115,6 +121,42 @@ module IconHelper
     end
   end
 
+  def install_cyberware_icon(classes: "h-4 w-4")
+    tag.svg(class: classes, viewBox: "0 0 24 24", fill: "currentColor", aria: { hidden: true }) do
+      tag.path(
+        "fill-rule": "evenodd",
+        "clip-rule": "evenodd",
+        transform: "translate(0.5 4.2) scale(0.78)",
+        d: "M7.84 1.804A1 1 0 018.82 1h2.36a1 1 0 01.98.804l.331 1.652a6.993 6.993 0 011.929 1.115l1.598-.54a1 1 0 011.186.447l1.18 2.044a1 1 0 01-.205 1.251l-1.267 1.113a7.047 7.047 0 010 2.228l1.267 1.113a1 1 0 01.206 1.25l-1.18 2.045a1 1 0 01-1.187.447l-1.598-.54a6.993 6.993 0 01-1.929 1.115l-.33 1.652a1 1 0 01-.98.804H8.82a1 1 0 01-.98-.804l-.331-1.652a6.993 6.993 0 01-1.929-1.115l-1.598.54a1 1 0 01-1.186-.447l-1.18-2.044a1 1 0 01.205-1.251l1.267-1.114a7.05 7.05 0 010-2.227L1.821 7.773a1 1 0 01-.206-1.25l1.18-2.045a1 1 0 011.187-.447l1.598.54A6.993 6.993 0 017.51 3.456l.33-1.652zM10 13a3 3 0 100-6 3 3 0 000 6z"
+      ) + tag.path(
+        d: "M19.5 5.5v12.5M16.5 15l3 3 3-3",
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-width": "2",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round"
+      )
+    end
+  end
+
+  def uninstall_cyberware_icon(classes: "h-4 w-4")
+    tag.svg(class: classes, viewBox: "0 0 24 24", fill: "currentColor", aria: { hidden: true }) do
+      tag.path(
+        "fill-rule": "evenodd",
+        "clip-rule": "evenodd",
+        transform: "translate(0.5 4.2) scale(0.78)",
+        d: "M7.84 1.804A1 1 0 018.82 1h2.36a1 1 0 01.98.804l.331 1.652a6.993 6.993 0 011.929 1.115l1.598-.54a1 1 0 011.186.447l1.18 2.044a1 1 0 01-.205 1.251l-1.267 1.113a7.047 7.047 0 010 2.228l1.267 1.113a1 1 0 01.206 1.25l-1.18 2.045a1 1 0 01-1.187.447l-1.598-.54a6.993 6.993 0 01-1.929 1.115l-.33 1.652a1 1 0 01-.98.804H8.82a1 1 0 01-.98-.804l-.331-1.652a6.993 6.993 0 01-1.929-1.115l-1.598.54a1 1 0 01-1.186-.447l-1.18-2.044a1 1 0 01.205-1.251l1.267-1.114a7.05 7.05 0 010-2.227L1.821 7.773a1 1 0 01-.206-1.25l1.18-2.045a1 1 0 011.187-.447l1.598.54A6.993 6.993 0 017.51 3.456l.33-1.652zM10 13a3 3 0 100-6 3 3 0 000 6z"
+      ) + tag.path(
+        d: "M19.5 18.5V6M16.5 9l3-3 3 3",
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-width": "2",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round"
+      )
+    end
+  end
+
   def trigger_icon(classes: "h-3 w-3")
     tag.svg(class: classes, viewBox: "0 0 20 20", fill: "currentColor", aria: { hidden: true }) do
       tag.path(
@@ -139,6 +181,51 @@ module IconHelper
     tag.svg(class: classes, viewBox: "0 0 20 20", fill: "currentColor", aria: { hidden: true }) do
       tag.path(
         d: "M11.983 1.907a.75.75 0 00-1.292-.657l-8.5 9.5A.75.75 0 002.75 12h6.572l-1.305 6.093a.75.75 0 001.292.657l8.5-9.5A.75.75 0 0017.25 8h-6.572l1.305-6.093z"
+      )
+    end
+  end
+
+  def profile_silhouette_icon(classes: "h-full w-full")
+    tag.svg(class: classes, viewBox: "0 0 24 24", fill: "currentColor", aria: { hidden: true }) do
+      tag.circle(cx: 12, cy: 8.75, r: 4.25) +
+        tag.path(d: "M3.5 24v-1.25c0-4.42 3.81-8 8.5-8s8.5 3.58 8.5 8V24H3.5z")
+    end
+  end
+
+  def trash_restore_icon(classes: "h-4 w-4")
+    tag.svg(class: classes, viewBox: "0 0 24 24", fill: "currentColor", aria: { hidden: true }) do
+      tag.path(
+        "fill-rule": "evenodd",
+        "clip-rule": "evenodd",
+        transform: "translate(0.5 3.6) scale(0.8)",
+        d: "M8.75 1A2.75 2.75 0 006 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 10.23 1.482l.149-.022.841 10.518A2.75 2.75 0 007.596 19h4.807a2.75 2.75 0 002.742-2.53l.841-10.52.149.023a.75.75 0 00.23-1.482A41.03 41.03 0 0014 4.193V3.75A2.75 2.75 0 0011.25 1h-2.5zM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4zM8.58 7.72a.75.75 0 00-1.5.06l.3 7.5a.75.75 0 101.5-.06l-.3-7.5zm4.34.06a.75.75 0 10-1.5-.06l-.3 7.5a.75.75 0 101.5.06l.3-7.5z"
+      ) + tag.path(
+        d: "M19.5 18.5V6M16.5 9l3-3 3 3",
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-width": "2",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round"
+      )
+    end
+  end
+
+  def grid_icon(classes: "h-4 w-4")
+    tag.svg(class: classes, viewBox: "0 0 20 20", fill: "currentColor", aria: { hidden: true }) do
+      tag.path(
+        "fill-rule": "evenodd",
+        "clip-rule": "evenodd",
+        d: "M4.25 2A2.25 2.25 0 002 4.25v2.5A2.25 2.25 0 004.25 9h2.5A2.25 2.25 0 009 6.75v-2.5A2.25 2.25 0 006.75 2h-2.5zm0 9A2.25 2.25 0 002 13.25v2.5A2.25 2.25 0 004.25 18h2.5A2.25 2.25 0 009 15.75v-2.5A2.25 2.25 0 006.75 11h-2.5zm9-9A2.25 2.25 0 0011 4.25v2.5A2.25 2.25 0 0013.25 9h2.5A2.25 2.25 0 0018 6.75v-2.5A2.25 2.25 0 0015.75 2h-2.5zm0 9A2.25 2.25 0 0011 13.25v2.5A2.25 2.25 0 0013.25 18h2.5A2.25 2.25 0 0018 15.75v-2.5A2.25 2.25 0 0015.75 11h-2.5z"
+      )
+    end
+  end
+
+  def menu_icon(classes: "h-5 w-5")
+    tag.svg(class: classes, viewBox: "0 0 20 20", fill: "currentColor", aria: { hidden: true }) do
+      tag.path(
+        "fill-rule": "evenodd",
+        "clip-rule": "evenodd",
+        d: "M2 4.75A.75.75 0 012.75 4h14.5a.75.75 0 010 1.5H2.75A.75.75 0 012 4.75zM2 10a.75.75 0 01.75-.75h14.5a.75.75 0 010 1.5H2.75A.75.75 0 012 10zm0 5.25a.75.75 0 01.75-.75h14.5a.75.75 0 010 1.5H2.75a.75.75 0 01-.75-.75z"
       )
     end
   end

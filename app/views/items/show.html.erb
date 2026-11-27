@@ -72,8 +72,14 @@
       <% end %>
     </div>
 
+    <% can_manage = @item.manageable_by?(Current.user) %>
+
+    <% if @item.equippable? || @item.always_equipped? %>
+      <%= render "items/equip_toggle", item: @item, editable: can_manage %>
+    <% end %>
+
     <% if @item.has_uses? %>
-      <% if @item.trashed? %>
+      <% if @item.trashed? || !can_manage %>
         <p class="font-mono text-sm font-semibold text-ink"><%= @item.uses_label %> uses</p>
       <% else %>
         <%= render "items/uses_stepper", item: @item %>
@@ -101,60 +107,69 @@
 
     <% if @item.trigger_effect.present? %>
       <div>
-        <span class="field-label text-trigger-ink">Trigger Effect (<%= @item.trigger_die_label %>)</span>
-        <div class="mt-1.5 rounded-inner border border-trigger-border bg-trigger-surface px-3 py-2.5">
-          <p class="whitespace-pre-line text-sm leading-relaxed text-ink"><%= @item.trigger_effect %></p>
-        </div>
+        <span class="field-label text-ink">Trigger Effect (<%= @item.trigger_die_label %>)</span>
+        <p class="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-ink"><%= @item.trigger_effect %></p>
       </div>
     <% end %>
 
     <div>
       <span class="field-label">Description</span>
       <% if @item.description.present? %>
-        <div class="mt-1.5 rounded-inner border border-line bg-surface-well px-3 py-2.5">
-          <p class="whitespace-pre-line text-sm leading-relaxed text-ink"><%= @item.description %></p>
-        </div>
+        <p class="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-ink"><%= @item.description %></p>
       <% else %>
         <p class="mt-1 text-xs italic text-ink-subtle">No description.</p>
       <% end %>
     </div>
 
     <% if @item.trashed? %>
-      <footer class="flex items-center justify-center gap-4 border-t border-line pt-4">
-        <%= button_to item_trashing_path(@item),
-              method: :delete,
-              form: { class: "inline-flex" },
-              title: "Restore #{@item.name}",
-              "aria-label": "Restore #{@item.name}",
-              class: "btn btn-positive h-20 w-20 sm:h-24 sm:w-24 p-0" do %>
-          <%= restore_icon(classes: "h-8 w-8") %>
-        <% end %>
-
-        <%= link_to edit_item_move_path(@item),
-              data: { turbo_frame: "item_editor_frame" },
-              title: "Move #{@item.name}",
-              "aria-label": "Move #{@item.name}",
-              class: "btn btn-armor h-20 w-20 sm:h-24 sm:w-24 p-0" do %>
-          <%= move_icon(classes: "h-8 w-8") %>
+      <footer class="flex items-center justify-center border-t border-line pt-4">
+        <% if @context_character.present? && @context_character.manageable_by?(Current.user) %>
+          <%= button_to "Take item",
+                item_trashing_path(@item),
+                method: :delete,
+                params: { character_id: @context_character.id },
+                form: { class: "w-full" },
+                title: "Take #{@item.name}",
+                "aria-label": "Take #{@item.name}",
+                class: "btn btn-primary btn-md w-full min-h-12" %>
+        <% else %>
+          <%= link_to "Restore",
+                edit_item_move_path(@item),
+                data: { turbo_frame: "item_editor_frame" },
+                title: "Restore #{@item.name}",
+                "aria-label": "Restore #{@item.name}",
+                class: "btn btn-primary btn-md w-full min-h-12" %>
         <% end %>
       </footer>
-    <% else %>
-      <footer class="grid grid-cols-3 gap-3 border-t border-line pt-4 sm:flex sm:items-center sm:justify-center sm:gap-4">
+    <% elsif can_manage %>
+      <% show_uninstall = @item.installed_cyberware? && @item.container.owner.manageable_by?(Current.user) %>
+      <% show_move = !@item.installed_cyberware? %>
+      <footer class="grid <%= (show_uninstall || show_move) ? 'grid-cols-3' : 'grid-cols-2' %> gap-3 border-t border-line pt-4 sm:flex sm:items-center sm:justify-center sm:gap-4">
         <%= button_to item_trashing_path(@item),
               method: :post,
               form: { class: "block w-full sm:w-auto" },
               title: "Delete #{@item.name}",
               "aria-label": "Delete #{@item.name}",
-              class: "btn btn-danger-soft w-full aspect-square sm:h-24 sm:w-24 sm:aspect-auto p-0" do %>
+              class: "btn btn-danger-monochrome w-full aspect-square sm:h-24 sm:w-24 sm:aspect-auto p-0" do %>
           <%= trash_icon(classes: "h-8 w-8") %>
         <% end %>
 
-        <%= link_to edit_item_move_path(@item),
-              data: { turbo_frame: "item_editor_frame" },
-              title: "Move #{@item.name}",
-              "aria-label": "Move #{@item.name}",
-              class: "btn btn-armor w-full aspect-square sm:h-24 sm:w-24 sm:aspect-auto p-0" do %>
-          <%= move_icon(classes: "h-8 w-8") %>
+        <% if show_uninstall %>
+          <%= link_to new_item_uninstall_path(@item),
+                data: { turbo_frame: "item_editor_frame" },
+                title: "Uninstall #{@item.name}",
+                "aria-label": "Uninstall #{@item.name}",
+                class: "btn btn-armor w-full aspect-square sm:h-24 sm:w-24 sm:aspect-auto p-0" do %>
+            <%= uninstall_cyberware_icon(classes: "h-8 w-8") %>
+          <% end %>
+        <% elsif show_move %>
+          <%= link_to edit_item_move_path(@item),
+                data: { turbo_frame: "item_editor_frame" },
+                title: "Move #{@item.name}",
+                "aria-label": "Move #{@item.name}",
+                class: "btn btn-armor w-full aspect-square sm:h-24 sm:w-24 sm:aspect-auto p-0" do %>
+            <%= move_icon(classes: "h-8 w-8") %>
+          <% end %>
         <% end %>
 
         <%= link_to edit_item_path(@item),

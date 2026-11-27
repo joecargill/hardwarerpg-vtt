@@ -3,11 +3,19 @@ class ItemsController < ApplicationController
     @item = Current.user.accessible_items.includes(:item_tags, container: :owner).find(params[:id])
     if @item.condition?
       redirect_back_or_to @item.party, alert: "#{@item.condition_label} cannot be viewed here"
+    elsif params[:character_id].present?
+      @context_character = @item.party.characters.find_by(id: params[:character_id])
     end
   end
 
   def new
     @container = Current.user.accessible_containers.find(params[:container_id])
+    unless @container.manageable_by?(Current.user)
+      return redirect_back_or_to @container.party,
+                                alert: "You can only add items to your own character's inventory or shared storage.",
+                                status: :see_other
+    end
+
     is_petty = ActiveModel::Type::Boolean.new.cast(params[:petty]) == true && @container.supports_petty?
 
     @item = @container.items.build(
@@ -22,6 +30,12 @@ class ItemsController < ApplicationController
 
   def create
     @container = Current.user.accessible_containers.find(params[:container_id])
+    unless @container.manageable_by?(Current.user)
+      return redirect_back_or_to @container.party,
+                                alert: "You can only add items to your own character's inventory or shared storage.",
+                                status: :see_other
+    end
+
     @container.add_item!(**create_item_attributes)
     redirect_back_or_to @container.party
   rescue ActiveRecord::RecordInvalid => e
@@ -34,16 +48,24 @@ class ItemsController < ApplicationController
   end
 
   def edit
-    @item = Current.user.accessible_items.includes(:item_tags, :container).find(params[:id])
+    @item = Current.user.accessible_items.includes(:item_tags, container: :owner).find(params[:id])
     if @item.condition?
       redirect_back_or_to @item.party, alert: "#{@item.condition_label} cannot be edited here"
     elsif @item.trashed?
       redirect_back_or_to @item.party, alert: "Trashed items cannot be edited"
+    elsif !@item.manageable_by?(Current.user)
+      redirect_back_or_to @item.party, alert: "You can only edit items in your own character's inventory or shared storage.", status: :see_other
     end
   end
 
   def update
-    @item = Current.user.accessible_items.find(params[:id])
+    @item = Current.user.accessible_items.includes(container: :owner).find(params[:id])
+    unless @item.manageable_by?(Current.user)
+      return redirect_back_or_to @item.party,
+                                alert: "You can only edit items in your own character's inventory or shared storage.",
+                                status: :see_other
+    end
+
     @item.update_details!(**update_item_attributes)
     redirect_back_or_to @item.party
   rescue ActiveRecord::RecordInvalid => e
@@ -56,11 +78,13 @@ class ItemsController < ApplicationController
   end
 
   def destroy
-    @item = Current.user.accessible_items.find(params[:id])
+    @item = Current.user.accessible_items.includes(container: :owner).find(params[:id])
     party = @item.party
 
     if @item.trashed?
       redirect_back_or_to party, alert: "Trashed items are removed by emptying the trash", status: :see_other
+    elsif !@item.manageable_by?(Current.user)
+      redirect_back_or_to party, alert: "You can only delete items in your own character's inventory or shared storage.", status: :see_other
     else
       @item.destroy!
       redirect_back_or_to party, status: :see_other

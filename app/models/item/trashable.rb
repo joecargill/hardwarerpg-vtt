@@ -20,18 +20,22 @@ module Item::Trashable
     update!(trashed_at: Time.current, slot_position: nil)
   end
 
-  def restore!
+  def restore!(for_user: nil)
     return true if active?
 
-    if petty? && container&.supports_petty?
+    restrict_to_manageable = for_user.present? && !party.game_master?(for_user)
+
+    if petty? && container&.supports_petty? && (!restrict_to_manageable || container.manageable_by?(for_user))
       return update!(trashed_at: nil, trashed_from_label: nil, slot_position: nil)
     end
 
     needed_size = bulky? ? 2 : 1
-    target_container = if container.present? && container.accepts_item?(self) && container.has_space_for?(needed_size)
+    target_container = if container.present? && container.accepts_item?(self) && container.has_space_for?(needed_size) && (!restrict_to_manageable || container.manageable_by?(for_user))
       container
     else
-      party.all_containers.order(:id).detect { |c| c.accepts_item?(self) && c.has_space_for?(needed_size) }
+      party.all_containers.order(:id).detect do |c|
+        c.accepts_item?(self) && c.has_space_for?(needed_size) && (!restrict_to_manageable || c.manageable_by?(for_user))
+      end
     end
 
     if target_container.nil?

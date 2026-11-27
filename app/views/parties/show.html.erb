@@ -13,17 +13,15 @@
 
       <div class="mt-1 flex flex-wrap items-center gap-3">
         <h1 class="page-title"><%= @party.name %></h1>
-
-        <% if @membership.game_master? %>
-          <span class="badge badge-md badge-accent">Game Master</span>
-        <% else %>
-          <span class="badge badge-md badge-armor">Player</span>
-        <% end %>
       </div>
     </div>
 
-    <% if @membership.game_master? %>
-      <div class="flex flex-wrap items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2">
+      <%= link_to "+ Add Character",
+            new_party_character_path(@party),
+            class: "btn btn-secondary btn-sm" %>
+
+      <% if @membership.game_master? %>
         <%= link_to "Manage Party",
               party_management_path(@party),
               data: { turbo_frame: "item_editor_frame" },
@@ -71,16 +69,22 @@
             <% end %>
           </div>
         </details>
-      </div>
-    <% end %>
+      <% else %>
+        <%= link_to "View Party",
+              party_management_path(@party),
+              data: { turbo_frame: "item_editor_frame" },
+              class: "btn btn-secondary btn-sm" %>
+      <% end %>
+    </div>
   </header>
 
   <%# Section 1: Characters %>
-  <section data-controller="section-toggle"
+  <section data-controller="section-toggle view-mode"
            data-section-toggle-key-value="party-<%= @party.id %>-members"
+           data-view-mode-key-value="party-<%= @party.id %>-members-view"
            class="space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-start gap-2.5">
+      <div class="flex items-center gap-2.5">
         <button type="button"
                 data-action="click->section-toggle#toggle"
                 data-section-toggle-target="button"
@@ -94,30 +98,61 @@
           </svg>
         </button>
 
-        <div>
-          <h2 class="section-title flex items-center gap-2">
-            <span>Party Members</span>
-            <span class="badge badge-neutral font-mono font-normal">
-              <%= @party.characters.size %>
-            </span>
-          </h2>
-          <p class="mt-0.5 text-xs text-ink-muted">
-            Click an empty slot to add an item, click an item to move or view it, or swipe left to delete.
-          </p>
-        </div>
+        <h2 class="section-title flex items-center gap-2">
+          <span>Party Members</span>
+          <span class="font-mono text-xs font-normal text-ink-muted">
+            <%= @party.characters.size %>
+          </span>
+        </h2>
       </div>
 
-      <%= link_to "+ Add Character",
-            new_party_character_path(@party),
-            class: "btn btn-secondary btn-sm" %>
+      <div class="flex items-center gap-2">
+        <div role="group" aria-label="Party Members view mode" class="inline-flex">
+          <button type="button"
+                  data-view-mode-target="galleryButton"
+                  data-action="click->view-mode#setGallery"
+                  aria-label="Gallery view"
+                  title="Gallery view"
+                  aria-pressed="true"
+                  class="btn btn-primary btn-icon">
+            <%= grid_icon(classes: "h-4 w-4") %>
+          </button>
+          <button type="button"
+                  data-view-mode-target="listButton"
+                  data-action="click->view-mode#setList"
+                  aria-label="List view"
+                  title="List view"
+                  aria-pressed="false"
+                  class="btn btn-secondary btn-icon -ml-px">
+            <%= list_icon(classes: "h-4 w-4") %>
+          </button>
+        </div>
+
+        <%= link_to party_trash_path(@party),
+              data: { turbo_frame: "item_editor_frame" },
+              class: "btn btn-secondary btn-sm" do %>
+          <%= trash_icon(classes: "h-3.5 w-3.5") %>
+          <span>Trash<%= " (#{@trashed_count})" if @trashed_count > 0 %></span>
+        <% end %>
+      </div>
     </div>
 
     <div data-section-toggle-target="content">
       <% if @party.characters.any? %>
-        <div class="grid grid-cols-1 gap-5 lg:grid-cols-2 xl:grid-cols-3">
-          <% @party.characters.each do |character| %>
-            <%= render "characters/character", character: character, viewer_membership: @membership %>
-          <% end %>
+        <div data-view-mode-target="gallery">
+          <div class="grid grid-cols-1 gap-5 lg:grid-cols-2 xl:grid-cols-3">
+            <% @party.characters.each do |character| %>
+              <%= render "characters/character", character: character, viewer_membership: @membership %>
+            <% end %>
+          </div>
+        </div>
+
+        <div data-view-mode-target="list" class="hidden">
+          <div class="panel panel-edge max-w-5xl divide-y divide-line">
+            <% @party.characters.each do |character| %>
+              <%= render "characters/character_list_row", character: character %>
+            <% end %>
+          </div>
         </div>
       <% else %>
         <div class="panel-dashed p-10 text-center text-sm text-ink-muted">
@@ -133,7 +168,7 @@
            class="space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-wrap items-center gap-3">
-        <div class="flex items-start gap-2.5">
+        <div class="flex items-center gap-2.5">
           <button type="button"
                   data-action="click->section-toggle#toggle"
                   data-section-toggle-target="button"
@@ -147,17 +182,14 @@
             </svg>
           </button>
 
-          <div>
-            <h2 class="section-title flex items-center gap-2">
-              <span>Shared Storage</span>
-              <span class="badge badge-neutral font-mono font-normal">
-                <%= @party.containers.size %> containers
-              </span>
-            </h2>
-            <p class="mt-0.5 text-xs text-ink-muted">
-              Items stored in shared containers aren't carried by individual characters.
-            </p>
-          </div>
+          <% shared_occupied = @party.containers.sum(&:occupied_slot_count) %>
+          <% shared_capacity = @party.containers.sum(&:capacity) %>
+          <h2 class="section-title flex items-center gap-2">
+            <span>Shared Storage</span>
+            <span class="font-mono text-xs font-normal text-ink-muted">
+              (<%= shared_occupied %>/<%= shared_capacity %>)
+            </span>
+          </h2>
         </div>
 
         <%= render "shared/gold_control",
@@ -167,14 +199,7 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <% Container::PRESETS.each do |kind, preset| %>
-          <%= link_to "+ #{preset[:name]} (#{preset[:capacity]})",
-                new_party_container_path(@party, preset: kind),
-                data: { turbo_frame: "item_editor_frame" },
-                class: "btn btn-secondary btn-sm" %>
-        <% end %>
-
-        <%= link_to "+ Custom Container",
+        <%= link_to "+ Add Container",
               new_party_container_path(@party),
               data: { turbo_frame: "item_editor_frame" },
               class: "btn btn-primary btn-sm" %>
@@ -195,9 +220,6 @@
       <% end %>
     </div>
   </section>
-
-  <%# Section 3: Party Trash %>
-  <%= render "parties/trash", party: @party, trashed_items: @trashed_items, can_empty: @membership.game_master? %>
 
   <%# Sticky Tap-to-Move Banner %>
   <%= render "shared/move_banner" %>

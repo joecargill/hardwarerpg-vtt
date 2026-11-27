@@ -1,8 +1,8 @@
 module Item::Movable
   extend ActiveSupport::Concern
 
-  # A container the item could be sent to from the move form. Full and current
-  # containers are still listed so the player can see why they're unavailable.
+  # A container the item could be sent to from the move form. Full containers
+  # are still listed so the player can see why they're unavailable.
   Destination = Data.define(:container, :status) do
     def selectable?
       status == :available
@@ -11,26 +11,33 @@ module Item::Movable
     def full?
       status == :full
     end
-
-    def current?
-      status == :current
-    end
   end
 
-  def move_destinations
-    character_packs = party.characters.includes(:pack)
-                           .sort_by { |character| character.name.downcase }
-                           .filter_map(&:pack)
-    character_cyberware = if cyberware?
-      party.characters.includes(:installed_cyberware)
-           .sort_by { |character| character.name.downcase }
-           .filter_map(&:installed_cyberware)
+  def move_destinations(for_user: nil)
+    character_scope = if trashed? && for_user.present? && !party.game_master?(for_user)
+      party.characters.where(user_id: for_user.id)
     else
-      []
+      party.characters
     end
+    character_packs = character_scope.includes(:pack)
+                                     .sort_by { |character| character.name.downcase }
+                                     .filter_map(&:pack)
     party_containers = party.containers.sort_by { |container| container.name.downcase }
 
-    (character_packs + character_cyberware + party_containers).map do |candidate|
+    (character_packs + party_containers)
+      .reject { |candidate| active? && candidate.id == container_id }
+      .map do |candidate|
+        Destination.new(container: candidate, status: destination_status_for(candidate))
+      end
+  end
+
+  def uninstall_destinations
+    return [] unless installed_cyberware?
+
+    owner_pack = container.owner.pack
+    party_containers = party.containers.sort_by { |c| c.name.downcase }
+
+    ([ owner_pack ].compact + party_containers).map do |candidate|
       Destination.new(container: candidate, status: destination_status_for(candidate))
     end
   end
@@ -62,7 +69,6 @@ module Item::Movable
 
   private
     def destination_status_for(candidate)
-      return :current if active? && candidate.id == container_id
       return :available if petty? && candidate.supports_petty?
 
       needed_size = bulky? && !candidate.character_cyberware? ? 2 : 1

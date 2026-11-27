@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["banner", "bannerName", "bannerMoveWrapper"]
+  static targets = ["banner", "bannerName"]
 
   connect() {
     this.selectedItemId = null
@@ -9,16 +9,20 @@ export default class extends Controller {
     this.selectedZoneEl = null
     this.selectedSourceContainerEl = null
     this.selectedIsCondition = false
+    this.selectedIsCyberware = false
 
     this.boundHandleTargetTap = this.handleTargetTap.bind(this)
     this.boundHandleKeydown = this.handleKeydown.bind(this)
+    this.boundHandleStartMove = this.handleStartMove.bind(this)
 
     document.addEventListener("keydown", this.boundHandleKeydown)
+    window.addEventListener("item-dialog:move", this.boundHandleStartMove)
   }
 
   disconnect() {
     document.removeEventListener("click", this.boundHandleTargetTap, true)
     document.removeEventListener("keydown", this.boundHandleKeydown)
+    window.removeEventListener("item-dialog:move", this.boundHandleStartMove)
   }
 
   preventNativeDrag(event) {
@@ -27,13 +31,59 @@ export default class extends Controller {
 
   handleItemClick(event) {
     if (this.selectedItemId) return
-    if (event.target.closest("button, form, input, label, [data-move-view-trigger]")) return
-    if (event.currentTarget.closest("[data-swipe-revealed='true']")) return
+    if (event.currentTarget.closest("[data-swipe-revealed='true']")) {
+      event.preventDefault()
+      event.stopPropagation()
+      return
+    }
+    if (event.target.closest("button, form, input, label")) return
+    if (event.target.closest("a")) return
+
+    const url = event.currentTarget.dataset.itemUrl
+    if (!url) return
 
     event.preventDefault()
     event.stopPropagation()
 
-    this.selectForMove(event.currentTarget)
+    this.openItemDialog(url)
+  }
+
+  startMoveFromHandle(event) {
+    event.preventDefault()
+    event.stopPropagation()
+
+    if (event.currentTarget.closest("[data-swipe-revealed='true']")) return
+
+    const itemEl = event.currentTarget.closest("[data-item-id]")
+    if (!itemEl) return
+
+    if (this.selectedItemId) {
+      this.cancelMove()
+    }
+
+    this.selectForMove(itemEl)
+  }
+
+  handleStartMove(event) {
+    const itemId = event.detail?.itemId
+    if (!itemId) return
+
+    if (this.selectedItemId) {
+      this.cancelMove()
+    }
+
+    const itemEl = this.element.querySelector(`[data-item-id="${CSS.escape(String(itemId))}"]`)
+    if (itemEl) {
+      this.selectForMove(itemEl)
+    }
+  }
+
+  openItemDialog(url) {
+    const frame = document.getElementById("item_editor_frame")
+    if (url && frame) {
+      frame.removeAttribute("src")
+      frame.src = url
+    }
   }
 
   selectForMove(itemEl) {
@@ -43,6 +93,7 @@ export default class extends Controller {
     this.selectedItemId = itemId
     this.selectedEl = itemEl
     this.selectedIsCondition = itemEl.dataset.itemCondition === "true"
+    this.selectedIsCyberware = itemEl.dataset.itemCyberware === "true"
     this.selectedZoneEl = itemEl.closest("[data-drop-kind='slot'], [data-drop-kind='petty'], [data-drop-kind='cyberware'], [data-drop-kind='trash']")
     this.selectedSourceContainerEl = itemEl.closest("[data-drop-kind='container'], [data-drop-kind='cyberware'], [data-drop-kind='trash']")
 
@@ -58,13 +109,13 @@ export default class extends Controller {
     if (this.selectedIsCondition) {
       this.element.dataset.movingCondition = "true"
     }
+    if (this.selectedIsCyberware) {
+      this.element.dataset.movingCyberware = "true"
+    }
     document.addEventListener("click", this.boundHandleTargetTap, true)
 
     if (this.hasBannerNameTarget) {
       this.bannerNameTarget.textContent = itemName
-    }
-    if (this.hasBannerMoveWrapperTarget) {
-      this.bannerMoveWrapperTarget.classList.toggle("hidden", this.selectedIsCondition)
     }
     if (this.hasBannerTarget) {
       this.bannerTarget.classList.remove("hidden")
@@ -91,26 +142,14 @@ export default class extends Controller {
     this.selectedZoneEl = null
     this.selectedSourceContainerEl = null
     this.selectedIsCondition = false
+    this.selectedIsCyberware = false
     delete this.element.dataset.moving
     delete this.element.dataset.movingCondition
+    delete this.element.dataset.movingCyberware
     document.removeEventListener("click", this.boundHandleTargetTap, true)
 
     if (this.hasBannerTarget) {
       this.bannerTarget.classList.add("hidden")
-    }
-  }
-
-  openMoveDialog(event) {
-    event.preventDefault()
-    event.stopPropagation()
-
-    const itemId = this.selectedItemId
-    const moveUrl = this.selectedEl?.dataset?.itemMoveUrl || (itemId ? `/items/${itemId}/move/edit` : null)
-    this.cancelMove()
-    const frame = document.getElementById("item_editor_frame")
-    if (moveUrl && frame) {
-      frame.removeAttribute("src")
-      frame.src = moveUrl
     }
   }
 
@@ -122,27 +161,6 @@ export default class extends Controller {
 
   handleTargetTap(event) {
     if (!this.selectedItemId) return
-
-    const viewTrigger = event.target.closest("[data-move-view-trigger]")
-    if (viewTrigger && this.selectedEl?.contains(viewTrigger)) {
-      event.preventDefault()
-      event.stopPropagation()
-
-      const url = viewTrigger.getAttribute("href") || this.selectedEl?.dataset?.itemUrl
-      this.cancelMove()
-      const frame = document.getElementById("item_editor_frame")
-      if (url && frame) {
-        frame.removeAttribute("src")
-        frame.src = url
-      }
-      return
-    }
-
-    const inlineAction = event.target.closest("[data-move-inline-action]")
-    if (inlineAction && this.selectedEl?.contains(inlineAction)) {
-      this.cancelMove()
-      return
-    }
 
     // Let the Move / Cancel buttons on the banner work normally
     if (this.hasBannerTarget && this.bannerTarget.contains(event.target)) {
@@ -224,6 +242,17 @@ export default class extends Controller {
     const itemId = this.selectedItemId
     const itemEl = this.selectedEl
     const dropKind = target.dataset.dropKind
+
+    if (dropKind === "cyberware") {
+      const canInstall = this.selectedIsCyberware &&
+        target.dataset.cyberwareManageable === "true" &&
+        this.selectedSourceContainerEl?.dataset.containerId === target.dataset.ownerPackId
+
+      if (!canInstall) {
+        this.cancelMove()
+        return
+      }
+    }
 
     this.cancelMove()
     this.performMove(itemId, itemEl, target, dropKind)

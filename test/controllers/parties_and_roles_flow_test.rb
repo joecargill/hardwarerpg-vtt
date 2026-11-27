@@ -33,6 +33,13 @@ class PartiesAndRolesFlowTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "a", text: "The Iron Lanterns"
     assert_select "a", text: "The Rust Syndicate"
+    assert_select "#list_row_character_#{@bram.id}" do
+      assert_select "a[href='#{character_path(@bram)}']", text: "Bram"
+      assert_select "span", text: "(you)"
+    end
+    assert_select "#list_row_character_#{@lyra.id}" do
+      assert_select "a[href='#{character_path(@lyra)}']", text: "Lyra"
+    end
 
     sign_in_as(@bob)
     get parties_path
@@ -97,6 +104,17 @@ class PartiesAndRolesFlowTest < ActionDispatch::IntegrationTest
     assert @pip.reload.unassigned?
 
     sign_in_as(@bob)
+    get party_path(@iron_lanterns)
+    assert_response :success
+    assert_select "#character_#{@pip.id} header", text: /\(Unassigned\)/
+    assert_select "#character_#{@pip.id} header button", text: "Adopt", count: 0
+    assert_select "#list_row_character_#{@pip.id}", text: /\(Unassigned\)/
+
+    get character_path(@pip)
+    assert_response :success
+    assert_select "header span", text: /Unassigned/, count: 0
+    assert_select "header .shrink-0 form[action='#{character_assignment_path(@pip)}'] button", text: "Adopt Character"
+
     post character_assignment_path(@pip)
     assert_redirected_to party_path(@iron_lanterns)
     assert_equal @bob, @pip.reload.user
@@ -120,31 +138,145 @@ class PartiesAndRolesFlowTest < ActionDispatch::IntegrationTest
     assert @bram.reload.unassigned?
   end
 
-  test "players have no restrictions interacting with other players or unassigned characters in same party" do
+  test "players cannot modify characters they do not own and see them read-only" do
     sign_in_as(@alice)
+    lyra_sword = @lyra.pack.add_item!(name: "Lyra Blade", slot_position: 0, item_category: "weapon", die_sides: 6)
+    lyra_armor = @lyra.pack.add_item!(name: "Lyra Jacket", slot_position: 1, item_category: "protection", protection_type: "armor", protection_option: "1")
+    lyra_medkit = @lyra.pack.add_item!(name: "Lyra Medkit", slot_position: 2, item_category: "consumable", uses_max: 3)
+    lyra_petty = @lyra.pack.add_item!(name: "Lyra Coin", petty: true)
+    lyra_wound = @lyra.add_condition!(:wound, value: 2, source: "gunshot")
+    lyra_implant = @lyra.installed_cyberware.add_item!(name: "Lyra Optic", item_category: "cyberware", cyberware_subtypes: %w[ utility ])
 
-    # Alice manipulates Bob's character (Lyra) and unassigned character (Pip)
+    # Cannot adjust stats, Creds, or conditions on unowned (@lyra) or unassigned (@pip) characters
+    patch character_stat_path(@lyra, :stamina), params: { delta: -1 }
+    assert_redirected_to character_path(@lyra)
+    assert_equal 4, @lyra.reload.stamina
+
     patch character_gold_path(@lyra), params: { delta: 7 }
-    assert_equal 17, @lyra.reload.gold
+    assert_redirected_to party_path(@iron_lanterns)
+    assert_equal 10, @lyra.reload.gold
+
+    assert_no_difference -> { @pip.pack.items.active.conditions.count } do
+      post character_conditions_path(@pip), params: { kind: "wound" }
+      post character_conditions_path(@pip), params: { kind: "strain" }
+    end
+
+    patch character_condition_path(@lyra, lyra_wound), params: { delta: 1 }
+    assert_equal 2, lyra_wound.reload.condition_value
+    assert_no_difference -> { @lyra.pack.items.active.conditions.count } do
+      delete character_condition_path(@lyra, lyra_wound)
+    end
+
+    # Cannot add, edit, equip, use, trash, or move items inside unowned/unassigned character inventories
+    assert_no_difference -> { @lyra.pack.items.active.count } do
+      post container_items_path(@lyra.pack), params: { item: { name: "Injected", slot_position: 5 } }
+      post container_items_path(@pip.pack), params: { item: { name: "Injected", slot_position: 0 } }
+    end
+
+    patch item_path(lyra_sword), params: { item: { name: "Stolen" } }
+    assert_equal "Lyra Blade", lyra_sword.reload.name
+
+    patch item_equipping_path(lyra_armor), params: { equipped: true }
+    assert_not lyra_armor.reload.equipped?
+
+    patch item_uses_path(lyra_medkit), params: { delta: -1 }
+    assert_equal 3, lyra_medkit.reload.uses
+
+    post item_trashing_path(lyra_sword), as: :json
+    assert_response :forbidden
+    assert lyra_sword.reload.active?
+
+    patch item_move_path(lyra_sword), params: { container_id: @bram.pack.id }, as: :json
+    assert_response :unprocessable_entity
+    assert_equal @lyra.pack, lyra_sword.reload.container
+
+    patch item_move_path(lyra_sword), params: { container_id: @lyra.pack.id, slot_position: 4 }, as: :json
+    assert_response :unprocessable_entity
+    assert_equal 0, lyra_sword.reload.slot_position
+
+    # Read-only UI on unowned character sheet, item modal, and condition modal
+    get character_path(@lyra)
+    assert_response :success
+    assert_select "#stats_character_#{@lyra.id} button", count: 0
+    assert_select "#gold_character_#{@lyra.id} a", count: 0
+    assert_select "#character_#{@lyra.id} a[href='#{new_character_condition_path(@lyra)}']", count: 0
+    assert_select "#character_#{@lyra.id} a[href='#{party_trash_path(@iron_lanterns, character_id: @lyra.id)}']", count: 0
+    assert_select "#character_#{@lyra.id} a[href*='#{new_container_item_path(@lyra.pack)}']", count: 0
+    assert_select "#character_#{@lyra.id} button.item-move-handle", count: 0
+    assert_select "#character_#{@lyra.id} [data-controller='swipe-delete']", count: 0
+    assert_select "#installed_cyberware_character_#{@lyra.id} [data-controller='swipe-delete']", count: 0
+    assert_select "#installed_cyberware_character_#{@lyra.id} a[href='#{new_character_cyberware_installation_path(@lyra)}']", count: 0
+    assert_select "#card_item_#{lyra_petty.id} [data-controller='swipe-delete']", count: 0
+    assert_select "#stats_character_#{@lyra.id} .min-h-10.sm\\:min-h-7", count: 4
+    assert_select "#character_#{@lyra.id} header .min-h-\\[5\\.5rem\\]", count: 1
+    assert_select "#installed_cyberware_character_#{@lyra.id} header .min-h-10.sm\\:min-h-8", count: 1
+    assert_select "#character_#{@lyra.id} [data-petty-list].min-h-12.sm\\:min-h-9", count: 1
+
+    get item_path(lyra_medkit), headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :success
+    assert_select "footer", count: 0
+    assert_select "form[action='#{item_uses_path(lyra_medkit)}']", count: 0
+
+    get item_path(lyra_armor), headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :success
+    assert_select "form[action='#{item_equipping_path(lyra_armor)}']", count: 0
+    assert_select "button[role='switch'][disabled]"
+
+    get item_path(lyra_implant), headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :success
+    assert_select "footer", count: 0
+
+    get character_condition_path(@lyra, lyra_wound), headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :success
+    assert_select "form", count: 0
+    assert_select "footer", count: 0
+  end
+
+  test "players can move items into another character's next available slot and take trashed items from other characters" do
+    sign_in_as(@alice)
+    @lyra.pack.add_item!(name: "Lyra Pack Item", slot_position: 0)
+    bram_rope = @bram.pack.add_item!(name: "Rope", slot_position: 0)
+
+    # Exception (a): Alice moves Bram's item into Lyra's pack; even if slot_position 0 is passed, it goes to next available slot (1)
+    patch item_move_path(bram_rope), params: { container_id: @lyra.pack.id, slot_position: 0 }, as: :json
+    assert_response :ok
+    assert_equal @lyra.pack, bram_rope.reload.container
+    assert_equal 1, bram_rope.slot_position
+
+    # Exception (b): Alice can take an item trashed by Lyra into Bram's pack or shared storage (but not into Lyra's pack)
+    lyra_trashed = @lyra.pack.add_item!(name: "Lyra Compass", slot_position: 2)
+    lyra_trashed.trash!
+
+    delete item_trashing_path(lyra_trashed), params: { character_id: @lyra.id }
+    assert_redirected_to character_path(@lyra)
+    assert lyra_trashed.reload.trashed?
+
+    delete item_trashing_path(lyra_trashed), params: { character_id: @bram.id }
+    assert_redirected_to character_path(@bram)
+    assert lyra_trashed.reload.active?
+    assert_equal @bram.pack, lyra_trashed.container
+  end
+
+  test "game master can manage all characters in their party as if owner" do
+    sign_in_as(@gm)
+    lyra_sword = @lyra.pack.add_item!(name: "Lyra Blade", slot_position: 0, item_category: "weapon", die_sides: 6)
 
     patch character_stat_path(@lyra, :stamina), params: { delta: -1 }
     assert_equal 3, @lyra.reload.stamina
+
+    patch character_gold_path(@lyra), params: { delta: 7 }
+    assert_equal 17, @lyra.reload.gold
 
     assert_difference -> { @pip.pack.items.active.wounds.count }, 1 do
       post character_conditions_path(@pip), params: { kind: "wound" }
     end
 
-    assert_difference -> { @pip.pack.items.active.strains.count }, 1 do
-      post character_conditions_path(@pip), params: { kind: "strain" }
-    end
+    patch item_path(lyra_sword), params: { item: { name: "GM Renamed Blade" } }
+    assert_equal "GM Renamed Blade", lyra_sword.reload.name
 
-    post container_items_path(@lyra.pack), params: { item: { name: "Rope", slot_position: 0 } }
-    rope = @lyra.pack.item_at(0)
-    assert_equal "Rope", rope.name
-
-    patch item_move_path(rope), params: { container_id: @pip.pack.id, slot_position: 2 }, as: :json
+    post item_trashing_path(lyra_sword), as: :json
     assert_response :ok
-    assert_equal @pip.pack, rope.reload.container
+    assert lyra_sword.reload.trashed?
   end
 
   test "non-members cannot access another party, its characters, containers, or items" do
@@ -171,10 +303,25 @@ class PartiesAndRolesFlowTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test "GM can manage party, rename party, delete characters, and remove players while players cannot" do
+  test "GM can manage party, rename party, delete characters, and remove players while players see View Party read-only" do
     sign_in_as(@bob)
-    get party_management_path(@iron_lanterns)
-    assert_redirected_to party_path(@iron_lanterns)
+    get party_path(@iron_lanterns)
+    assert_response :success
+    assert_select "a[href='#{party_management_path(@iron_lanterns)}'][data-turbo-frame='item_editor_frame']", text: "View Party"
+    assert_select "a", text: "Manage Party", count: 0
+
+    get party_management_path(@iron_lanterns), headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :success
+    assert_select "turbo-frame#item_editor_frame" do
+      assert_select "h2", text: "View Party"
+      assert_select "h3.field-label", text: "Game Master"
+      assert_select "p", text: @iron_lanterns.name
+      assert_select "p", text: @bram.name
+      assert_select "p", text: @bob.display_name
+      assert_select "p", text: @gm.display_name
+      assert_select "form", count: 0
+      assert_select "button", text: /Unassign|Delete|Remove/, count: 0
+    end
 
     patch party_path(@iron_lanterns), params: { party: { name: "Hacked Name" } }
     assert_redirected_to party_path(@iron_lanterns)
@@ -199,9 +346,30 @@ class PartiesAndRolesFlowTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame#item_editor_frame" do
       assert_select "h2", text: "Manage Party"
       assert_select "form[action='#{party_path(@iron_lanterns)}'][data-keep-dialog-open='true'] input[name='party[name]'][value='The Iron Lanterns']"
+      assert_select "form[action='#{character_assignment_path(@bram)}'][data-keep-dialog-open='true'] button[aria-label='Unassign #{@bram.name}']"
+      assert_select "form[action='#{character_assignment_path(@pip)}']", count: 0
       assert_select "form[action='#{party_character_path(@iron_lanterns, @pip)}']"
       assert_select "form[action='#{party_membership_path(@iron_lanterns, bob_membership)}']"
+      assert_select "section:has(> h3.field-label:contains('Game Master'))" do
+        assert_select "h3.field-label", text: "Game Master"
+        assert_select "p", text: @gm.display_name
+      end
     end
+
+    delete character_assignment_path(@bram), headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_redirected_to party_management_path(@iron_lanterns)
+    assert @bram.reload.unassigned?
+
+    get character_path(@lyra)
+    assert_response :success
+    assert_select "button", text: "Unassign", count: 0
+
+    sign_in_as(@bob)
+    get character_path(@lyra)
+    assert_response :success
+    assert_select "button", text: "Unassign", count: 0
+
+    sign_in_as(@gm)
 
     patch party_path(@iron_lanterns),
           params: { party: { name: "The Neon Jackals" } },

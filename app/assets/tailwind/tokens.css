@@ -1,135 +1,136 @@
 :root {
   color-scheme: light dark;
 
-  /* Curated Neutrals — Light & Dark */
+  /* Monochrome Neutrals — Light (white surfaces, black primary borders/ink, grey secondary) & Dark (dark base, white primary borders/ink, grey secondary) */
   --ds-canvas-light: oklch(1 0 0);
-  --ds-canvas-dark: oklch(0.155 0 0);
+  --ds-canvas-dark: oklch(0.14 0 0);
 
-  --ds-surface-light: oklch(0.97 0 0);
-  --ds-surface-dark: oklch(0.205 0 0);
+  --ds-surface-light: oklch(1 0 0);
+  --ds-surface-dark: oklch(0.14 0 0);
 
-  --ds-surface-raised-light: oklch(0.915 0 0);
-  --ds-surface-raised-dark: oklch(0.265 0 0);
+  --ds-surface-raised-light: oklch(1 0 0);
+  --ds-surface-raised-dark: oklch(0.14 0 0);
 
-  --ds-surface-well-light: oklch(0.955 0 0);
-  --ds-surface-well-dark: oklch(0.13 0 0);
+  --ds-surface-well-light: oklch(1 0 0);
+  --ds-surface-well-dark: oklch(0.14 0 0);
 
-  --ds-control-light: oklch(0.92 0 0);
-  --ds-control-dark: oklch(0.27 0 0);
+  --ds-control-light: oklch(1 0 0);
+  --ds-control-dark: oklch(0.14 0 0);
 
-  --ds-control-hover-light: oklch(0.86 0 0);
-  --ds-control-hover-dark: oklch(0.33 0 0);
+  --ds-control-hover-light: oklch(0.94 0 0);
+  --ds-control-hover-dark: oklch(0.22 0 0);
 
-  --ds-line-light: oklch(0.84 0 0);
-  --ds-line-dark: oklch(0.32 0 0);
+  --ds-line-light: oklch(0.70 0 0);
+  --ds-line-dark: oklch(0.54 0 0);
 
-  --ds-line-strong-light: oklch(0.68 0 0);
-  --ds-line-strong-dark: oklch(0.45 0 0);
+  --ds-line-strong-light: oklch(0.12 0 0);
+  --ds-line-strong-dark: oklch(0.90 0 0);
 
-  --ds-ink-light: oklch(0.15 0 0);
-  --ds-ink-dark: oklch(0.93 0 0);
+  --ds-ink-light: oklch(0.10 0 0);
+  --ds-ink-dark: oklch(0.96 0 0);
 
-  --ds-ink-muted-light: oklch(0.42 0 0);
-  --ds-ink-muted-dark: oklch(0.71 0 0);
+  --ds-ink-muted-light: oklch(0.46 0 0);
+  --ds-ink-muted-dark: oklch(0.76 0 0);
 
-  --ds-ink-subtle-light: oklch(0.54 0 0);
-  --ds-ink-subtle-dark: oklch(0.56 0 0);
+  --ds-ink-subtle-light: oklch(0.55 0 0);
+  --ds-ink-subtle-dark: oklch(0.66 0 0);
 
-  --ds-accent-light: oklch(0.16 0 0);
-  --ds-accent-dark: oklch(0.86 0 0);
+  --ds-accent-light: oklch(0.10 0 0);
+  --ds-accent-dark: oklch(0.95 0 0);
 
-  --ds-accent-hover-light: oklch(0.28 0 0);
-  --ds-accent-hover-dark: oklch(0.94 0 0);
+  --ds-accent-hover-light: oklch(0.24 0 0);
+  --ds-accent-hover-dark: oklch(0.84 0 0);
 
-  --ds-accent-ink-light: oklch(0.99 0 0);
-  --ds-accent-ink-dark: oklch(0.15 0 0);
+  --ds-accent-ink-light: oklch(1 0 0);
+  --ds-accent-ink-dark: oklch(0.12 0 0);
 
-  --ds-selection-bg-light: oklch(0.88 0 0);
-  --ds-selection-bg-dark: oklch(0.34 0 0);
+  --ds-selection-bg-light: oklch(0.94 0 0);
+  --ds-selection-bg-dark: oklch(0.22 0 0);
 
-  --ds-btn-elevated-light: oklch(0.96 0 0);
-  --ds-btn-elevated-dark: oklch(0.44 0 0);
+  --ds-btn-elevated-light: oklch(1 0 0);
+  --ds-btn-elevated-dark: oklch(0.14 0 0);
 
-  --ds-btn-elevated-hover-light: oklch(1 0 0);
-  --ds-btn-elevated-hover-dark: oklch(0.52 0 0);
+  --ds-btn-elevated-hover-light: oklch(0.94 0 0);
+  --ds-btn-elevated-hover-dark: oklch(0.22 0 0);
 
-  /* Harmonized Domain Palette — Armor (steel blue, hue 235) */
-  --ds-armor-ink-light: oklch(0.38 0.12 235);
-  --ds-armor-ink-dark: oklch(0.81 0.10 235);
-  --ds-armor-surface-light: oklch(0.95 0.025 235);
-  --ds-armor-surface-dark: oklch(0.24 0.04 235);
-  --ds-armor-surface-hover-light: oklch(0.90 0.04 235);
-  --ds-armor-surface-hover-dark: oklch(0.30 0.055 235);
-  --ds-armor-border-light: oklch(0.75 0.07 235);
-  --ds-armor-border-dark: oklch(0.46 0.09 235);
+  /* Destructive / Delete Red */
+  --ds-danger-solid-light: oklch(0.50 0.19 22);
+  --ds-danger-solid-dark: oklch(0.55 0.19 22);
+  --ds-danger-solid-hover-light: oklch(0.43 0.19 22);
+  --ds-danger-solid-hover-dark: oklch(0.61 0.19 22);
+  --ds-danger-ink-light: oklch(0.46 0.19 22);
+  --ds-danger-ink-dark: oklch(0.70 0.17 22);
 
-  /* Buffer (teal, hue 185) */
-  --ds-buffer-ink-light: oklch(0.36 0.10 185);
-  --ds-buffer-ink-dark: oklch(0.81 0.10 185);
-  --ds-buffer-surface-light: oklch(0.95 0.025 185);
-  --ds-buffer-surface-dark: oklch(0.24 0.04 185);
-  --ds-buffer-surface-hover-light: oklch(0.90 0.04 185);
-  --ds-buffer-surface-hover-dark: oklch(0.30 0.055 185);
-  --ds-buffer-border-light: oklch(0.74 0.06 185);
-  --ds-buffer-border-dark: oklch(0.46 0.08 185);
+  /* Domain Semantics — Monochrome (black/white primary ink & borders, uniform base surface) */
+  --ds-armor-ink-light: oklch(0.10 0 0);
+  --ds-armor-ink-dark: oklch(0.96 0 0);
+  --ds-armor-surface-light: oklch(1 0 0);
+  --ds-armor-surface-dark: oklch(0.14 0 0);
+  --ds-armor-surface-hover-light: oklch(0.94 0 0);
+  --ds-armor-surface-hover-dark: oklch(0.22 0 0);
+  --ds-armor-border-light: oklch(0.12 0 0);
+  --ds-armor-border-dark: oklch(0.90 0 0);
 
-  /* Wound / Danger (crimson, hue 18) */
-  --ds-wound-ink-light: oklch(0.42 0.17 18);
-  --ds-wound-ink-dark: oklch(0.82 0.13 18);
-  --ds-wound-surface-light: oklch(0.925 0.045 18);
-  --ds-wound-surface-dark: oklch(0.265 0.07 18);
-  --ds-wound-surface-hover-light: oklch(0.885 0.065 18);
-  --ds-wound-surface-hover-dark: oklch(0.32 0.085 18);
-  --ds-wound-border-light: oklch(0.72 0.11 18);
-  --ds-wound-border-dark: oklch(0.48 0.13 18);
-  --ds-wound-solid-light: oklch(0.50 0.19 18);
-  --ds-wound-solid-dark: oklch(0.54 0.19 18);
+  --ds-buffer-ink-light: oklch(0.10 0 0);
+  --ds-buffer-ink-dark: oklch(0.96 0 0);
+  --ds-buffer-surface-light: oklch(1 0 0);
+  --ds-buffer-surface-dark: oklch(0.14 0 0);
+  --ds-buffer-surface-hover-light: oklch(0.94 0 0);
+  --ds-buffer-surface-hover-dark: oklch(0.22 0 0);
+  --ds-buffer-border-light: oklch(0.12 0 0);
+  --ds-buffer-border-dark: oklch(0.90 0 0);
 
-  /* Strain / Warning (ochre-amber, hue 80) */
-  --ds-strain-ink-light: oklch(0.40 0.12 78);
-  --ds-strain-ink-dark: oklch(0.85 0.13 85);
-  --ds-strain-surface-light: oklch(0.935 0.055 86);
-  --ds-strain-surface-dark: oklch(0.275 0.065 82);
-  --ds-strain-surface-hover-light: oklch(0.89 0.075 86);
-  --ds-strain-surface-hover-dark: oklch(0.33 0.08 82);
-  --ds-strain-border-light: oklch(0.74 0.10 82);
-  --ds-strain-border-dark: oklch(0.54 0.11 84);
+  --ds-wound-ink-light: oklch(0.10 0 0);
+  --ds-wound-ink-dark: oklch(0.96 0 0);
+  --ds-wound-surface-light: oklch(1 0 0);
+  --ds-wound-surface-dark: oklch(0.14 0 0);
+  --ds-wound-surface-hover-light: oklch(0.94 0 0);
+  --ds-wound-surface-hover-dark: oklch(0.22 0 0);
+  --ds-wound-border-light: oklch(0.12 0 0);
+  --ds-wound-border-dark: oklch(0.90 0 0);
+  --ds-wound-solid-light: oklch(0.10 0 0);
+  --ds-wound-solid-dark: oklch(0.95 0 0);
 
-  /* Hack / Positive (signal green, hue 152) */
-  --ds-hack-ink-light: oklch(0.36 0.12 152);
-  --ds-hack-ink-dark: oklch(0.81 0.12 152);
-  --ds-hack-surface-light: oklch(0.95 0.03 152);
-  --ds-hack-surface-dark: oklch(0.24 0.045 152);
-  --ds-hack-surface-hover-light: oklch(0.90 0.05 152);
-  --ds-hack-surface-hover-dark: oklch(0.30 0.06 152);
-  --ds-hack-border-light: oklch(0.73 0.08 152);
-  --ds-hack-border-dark: oklch(0.47 0.10 152);
+  --ds-strain-ink-light: oklch(0.10 0 0);
+  --ds-strain-ink-dark: oklch(0.96 0 0);
+  --ds-strain-surface-light: oklch(1 0 0);
+  --ds-strain-surface-dark: oklch(0.14 0 0);
+  --ds-strain-surface-hover-light: oklch(0.94 0 0);
+  --ds-strain-surface-hover-dark: oklch(0.22 0 0);
+  --ds-strain-border-light: oklch(0.12 0 0);
+  --ds-strain-border-dark: oklch(0.90 0 0);
 
-  /* Weapon (violet, hue 292) */
-  --ds-weapon-ink-light: oklch(0.40 0.14 292);
-  --ds-weapon-ink-dark: oklch(0.81 0.12 292);
-  --ds-weapon-surface-light: oklch(0.95 0.03 292);
-  --ds-weapon-surface-dark: oklch(0.25 0.05 292);
-  --ds-weapon-border-light: oklch(0.74 0.09 292);
-  --ds-weapon-border-dark: oklch(0.48 0.10 292);
+  --ds-hack-ink-light: oklch(0.10 0 0);
+  --ds-hack-ink-dark: oklch(0.96 0 0);
+  --ds-hack-surface-light: oklch(1 0 0);
+  --ds-hack-surface-dark: oklch(0.14 0 0);
+  --ds-hack-surface-hover-light: oklch(0.94 0 0);
+  --ds-hack-surface-hover-dark: oklch(0.22 0 0);
+  --ds-hack-border-light: oklch(0.12 0 0);
+  --ds-hack-border-dark: oklch(0.90 0 0);
 
-  /* Trigger (burnt orange, hue 48) */
-  --ds-trigger-ink-light: oklch(0.42 0.14 48);
-  --ds-trigger-ink-dark: oklch(0.81 0.12 50);
-  --ds-trigger-surface-light: oklch(0.95 0.035 48);
-  --ds-trigger-surface-dark: oklch(0.26 0.05 48);
-  --ds-trigger-border-light: oklch(0.74 0.10 48);
-  --ds-trigger-border-dark: oklch(0.50 0.11 50);
+  --ds-weapon-ink-light: oklch(0.10 0 0);
+  --ds-weapon-ink-dark: oklch(0.96 0 0);
+  --ds-weapon-surface-light: oklch(1 0 0);
+  --ds-weapon-surface-dark: oklch(0.14 0 0);
+  --ds-weapon-border-light: oklch(0.12 0 0);
+  --ds-weapon-border-dark: oklch(0.90 0 0);
 
-  /* Cyberware / Creds (warm brass, hue 72) */
-  --ds-cyberware-ink-light: oklch(0.40 0.11 70);
-  --ds-cyberware-ink-dark: oklch(0.82 0.11 74);
-  --ds-cyberware-surface-light: oklch(0.95 0.03 74);
-  --ds-cyberware-surface-dark: oklch(0.25 0.045 72);
-  --ds-cyberware-surface-hover-light: oklch(0.90 0.045 74);
-  --ds-cyberware-surface-hover-dark: oklch(0.31 0.06 72);
-  --ds-cyberware-border-light: oklch(0.75 0.08 72);
-  --ds-cyberware-border-dark: oklch(0.49 0.09 72);
+  --ds-trigger-ink-light: oklch(0.10 0 0);
+  --ds-trigger-ink-dark: oklch(0.96 0 0);
+  --ds-trigger-surface-light: oklch(1 0 0);
+  --ds-trigger-surface-dark: oklch(0.14 0 0);
+  --ds-trigger-border-light: oklch(0.12 0 0);
+  --ds-trigger-border-dark: oklch(0.90 0 0);
+
+  --ds-cyberware-ink-light: oklch(0.10 0 0);
+  --ds-cyberware-ink-dark: oklch(0.96 0 0);
+  --ds-cyberware-surface-light: oklch(1 0 0);
+  --ds-cyberware-surface-dark: oklch(0.14 0 0);
+  --ds-cyberware-surface-hover-light: oklch(0.94 0 0);
+  --ds-cyberware-surface-hover-dark: oklch(0.22 0 0);
+  --ds-cyberware-border-light: oklch(0.12 0 0);
+  --ds-cyberware-border-dark: oklch(0.90 0 0);
 
   /* Default resolved tokens (light fallback) */
   --ds-canvas: var(--ds-canvas-light);
@@ -149,6 +150,9 @@
   --ds-selection-bg: var(--ds-selection-bg-light);
   --ds-btn-elevated: var(--ds-btn-elevated-light);
   --ds-btn-elevated-hover: var(--ds-btn-elevated-hover-light);
+  --ds-danger-solid: var(--ds-danger-solid-light);
+  --ds-danger-solid-hover: var(--ds-danger-solid-hover-light);
+  --ds-danger-ink: var(--ds-danger-ink-light);
 
   --ds-armor-ink: var(--ds-armor-ink-light);
   --ds-armor-surface: var(--ds-armor-surface-light);
@@ -208,6 +212,9 @@
     --ds-selection-bg: var(--ds-selection-bg-dark);
     --ds-btn-elevated: var(--ds-btn-elevated-dark);
     --ds-btn-elevated-hover: var(--ds-btn-elevated-hover-dark);
+    --ds-danger-solid: var(--ds-danger-solid-dark);
+    --ds-danger-solid-hover: var(--ds-danger-solid-hover-dark);
+    --ds-danger-ink: var(--ds-danger-ink-dark);
 
     --ds-armor-ink: var(--ds-armor-ink-dark);
     --ds-armor-surface: var(--ds-armor-surface-dark);
@@ -268,6 +275,9 @@
     --ds-selection-bg: light-dark(var(--ds-selection-bg-light), var(--ds-selection-bg-dark));
     --ds-btn-elevated: light-dark(var(--ds-btn-elevated-light), var(--ds-btn-elevated-dark));
     --ds-btn-elevated-hover: light-dark(var(--ds-btn-elevated-hover-light), var(--ds-btn-elevated-hover-dark));
+    --ds-danger-solid: light-dark(var(--ds-danger-solid-light), var(--ds-danger-solid-dark));
+    --ds-danger-solid-hover: light-dark(var(--ds-danger-solid-hover-light), var(--ds-danger-solid-hover-dark));
+    --ds-danger-ink: light-dark(var(--ds-danger-ink-light), var(--ds-danger-ink-dark));
 
     --ds-armor-ink: light-dark(var(--ds-armor-ink-light), var(--ds-armor-ink-dark));
     --ds-armor-surface: light-dark(var(--ds-armor-surface-light), var(--ds-armor-surface-dark));
@@ -325,7 +335,7 @@
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 
   --radius-outer: 0px;
-  --radius-inner: 0.25rem;
+  --radius-inner: 0px;
 }
 
 @theme inline {

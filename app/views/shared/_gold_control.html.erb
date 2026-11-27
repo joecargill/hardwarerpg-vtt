@@ -1,12 +1,17 @@
-<%# locals: (holder:, edit_url:, label: "Creds") %>
-<div id="<%= dom_id(holder, :gold) %>">
-  <%= link_to edit_url,
-        data: { turbo_frame: "item_editor_frame" },
-        title: "Edit #{label}",
-        class: "btn btn-cyberware btn-sm min-h-10 gap-2 px-3.5" do %>
-    <span class="font-mono text-xs font-semibold uppercase tracking-wider">
-      &#9679; <%= label %>
+<%# locals: (holder:, edit_url:, label: "Creds", editable: true) %>
+<div id="<%= dom_id(holder, :gold) %>" class="inline-flex items-baseline gap-1.5 leading-none">
+  <span class="font-mono text-sm font-semibold leading-none uppercase tracking-wider text-ink-muted">
+    <%= label %>
+  </span>
+  <% if editable %>
+    <%= link_to format_compact_creds(holder.gold),
+          edit_url,
+          data: { turbo_frame: "item_editor_frame" },
+          title: "Edit #{label} (#{format_exact_creds(holder.gold)})",
+          class: "inline-flex items-baseline font-mono text-base font-bold leading-none text-ink hover:underline hover:decoration-solid hover:decoration-2 hover:underline-offset-4" %>
+  <% else %>
+    <span class="inline-flex items-baseline font-mono text-base font-bold leading-none text-ink">
+      <%= format_compact_creds(holder.gold) %>
     </span>
-    <span class="font-mono text-sm font-bold"><%= holder.gold %></span>
   <% end %>
 </div>

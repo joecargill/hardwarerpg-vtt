@@ -1,0 +1,45 @@
+<%# locals: (item:, editable: true) %>
+<% if item.equippable? %>
+  <% if editable %>
+    <%= button_to item_equipping_path(item),
+          method: :patch,
+          params: { equipped: !item.equipped? },
+          form: { class: "block", data: { keep_dialog_open: "true" } },
+          role: "switch",
+          "aria-checked": item.equipped?.to_s,
+          class: "flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-inner border border-line-strong bg-surface px-3.5 py-2.5 text-left transition hover:bg-control-hover" do %>
+      <span class="text-sm font-semibold text-ink">Equipped</span>
+      <span aria-hidden="true"
+            class="relative inline-flex h-6 w-11 shrink-0 items-center border border-line-strong p-0.5 transition <%= item.equipped? ? 'bg-accent' : 'bg-surface' %>">
+        <span class="h-4 w-4 transition-transform <%= item.equipped? ? 'translate-x-5 bg-accent-ink' : 'translate-x-0 bg-ink' %>"></span>
+      </span>
+    <% end %>
+  <% else %>
+    <button type="button"
+            role="switch"
+            aria-checked="<%= item.equipped?.to_s %>"
+            disabled
+            class="flex min-h-12 w-full cursor-default items-center justify-between gap-3 rounded-inner border border-line bg-surface px-3.5 py-2.5 text-left opacity-80">
+      <span class="text-sm font-semibold text-ink">Equipped</span>
+      <span aria-hidden="true"
+            class="relative inline-flex h-6 w-11 shrink-0 items-center border border-line-strong p-0.5 <%= item.equipped? ? 'bg-accent' : 'bg-surface' %>">
+        <span class="h-4 w-4 <%= item.equipped? ? 'translate-x-5 bg-accent-ink' : 'translate-x-0 bg-ink' %>"></span>
+      </span>
+    </button>
+  <% end %>
+<% elsif item.always_equipped? %>
+  <button type="button"
+          role="switch"
+          aria-checked="true"
+          disabled
+          class="flex min-h-12 w-full cursor-default items-center justify-between gap-3 rounded-inner border border-line bg-surface px-3.5 py-2.5 text-left opacity-80">
+    <span class="min-w-0">
+      <span class="block text-sm font-semibold text-ink">Equipped</span>
+      <span class="block text-xs text-ink-muted">Always equipped while installed</span>
+    </span>
+    <span aria-hidden="true"
+          class="relative inline-flex h-6 w-11 shrink-0 items-center border border-line-strong bg-accent p-0.5">
+      <span class="h-4 w-4 translate-x-5 bg-accent-ink"></span>
+    </span>
+  </button>
+<% end %>

@@ -10,6 +10,7 @@ module GoldHolder
   end
 
   def set_gold!(amount)
-    update!(gold: [ amount.to_i, 0 ].max)
+    cleaned = amount.to_s.delete(",")
+    update!(gold: [ cleaned.to_i, 0 ].max)
   end
 end

@@ -11,7 +11,11 @@ class Characters::AssignmentsController < ApplicationController
   def destroy
     if @character.assigned_to?(Current.user) || @character.party.game_master?(Current.user)
       @character.unassign!
-      redirect_back_or_to @character.party, notice: "#{@character.name} is now unassigned.", status: :see_other
+      if turbo_frame_request?
+        redirect_to party_management_path(@character.party), status: :see_other
+      else
+        redirect_back_or_to @character.party, notice: "#{@character.name} is now unassigned.", status: :see_other
+      end
     else
       redirect_back_or_to @character.party, alert: "You cannot unassign this character.", status: :see_other
     end

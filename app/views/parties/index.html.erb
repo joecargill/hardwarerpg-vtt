@@ -27,60 +27,46 @@
   </header>
 
   <% if @memberships.any? %>
-    <div class="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+    <div class="max-w-5xl space-y-6">
       <% @memberships.each do |membership| %>
         <% party = membership.party %>
-        <% assigned_characters = party.characters.select { |c| c.assigned_to?(Current.user) } %>
-        <article class="panel flex flex-col p-5 transition hover:border-line-strong">
-          <div class="flex items-start justify-between gap-3">
-            <h2 class="card-title text-lg">
-              <%= link_to party.name, party_path(party), class: "transition hover:text-ink-muted" %>
-            </h2>
+        <section class="panel panel-edge">
+          <header class="panel-header flex flex-wrap items-center justify-between gap-3">
+            <div class="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+              <h2 class="card-title truncate text-lg">
+                <%= link_to party.name, party_path(party), class: "transition hover:text-ink-muted" %>
+              </h2>
 
-            <% if membership.game_master? %>
-              <span class="badge badge-md badge-accent">Game Master</span>
-            <% else %>
-              <span class="badge badge-md badge-armor">Player</span>
-            <% end %>
-          </div>
-
-          <dl class="mt-4 flex items-center gap-4 border-y border-line py-3 text-xs text-ink-muted">
-            <div>
-              <dt class="inline text-ink-subtle">Characters:</dt>
-              <dd class="inline font-mono font-semibold text-ink"><%= party.characters.size %></dd>
-            </div>
-            <div>
-              <dt class="inline text-ink-subtle">Party Creds:</dt>
-              <dd class="inline font-mono font-semibold text-cyberware-ink"><%= party.gold %> Creds</dd>
-            </div>
-          </dl>
-
-          <div class="mt-4 flex-1 text-xs">
-            <% if membership.player? %>
-              <p class="kicker">Your Characters</p>
-              <% if assigned_characters.any? %>
-                <div class="mt-2 flex flex-wrap gap-1.5">
-                  <% assigned_characters.each do |character| %>
-                    <%= link_to character.name, character_path(character), class: "btn btn-secondary btn-xs" %>
-                  <% end %>
-                </div>
+              <% if membership.game_master? %>
+                <span class="kicker shrink-0 text-ink">Game Master</span>
               <% else %>
-                <p class="mt-1.5 text-ink-muted">No assigned character yet — create or adopt one inside the party.</p>
+                <span class="kicker shrink-0">Player</span>
               <% end %>
-            <% else %>
-              <p class="text-ink-muted">
-                You run this party as Game Master. Share an invite link inside the party view to add players.
-              </p>
-            <% end %>
-          </div>
 
-          <div class="mt-5 pt-2">
-            <%= link_to party_path(party), class: "btn btn-secondary btn-sm" do %>
+              <span class="inline-flex items-baseline gap-1 font-mono text-xs text-ink-muted">
+                <span class="font-semibold uppercase tracking-wider">Creds</span>
+                <span class="font-bold text-ink"><%= format_compact_creds(party.gold) %></span>
+              </span>
+            </div>
+
+            <%= link_to party_path(party), class: "btn btn-secondary btn-sm shrink-0" do %>
               <span>Open Party</span>
               <span aria-hidden="true">&rarr;</span>
             <% end %>
-          </div>
-        </article>
+          </header>
+
+          <% if party.characters.any? %>
+            <div class="divide-y divide-line">
+              <% party.characters.each do |character| %>
+                <%= render "characters/character_list_row", character: character, show_you: true %>
+              <% end %>
+            </div>
+          <% else %>
+            <p class="px-4 py-4 text-xs text-ink-muted">
+              No characters in this party yet.
+            </p>
+          <% end %>
+        </section>
       <% end %>
     </div>
   <% else %>

@@ -1,0 +1,15 @@
+<%# locals: (character:, id: nil) %>
+<% status = character.status_alert %>
+<% if status.present? %>
+  <%= tag.span(
+        id: id.presence,
+        role: "status",
+        data: { character_status: true },
+        class: "inline-flex shrink-0 items-center gap-1.5 rounded-inner border border-line-strong bg-accent px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-wider text-accent-ink"
+      ) do %>
+    <%= trigger_icon(classes: "h-3.5 w-3.5 shrink-0") %>
+    <span><%= status %></span>
+  <% end %>
+<% elsif id.present? %>
+  <%= tag.span(id: id, class: "hidden") %>
+<% end %>

@@ -1,5 +1,6 @@
 class Characters::ConditionsController < ApplicationController
   before_action :set_character
+  before_action :require_character_manager, except: :show
 
   def new
     @kind = Item::Conditionable::CONDITION_KINDS.include?(params[:kind].to_s) ? params[:kind].to_s : "wound"
@@ -61,6 +62,12 @@ class Characters::ConditionsController < ApplicationController
       @character = Current.user.accessible_characters.find(params[:character_id])
     end
 
+    def require_character_manager
+      return if @character.manageable_by?(Current.user)
+
+      redirect_back_or_to @character, alert: "You can only modify your own character.", status: :see_other
+    end
+
     def respond_to_condition_change(html_status: :found)
       respond_to do |format|
         format.turbo_stream do
@@ -72,6 +79,7 @@ class Characters::ConditionsController < ApplicationController
           ).find(@character.id)
           @membership = @character.party.membership_for(Current.user)
           @on_character_sheet = character_sheet_request?
+          @trashed_count = @character.party.items.trashed.count if @on_character_sheet
           render "characters/conditions/character_card"
         end
         format.html { redirect_back_or_to @character, status: html_status }

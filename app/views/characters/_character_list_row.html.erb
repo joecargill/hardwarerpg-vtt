@@ -1,0 +1,65 @@
+<%# locals: (character:, show_party: false, show_you: false, heading_tag: :h3) %>
+<article id="<%= dom_id(character, :list_row) %>"
+         class="flex flex-col gap-3 px-3 py-3 sm:px-4 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
+  <div class="flex min-w-0 items-center gap-3">
+    <%= link_to character_path(character),
+          "aria-label": character.name,
+          class: "flex h-10 w-10 shrink-0 items-end justify-center overflow-hidden rounded-inner border border-line-strong bg-surface text-ink-muted transition hover:bg-control-hover hover:text-ink" do %>
+      <%= profile_silhouette_icon(classes: "h-full w-full") %>
+    <% end %>
+
+    <div class="min-w-0">
+      <div class="flex flex-wrap items-center gap-2">
+        <%= content_tag(heading_tag, class: "card-title truncate text-base") do %>
+          <%= link_to character.name, character_path(character), class: "transition hover:text-ink-muted" %>
+        <% end %>
+        <% if show_you && character.assigned_to?(Current.user) %>
+          <span class="shrink-0 text-xs font-medium text-ink-muted">(you)</span>
+        <% end %>
+        <%= render "characters/status_alert", character: character %>
+        <% if character.user.blank? %>
+          <span class="shrink-0 text-xs font-medium text-ink-muted">(Unassigned)</span>
+        <% end %>
+      </div>
+
+      <% if show_party %>
+        <p class="mt-0.5 truncate text-xs text-ink-muted">
+          <%= link_to character.party.name, party_path(character.party), class: "link-subtle font-medium" %>
+        </p>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-xs">
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+      <% Character::Stats::STATS.each do |stat| %>
+        <span class="inline-flex items-baseline gap-1">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-ink-muted"><%= Character::Stats::STAT_LABELS[stat] %></span>
+          <span class="font-bold text-ink"><%= character.effective_stat(stat) %><span class="font-normal text-ink-subtle">/<%= character.max_stat(stat) %></span></span>
+        </span>
+      <% end %>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <span class="inline-flex items-center gap-1" title="Armor">
+        <%= shield_icon(classes: "h-3 w-3 text-armor-ink") %>
+        <span class="font-bold text-ink"><%= character.armor %></span>
+      </span>
+      <span class="inline-flex items-center gap-1" title="Buffer">
+        <%= buffer_icon(classes: "h-3 w-3 text-buffer-ink") %>
+        <span class="font-bold text-ink"><%= character.buffer %></span>
+      </span>
+    </div>
+
+    <div class="flex items-center gap-4">
+      <span class="inline-flex items-baseline gap-1">
+        <span class="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">Creds</span>
+        <span class="font-bold text-ink"><%= format_compact_creds(character.gold) %></span>
+      </span>
+      <span class="inline-flex items-baseline gap-1">
+        <span class="font-sans text-xs font-bold text-ink">Inventory</span>
+        <span class="font-semibold text-ink-muted">(<%= character.occupied_slot_count %>/<%= character.capacity %>)</span>
+      </span>
+    </div>
+  </div>
+</article>

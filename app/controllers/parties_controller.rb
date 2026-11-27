@@ -1,7 +1,12 @@
 class PartiesController < ApplicationController
   def index
     @memberships = Current.user.party_memberships
-                          .includes(party: { characters: :user })
+                          .includes(
+                            party: [
+                              :containers,
+                              { characters: [ :user, { pack: :items }, { installed_cyberware: :items } ] }
+                            ]
+                          )
                           .joins(:party)
                           .order("parties.created_at DESC, parties.id DESC")
     @party = Party.new
@@ -20,7 +25,7 @@ class PartiesController < ApplicationController
     ).find(params[:id])
     @membership = @party.membership_for(Current.user)
     @active_invite = @party.active_invite if @membership.game_master?
-    @trashed_items = @party.trashed_items.to_a
+    @trashed_count = @party.items.trashed.count
   end
 
   def create

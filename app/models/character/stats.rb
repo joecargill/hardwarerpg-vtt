@@ -60,6 +60,18 @@ module Character::Stats
     inventory_full? ? 0 : stamina
   end
 
+  def status_alert
+    if effective_stat("body").zero?
+      "Dead"
+    elsif effective_stat("control").zero?
+      "Cyberpsychosis"
+    elsif effective_stat("agility").zero?
+      "Paralyzed"
+    elsif effective_stat("stamina").zero?
+      "Encumbered"
+    end
+  end
+
   def armor
     calculate_protection("armor", MAX_ARMOR)
   end
@@ -138,9 +150,9 @@ module Character::Stats
 
       if pack.present?
         pack_items = if pack.items.loaded?
-          pack.items.select { |item| item.active? && !item.cyberware? && item.protection? && item.protection_type == type }
+          pack.items.select { |item| item.active? && !item.cyberware? && item.protection? && item.equipped? && item.protection_type == type }
         else
-          pack.items.active.where.not(item_category: "cyberware").with_protection.where(protection_type: type).to_a
+          pack.items.active.where.not(item_category: "cyberware").with_protection.where(equipped: true, protection_type: type).to_a
         end
         items.concat(pack_items)
       end

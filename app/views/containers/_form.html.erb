@@ -29,19 +29,37 @@
     <% end %>
 
     <% if container.new_record? %>
-      <%= f.hidden_field :kind %>
+      <%= f.hidden_field :kind, data: { item_dialog_target: "containerKindInput" } %>
     <% end %>
 
-    <div>
+    <div class="relative"
+         data-item-dialog-target="catalogData"
+         data-catalog-items="<%= Container.suggestion_payloads.to_json %>">
       <%= f.label :name, class: "field-label" %>
       <%= f.text_field :name,
             required: true,
-            placeholder: "e.g. Safehouse Locker, Drone...",
-            data: { autofocus: true },
+            autocomplete: "off",
+            role: "combobox",
+            aria: { autocomplete: "list", expanded: "false", controls: "container_suggestions_listbox" },
+            placeholder: "e.g. Car, Van, Safehouse Locker...",
+            data: {
+              autofocus: true,
+              item_dialog_target: "nameInput",
+              action: "input->item-dialog#searchCatalog keydown->item-dialog#handleCatalogKeydown blur->item-dialog#scheduleCloseCatalog"
+            },
             class: "field-input mt-1" %>
+
+      <div data-item-dialog-target="catalogListWrapper" class="hidden">
+        <ul id="container_suggestions_listbox"
+            role="listbox"
+            aria-label="Transport suggestions"
+            data-item-dialog-target="catalogList"
+            class="popover-panel absolute inset-x-0 top-full z-30 mt-1 max-h-64 overflow-y-auto p-0 py-1">
+        </ul>
+      </div>
     </div>
 
-    <div class="rounded-inner border border-line bg-surface-well p-4">
+    <div class="py-2">
       <div class="flex items-center justify-between gap-3">
         <button type="button"
                 data-action="click->item-dialog#decrementNumber"
@@ -63,7 +81,6 @@
                 required: true,
                 data: { item_dialog_target: "numberInput" },
                 class: "field-input h-14 text-center font-mono text-2xl font-bold" %>
-          <span class="mt-1 block font-mono text-[11px] uppercase tracking-wider text-ink-muted">Slots</span>
         </div>
 
         <button type="button"
@@ -74,16 +91,17 @@
           +
         </button>
       </div>
+      <span class="mt-1.5 block text-center font-mono text-[11px] uppercase tracking-wider text-ink-muted">Slots</span>
     </div>
 
-    <footer class="grid grid-cols-2 gap-3 border-t border-line pt-4 sm:flex sm:items-center sm:justify-end">
+    <footer class="grid grid-cols-2 gap-3 border-t border-line pt-4">
       <button type="button"
               data-action="click->item-dialog#close"
-              class="btn btn-secondary btn-md w-full min-h-12 sm:w-auto">
+              class="btn btn-secondary btn-md w-full min-h-12">
         Cancel
       </button>
       <%= f.submit container.persisted? ? "Save Changes" : "Add Container",
-            class: "btn btn-primary btn-md w-full min-h-12 sm:w-auto" %>
+            class: "btn btn-primary btn-md w-full min-h-12" %>
     </footer>
   <% end %>
 

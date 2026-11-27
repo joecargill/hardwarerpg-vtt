@@ -3,95 +3,110 @@
 <% if cyberware_container.present? %>
   <% installed_items = cyberware_container.slotted_items %>
   <% installed_count = installed_items.size %>
+  <% can_manage_cyberware = character.manageable_by?(Current.user) %>
   <section id="<%= dom_id(character, :installed_cyberware) %>"
            data-drop-kind="cyberware"
            data-container-id="<%= cyberware_container.id %>"
-           class="panel flex flex-col transition-all lg:absolute lg:inset-0">
-    <header class="panel-header flex shrink-0 flex-wrap items-center justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-2">
-        <h2 class="section-title">Installed Cyberware</h2>
-        <span class="badge badge-neutral font-mono">
-          <%= installed_count %> installed
-        </span>
-        <% if installed_count > 0 %>
-          <span class="badge badge-cyberware font-mono">
-            -<%= installed_count %> Max CTL
-          </span>
-        <% end %>
-      </div>
+           data-owner-pack-id="<%= character.pack.id %>"
+           data-cyberware-manageable="<%= can_manage_cyberware %>"
+           class="panel panel-edge relative flex flex-col overflow-hidden transition-all lg:absolute lg:inset-0">
+    <div class="cyberware-drop-contents flex min-h-0 flex-1 flex-col transition duration-150">
+      <header class="panel-header shrink-0">
+        <div class="flex min-h-10 flex-wrap items-center justify-between gap-3 sm:min-h-8">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="section-title">Cyberware</h2>
+            <span class="font-mono text-xs text-ink-muted">
+              <%= installed_count %> installed
+            </span>
+          </div>
 
-      <%= link_to "+ Install",
-            new_container_item_path(cyberware_container),
-            data: { turbo_frame: "item_editor_frame" },
-            class: "btn btn-secondary btn-sm" %>
-    </header>
-
-    <div class="p-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
-      <% if installed_items.any? %>
-        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">
-          <% installed_items.each do |item| %>
-            <div id="<%= dom_id(item, :card) %>" data-item-card class="h-16">
-              <div data-controller="swipe-delete"
-                   data-action="scroll->swipe-delete#handleScroll"
-                   class="swipe-reveal h-full rounded-inner">
-                <div class="swipe-reveal-content h-full">
-                  <div data-item-id="<%= item.id %>"
-                       data-item-name="<%= item.name %>"
-                       data-item-url="<%= item_path(item) %>"
-                       data-item-container-id="<%= cyberware_container.id %>"
-                       data-action="click->inventory-move#handleItemClick dragstart->inventory-move#preventNativeDrag"
-                       class="slot-card">
-                    <div class="flex min-w-0 flex-1 flex-col justify-center overflow-hidden">
-                      <%= link_to item.name, item_path(item),
-                            draggable: false,
-                            data: { turbo_frame: "item_editor_frame" },
-                            title: item.name,
-                            class: "truncate text-sm font-medium text-ink transition hover:text-ink-muted focus:outline-none" %>
-
-                      <% if item.protection? || item.has_die? || item.has_trigger? || item.tag_names.any? %>
-                        <div data-controller="tag-overflow"
-                             class="mt-1 flex items-center gap-1 overflow-hidden">
-                          <%= render "items/badges", item: item, overflow_target: true, installed: true %>
-                          <% item.tag_names.each do |tag| %>
-                            <span data-tag-overflow-target="tag"
-                                  data-tag-label="<%= item.tag_label(tag) %>"
-                                  class="badge badge-tag italic">
-                              <%= item.tag_label(tag) %>
-                            </span>
-                          <% end %>
-                          <span data-tag-overflow-target="more"
-                                data-overflow-hidden="true"
-                                class="badge badge-neutral font-mono"></span>
-                        </div>
-                      <% end %>
-                    </div>
-
-                    <div data-move-view-action class="shrink-0">
-                      <%= link_to item_path(item),
-                            draggable: false,
-                            data: { turbo_frame: "item_editor_frame", move_view_trigger: true },
-                            title: "View #{item.name}",
-                            "aria-label": "View #{item.name}",
-                            class: "btn btn-elevated btn-icon-lg" do %>
-                        <%= eye_icon(classes: "h-5 w-5") %>
-                      <% end %>
-                    </div>
-                  </div>
-                </div>
-
-                <%= render "items/swipe_delete_panel",
-                      name: item.name,
-                      url: item_trashing_path(item),
-                      method: :post %>
-              </div>
-            </div>
+          <% if can_manage_cyberware %>
+            <%= link_to new_character_cyberware_installation_path(character),
+                  data: { turbo_frame: "item_editor_frame" },
+                  title: "Install cyberware",
+                  "aria-label": "Install cyberware",
+                  class: "btn btn-secondary btn-sm" do %>
+              <%= install_cyberware_icon(classes: "h-4 w-4") %>
+              <span>Install</span>
+            <% end %>
           <% end %>
         </div>
-      <% else %>
-        <p class="rounded-inner border border-dashed border-line bg-surface-well px-4 py-5 text-center text-xs text-ink-muted">
-          No cyberware installed. Install cyberware above or move a Cyberware item here from your pack.
-        </p>
-      <% end %>
+      </header>
+
+      <div class="px-2 py-3 sm:p-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+        <% if installed_items.any? %>
+          <div class="grid grid-cols-2 gap-1.5 sm:gap-2 lg:grid-cols-1">
+            <% installed_items.each do |item| %>
+              <div id="<%= dom_id(item, :card) %>" data-item-card class="h-16">
+                <% if can_manage_cyberware %>
+                  <div data-controller="swipe-delete"
+                       data-action="scroll->swipe-delete#handleScroll"
+                       class="swipe-reveal h-full">
+                    <div class="swipe-reveal-content h-full">
+                <% end %>
+                      <div data-item-id="<%= item.id %>"
+                           data-item-name="<%= item.name %>"
+                           data-item-url="<%= item_path(item) %>"
+                           data-item-container-id="<%= cyberware_container.id %>"
+                           data-action="click->inventory-move#handleItemClick dragstart->inventory-move#preventNativeDrag"
+                           class="slot-card">
+                        <div class="flex min-w-0 flex-1 flex-col overflow-hidden">
+                          <%= link_to item.name, item_path(item),
+                                draggable: false,
+                                data: { turbo_frame: "item_editor_frame" },
+                                title: item.name,
+                                class: "truncate text-[13px] leading-5 sm:text-sm font-medium text-ink transition hover:text-ink-muted" %>
+
+                          <% if item.protection? || item.has_die? || item.has_trigger? || item.tag_names.any? %>
+                            <div data-controller="tag-overflow"
+                                 class="mt-1 flex items-center gap-1 overflow-hidden">
+                              <%= render "items/badges", item: item, overflow_target: true, installed: true %>
+                              <% item.tag_names.each do |tag| %>
+                                <span data-tag-overflow-target="tag"
+                                      data-tag-label="<%= item.tag_label(tag) %>"
+                                      class="badge badge-tag italic">
+                                  <%= item.tag_label(tag) %>
+                                </span>
+                              <% end %>
+                              <span data-tag-overflow-target="more"
+                                    data-overflow-hidden="true"
+                                    class="badge badge-neutral font-mono"></span>
+                            </div>
+                          <% end %>
+                        </div>
+                      </div>
+                <% if can_manage_cyberware %>
+                    </div>
+
+                    <%= render "items/swipe_delete_panel",
+                          name: item.name,
+                          url: item_trashing_path(item),
+                          method: :post %>
+                  </div>
+                <% end %>
+              </div>
+            <% end %>
+          </div>
+        <% else %>
+          <p class="px-2 py-5 text-center text-xs text-ink-muted">
+            <% if can_manage_cyberware %>
+              No cyberware installed. Install cyberware above or move a Cyberware item here from your pack.
+            <% else %>
+              No cyberware installed.
+            <% end %>
+          </p>
+        <% end %>
+      </div>
     </div>
+
+    <% if can_manage_cyberware %>
+      <div class="cyberware-install-overlay pointer-events-none absolute inset-0 z-10 flex items-center justify-center opacity-0 transition-opacity duration-150"
+           aria-hidden="true">
+        <div class="flex flex-col items-center gap-1.5 text-ink">
+          <%= install_cyberware_icon(classes: "h-12 w-12") %>
+          <span class="font-mono text-xs font-semibold uppercase tracking-widest">Install</span>
+        </div>
+      </div>
+    <% end %>
   </section>
 <% end %>

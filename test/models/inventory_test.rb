@@ -179,6 +179,8 @@ class InventoryTest < ActiveSupport::TestCase
 
     @party.set_gold!(500)
     assert_equal 500, @party.reload.gold
+    @party.set_gold!("1,000,000")
+    assert_equal 1_000_000, @party.reload.gold
     assert_equal 0, @bram.occupied_slot_count
   end
 
@@ -451,6 +453,12 @@ class InventoryTest < ActiveSupport::TestCase
       protection_type: "armor",
       protection_option: "1"
     )
+    assert_not jacket.equipped?
+    assert_equal 0, @bram.armor
+    assert_equal 0, @bram.buffer
+
+    jacket.set_equipped!(true)
+    assert jacket.reload.equipped?
     assert_equal 1, @bram.armor
     assert_equal 0, @bram.buffer
 
@@ -462,6 +470,8 @@ class InventoryTest < ActiveSupport::TestCase
       protection_type: "buffer",
       protection_option: "+1"
     )
+    assert_equal 0, @bram.buffer
+    cyberdeck.set_equipped!(true)
     assert_equal 1, @bram.armor
     assert_equal 1, @bram.buffer
 
@@ -470,7 +480,8 @@ class InventoryTest < ActiveSupport::TestCase
       slot_position: 3,
       item_category: "protection",
       protection_type: "armor",
-      protection_option: "+1"
+      protection_option: "+1",
+      equipped: true
     )
     assert_equal 2, @bram.armor
 
@@ -483,9 +494,12 @@ class InventoryTest < ActiveSupport::TestCase
       protection_type: "armor",
       protection_option: "+1"
     )
+    assert_not subdermal.equippable?
     assert_equal 2, @bram.armor
 
     subdermal.move_to!(target_container: @bram.installed_cyberware)
+    assert subdermal.reload.always_equipped?
+    assert subdermal.equipped?
     assert_equal 3, @bram.armor
 
     self_ice = @bram.installed_cyberware.add_item!(
@@ -495,10 +509,13 @@ class InventoryTest < ActiveSupport::TestCase
       protection_type: "buffer",
       protection_option: "+3"
     )
+    assert self_ice.always_equipped?
+    assert self_ice.equipped?
     assert_equal 3, @bram.buffer
 
     self_ice.trash!
     cyberdeck.move_to!(target_container: @car, slot_position: 0)
+    assert_not cyberdeck.reload.equipped?
     assert_equal 0, @bram.buffer
 
     jacket.destroy!
@@ -716,7 +733,8 @@ class InventoryTest < ActiveSupport::TestCase
       item_category: "protection",
       protection_type: "armor",
       protection_option: "2",
-      description: "  Heavy plate armor  "
+      description: "  Heavy plate armor  ",
+      equipped: true
     )
     assert_equal "protection", item.item_category
     assert_equal "Protection", item.category_label
@@ -725,6 +743,7 @@ class InventoryTest < ActiveSupport::TestCase
 
     item.update_details!(name: "Halberd", item_category: "weapon", die_sides: 10, tag_names: [ "slow" ])
     assert_equal "weapon", item.reload.item_category
+    assert_not item.equipped?
     assert_nil item.protection_type
     assert_nil item.protection_kind
     assert_nil item.protection_value
@@ -755,7 +774,8 @@ class InventoryTest < ActiveSupport::TestCase
       item_category: "protection",
       protection_type: "armor",
       protection_option: "1",
-      tag_names: [ "slow" ]
+      tag_names: [ "slow" ],
+      equipped: true
     )
     @bram.pack.add_item!(name: "Lighter", petty: true)
     @bram.installed_cyberware.add_item!(
@@ -787,5 +807,32 @@ class InventoryTest < ActiveSupport::TestCase
     end
 
     assert_empty queries
+  end
+
+  test "status_alert prioritizes Dead > Cyberpsychosis > Paralyzed > Encumbered" do
+    assert_nil @bram.status_alert
+
+    @bram.update!(stamina: 0)
+    assert_equal "Encumbered", @bram.status_alert
+
+    @bram.update!(agility: 0)
+    assert_equal "Paralyzed", @bram.status_alert
+
+    @bram.update!(control: 0)
+    assert_equal "Cyberpsychosis", @bram.status_alert
+
+    @bram.update!(body: 0)
+    assert_equal "Dead", @bram.status_alert
+
+    # Full pack triggers Encumbered even when stamina > 0
+    @bram.update!(body: 14, control: 9, agility: 11, stamina: 3)
+    10.times { |i| @bram.pack.add_item!(name: "Item #{i}", slot_position: i) }
+    assert_equal "Encumbered", @bram.status_alert
+
+    # Installed cyberware reducing max CTL to 0 triggers Cyberpsychosis over Encumbered
+    9.times do |i|
+      @bram.installed_cyberware.add_item!(name: "Implant #{i}", item_category: "cyberware", cyberware_subtypes: %w[ utility ])
+    end
+    assert_equal "Cyberpsychosis", @bram.status_alert
   end
 end

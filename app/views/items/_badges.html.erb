@@ -1,13 +1,13 @@
-<%# locals: (item:, overflow_target: false, installed: false) %>
+<%# locals: (item:, overflow_target: false, installed: false, show_uses: true) %>
 <% if item.cyberware? && !installed %>
-  <% cyber_data = overflow_target ? { tag_overflow_target: "tag", tag_label: "Cyberware" } : {} %>
+  <% cyber_data = overflow_target ? { tag_overflow_target: "tag", tag_label: "Install" } : {} %>
   <%= tag.span(
         class: "badge badge-cyberware",
-        title: "Cyberware",
+        title: "Install",
         data: cyber_data
       ) do %>
     <%= cyberware_icon(classes: "h-2.5 w-2.5") %>
-    <span>Cyberware</span>
+    <span>Install</span>
   <% end %>
 <% end %>
 <% if item.protection? %>
@@ -19,15 +19,15 @@
         data: protection_data
       ) do %>
     <%= is_buffer ? buffer_icon(classes: "h-2.5 w-2.5") : shield_icon(classes: "h-2.5 w-2.5") %>
-    <span><%= item.protection_short_label %></span>
+    <span><%= item.protection_label %></span>
   <% end %>
 <% end %>
-<% if item.has_uses? %>
+<% if show_uses && item.has_uses? %>
   <% uses_text = pluralize(item.uses, "use") %>
   <% uses_data = overflow_target ? { tag_overflow_target: "tag", tag_label: uses_text } : {} %>
   <%= tag.span(
         uses_text,
-        class: "badge font-mono #{item.depleted? ? 'badge-wound' : 'badge-neutral'}",
+        class: "badge font-mono #{item.depleted? ? 'badge-neutral' : 'badge-primary'}",
         title: "#{uses_text} remaining",
         data: uses_data
       ) %>

@@ -3,42 +3,40 @@
 
 <div data-controller="inventory-move" class="mx-auto max-w-5xl space-y-6">
   <%# Top Navigation & Character Header %>
-  <header class="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-4">
-    <div>
-      <%= link_to party_path(@character.party),
-            class: "link-subtle inline-flex items-center gap-1.5 text-xs font-medium" do %>
-        <span aria-hidden="true">&larr;</span>
-        <span><%= @character.party.name %></span>
-      <% end %>
-      <div class="mt-1 flex flex-wrap items-center gap-2.5">
-        <h1 class="page-title"><%= @character.name %></h1>
+  <header class="border-b border-line pb-4">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <div class="flex min-w-0 items-center gap-4">
+        <div id="<%= dom_id(@character, :avatar) %>"
+             aria-hidden="true"
+             class="flex h-16 w-16 shrink-0 items-end justify-center overflow-hidden rounded-inner border border-line-strong bg-surface text-ink-muted sm:h-20 sm:w-20">
+          <%= profile_silhouette_icon(classes: "h-full w-full") %>
+        </div>
 
-        <% if @character.assigned_to?(Current.user) %>
-          <span class="badge badge-md badge-hack">Yours</span>
-          <%= button_to "Unassign", character_assignment_path(@character), method: :delete,
-                class: "btn btn-secondary btn-xs" %>
-        <% elsif @character.user.present? %>
-          <span class="badge badge-md badge-neutral">
-            Played by <%= @character.user.display_name %>
-          </span>
-          <% if @membership&.game_master? %>
-            <%= button_to "Unassign", character_assignment_path(@character), method: :delete,
-                  class: "btn btn-secondary btn-xs" %>
-          <% end %>
-        <% else %>
-          <span class="badge badge-md badge-neutral">Unassigned</span>
-          <% if @membership&.player? %>
-            <%= button_to "Adopt Character", character_assignment_path(@character), method: :post,
-                  class: "btn btn-primary btn-xs" %>
-          <% end %>
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-baseline gap-2.5">
+            <h1 class="page-title truncate"><%= @character.name %></h1>
+
+            <% if @character.assigned_to?(Current.user) %>
+              <span class="text-xs font-medium text-ink-muted">(you)</span>
+            <% end %>
+          </div>
+
+          <div class="mt-1">
+            <%= link_to @character.party.name,
+                  party_path(@character.party),
+                  class: "link-subtle inline-block text-sm font-medium" %>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex shrink-0 items-center gap-2">
+        <%= render "characters/status_alert", character: @character, id: dom_id(@character, :status_alert) %>
+        <% if @character.unassigned? && @membership&.player? %>
+          <%= button_to "Adopt Character", character_assignment_path(@character), method: :post,
+                class: "btn btn-primary btn-sm" %>
         <% end %>
       </div>
     </div>
-
-    <%= render "shared/gold_control",
-          holder: @character,
-          edit_url: edit_character_gold_path(@character),
-          label: "Creds" %>
   </header>
 
   <%# Attributes, Stamina, Armor & Buffer %>
@@ -51,12 +49,14 @@
     </div>
 
     <div class="order-1 lg:order-2">
-      <%= render "characters/character", character: @character, show_gold: false, show_identity: false, viewer_membership: @membership %>
+      <%= render "characters/character",
+            character: @character,
+            show_identity: false,
+            show_trash: true,
+            trashed_count: @trashed_count,
+            viewer_membership: @membership %>
     </div>
   </div>
-
-  <%# Shared Party Trash %>
-  <%= render "parties/trash", party: @character.party, trashed_items: @trashed_items %>
 
   <%# Sticky Tap-to-Move Banner %>
   <%= render "shared/move_banner" %>

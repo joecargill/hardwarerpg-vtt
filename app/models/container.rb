@@ -9,6 +9,31 @@ class Container < ApplicationRecord
     "vault" => { name: "Vault", capacity: 30 }
   }.freeze
 
+  TRANSPORT_SUGGESTIONS = [
+    { name: "Motorcycle", group_label: "Ground Transport", capacity: 2, kind: "motorcycle" },
+    { name: "Car", group_label: "Ground Transport", capacity: 6, kind: "car" },
+    { name: "Van", group_label: "Ground Transport", capacity: 10, kind: "van" },
+    { name: "Armored Car", group_label: "Ground Transport", capacity: 6, kind: "car" },
+    { name: "Armored Van", group_label: "Ground Transport", capacity: 10, kind: "van" },
+    { name: "Helicopter", group_label: "Air Transport", capacity: 6, kind: "custom" },
+    { name: "Attack Helicopter", group_label: "Air Transport", capacity: 6, kind: "custom" },
+    { name: "Fishing Boat", group_label: "Water Transport", capacity: 4, kind: "custom" },
+    { name: "Canal Boat", group_label: "Water Transport", capacity: 8, kind: "custom" },
+    { name: "Speed Boat", group_label: "Water Transport", capacity: 2, kind: "custom" }
+  ].freeze
+
+  def self.suggestion_payloads
+    TRANSPORT_SUGGESTIONS.map do |entry|
+      {
+        name: entry[:name],
+        group_label: entry[:group_label],
+        traits_summary: "#{entry[:capacity]} slots",
+        capacity: entry[:capacity],
+        kind: entry[:kind]
+      }
+    end
+  end
+
   Slot = Data.define(:position, :span, :item)
 
   belongs_to :party, touch: true
@@ -43,6 +68,13 @@ class Container < ApplicationRecord
 
   def accepts_item?(item)
     character_cyberware? ? item.cyberware? : true
+  end
+
+  def manageable_by?(other_user)
+    return false if other_user.nil?
+    return party.member?(other_user) if party_storage?
+
+    owner.manageable_by?(other_user)
   end
 
   def display_label
@@ -182,7 +214,8 @@ class Container < ApplicationRecord
     trigger_effect: nil,
     uses: nil,
     uses_max: nil,
-    tag_names: nil
+    tag_names: nil,
+    equipped: false
   )
     raw_petty = ActiveModel::Type::Boolean.new.cast(petty) == true
     raw_bulky = ActiveModel::Type::Boolean.new.cast(bulky) == true
@@ -195,6 +228,7 @@ class Container < ApplicationRecord
       petty: is_petty,
       bulky: is_bulky,
       dual_wield: ActiveModel::Type::Boolean.new.cast(dual_wield) == true,
+      equipped: ActiveModel::Type::Boolean.new.cast(equipped) == true,
       description: description,
       protection_type: protection_type.presence,
       protection_option: protection_option,
@@ -242,7 +276,7 @@ class Container < ApplicationRecord
     end
   end
 
-  def add_catalog_item!(key_or_entry, slot_position: nil, petty: nil, uses: nil)
+  def add_catalog_item!(key_or_entry, slot_position: nil, petty: nil, uses: nil, equipped: false)
     entry = key_or_entry.is_a?(CatalogItem) ? key_or_entry : CatalogItem.find(key_or_entry)
     raise ArgumentError, "Unknown catalog item: #{key_or_entry}" unless entry
 
@@ -263,7 +297,8 @@ class Container < ApplicationRecord
       bulky: entry.bulky,
       petty: is_petty,
       slot_position: slot_position,
-      tag_names: is_petty ? [] : entry.tag_names
+      tag_names: is_petty ? [] : entry.tag_names,
+      equipped: equipped
     )
   end
 
@@ -298,7 +333,7 @@ class Container < ApplicationRecord
   def destroy_and_trash_items!
     transaction do
       now = Time.current
-      label = display_label
+      label = owner_type == "Character" ? owner.name : display_label
       items.active.update_all(
         container_id: nil,
         slot_position: nil,

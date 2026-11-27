@@ -18,7 +18,7 @@ class CharactersController < ApplicationController
                         )
                         .find(params[:id])
     @membership = @character.party.membership_for(Current.user)
-    @trashed_items = @character.party.trashed_items.to_a
+    @trashed_count = @character.party.items.trashed.count
   end
 
   def new

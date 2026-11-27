@@ -4,19 +4,55 @@ class Items::MovesController < ApplicationController
   def edit
     if @item.condition?
       redirect_back_or_to @item.party, alert: "#{@item.condition_label} cannot be moved"
+    elsif @item.installed_cyberware?
+      redirect_back_or_to @item.party, alert: "Uninstall cyberware to move it out of Installed Cyberware"
+    elsif @item.active? && !@item.manageable_by?(Current.user)
+      redirect_back_or_to @item.party,
+                        alert: "You can only move items from your own character's inventory or shared storage.",
+                        status: :see_other
     end
   end
 
   def update
+    if @item.installed_cyberware?
+      return render_move_error("Uninstall cyberware to move it out of Installed Cyberware.")
+    end
+
+    if @item.active? && !@item.manageable_by?(Current.user)
+      return render_move_error("You can only move items from your own character's inventory or shared storage.")
+    end
+
     target_container = @item.party.all_containers.find_by(id: params[:container_id])
     if target_container.nil?
       return render_move_error("Please select a destination container.")
     end
 
+    if target_container.character_cyberware?
+      owner = target_container.owner
+      unless owner.cyberware_manageable_by?(Current.user) && @item.container_id == owner.pack.id
+        return render_move_error("Only the character's player or Game Master can install cyberware from their inventory.")
+      end
+    end
+
+    if @item.trashed? && !@item.party.game_master?(Current.user)
+      allowed = target_container.party_storage? ||
+        (target_container.character_pack? && target_container.owner.assigned_to?(Current.user))
+      unless allowed
+        return render_move_error("You can only move trashed items to your character's inventory or shared storage.")
+      end
+    end
+
+    slot_position = params[:slot_position]
+    petty = params[:petty]
+    if @item.active? && target_container.character_pack? && !target_container.manageable_by?(Current.user)
+      slot_position = nil
+      petty = nil
+    end
+
     @item.move_to!(
       target_container: target_container,
-      slot_position: params[:slot_position],
-      petty: params[:petty]
+      slot_position: slot_position,
+      petty: petty
     )
 
     respond_to do |format|

@@ -12,17 +12,45 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     get party_path(@party)
     assert_response :success
     assert_select "h1", "The Iron Lanterns"
+    assert_select "header span.kicker", text: "Game Master", count: 0
+    assert_select "header span.kicker", text: "Player", count: 0
+    assert_select "header a[href='#{new_party_character_path(@party)}']", text: "+ Add Character"
+    assert_select "header details summary[aria-label='Open navigation menu'] svg"
+    assert_select "[data-section-toggle-key-value='party-#{@party.id}-members'] a[href='#{party_trash_path(@party)}']", text: /Trash/
+    assert_select "[data-section-toggle-key-value='party-#{@party.id}-storage'] h2", text: /Shared Storage\s*\(0\/38\)/
+    assert_select "[data-section-toggle-key-value='party-#{@party.id}-storage'] h2", text: /containers/, count: 0
     assert_select "h3", "Bram"
+    assert_select "#character_#{@bram.id} header a[href='#{character_path(@bram)}'][aria-label='#{@bram.name}'] svg[aria-hidden='true']"
+    assert_select "#character_#{@bram.id} header a[href='#{character_path(@bram)}']", text: "B", count: 0
     assert_select "h3", "Car"
     assert_select "a[href='#{party_character_path(@party, @bram)}'], form[action='#{party_character_path(@party, @bram)}']", count: 0
     assert_select "#installed_cyberware_character_#{@bram.id}", count: 0
-    assert_select "a[href='#{new_character_condition_path(@bram, kind: 'wound')}'][data-turbo-frame='item_editor_frame']", text: "+ Wound"
-    assert_select "a[href='#{new_character_condition_path(@bram, kind: 'strain')}'][data-turbo-frame='item_editor_frame']", text: "+ Strain"
-    assert_select "#character_#{@bram.id} header", text: /Player:\s*Alice/
-    assert_select "#character_#{@bram.id} header span.font-medium.text-ink", text: "Alice"
+    assert_select "a[href='#{new_character_condition_path(@bram)}'][data-turbo-frame='item_editor_frame'][aria-label='Add Wound or Strain']" do
+      assert_select "svg", count: 2
+    end
+    assert_select "#character_#{@bram.id} header .grid.self-end"
+    assert_select "a[href='#{new_character_condition_path(@bram, kind: 'wound')}']", count: 0
+    assert_select "a[href='#{new_character_condition_path(@bram, kind: 'strain')}']", count: 0
+    assert_select "#character_#{@bram.id} header", text: /Player:/, count: 0
+    assert_select "#character_#{@bram.id} header span.font-medium.text-ink", text: "Alice", count: 0
     assert_select "#character_#{@bram.id} header span.badge-hack", count: 0
     assert_select "#character_#{@bram.id} header", text: /Creds/
-    assert_select "#character_#{@bram.id} header", text: /Slots/
+    assert_select "#character_#{@bram.id} header", text: /Inventory\s*\(0\/10\)/
+    assert_select "#container_#{@car.id} header", text: /Car\s*\(0\/6\)/
+    assert_select "[data-controller~='view-mode']" do
+      assert_select "button[aria-label='Gallery view'][aria-pressed='true'] svg"
+      assert_select "button[aria-label='List view'][aria-pressed='false'] svg"
+      assert_select "[data-view-mode-target='gallery'] #character_#{@bram.id}"
+      assert_select "[data-view-mode-target='list'].hidden .max-w-5xl #list_row_character_#{@bram.id}" do
+        assert_select "a[href='#{character_path(@bram)}']", text: "Bram"
+        assert_select "a[href='#{edit_character_gold_path(@bram)}']", count: 0
+        assert_select "a[href='#{new_character_condition_path(@bram)}']", count: 0
+        assert_select "span", text: "Inventory"
+        assert_select "span", text: "(0/10)"
+      end
+    end
+    assert_no_match "Click an empty slot to add an item", response.body
+    assert_no_match "Items stored in shared containers aren't carried by individual characters.", response.body
   end
 
   test "adding an item to an empty slot via POST" do
@@ -67,7 +95,8 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
 
     get character_path(@bram)
     assert_response :success
-    assert_select "a[href='#{edit_character_gold_path(@bram)}'][data-turbo-frame='item_editor_frame']"
+    assert_select "a[href='#{edit_character_gold_path(@bram)}'][data-turbo-frame='item_editor_frame']", count: 1
+    assert_select "#character_#{@bram.id} header a[href='#{edit_character_gold_path(@bram)}'][data-turbo-frame='item_editor_frame']"
 
     get edit_character_gold_path(@bram), headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_response :success
@@ -97,13 +126,53 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_equal 350, @party.reload.gold
   end
 
+  test "creds display compact rounded-down values on sheets and exact comma-formatted values in modal" do
+    @bram.set_gold!(999)
+    get character_path(@bram)
+    assert_response :success
+    assert_select "#gold_character_#{@bram.id}" do
+      assert_select "span", text: "Creds"
+      assert_select "a[href='#{edit_character_gold_path(@bram)}'].hover\\:underline", text: "999"
+      assert_no_match "●", response.body
+    end
+
+    {
+      1_000 => "1.0k",
+      1_099 => "1.0k",
+      1_111 => "1.1k",
+      11_111 => "11.1k",
+      999_999 => "999.9k",
+      1_000_000 => "1.0M",
+      1_299_999 => "1.2M",
+      999_999_999 => "999.9M",
+      1_000_000_000 => "1.0B",
+      1_999_999_999 => "1.9B"
+    }.each do |amount, expected|
+      @bram.set_gold!(amount)
+      get party_path(@party)
+      assert_response :success
+      assert_select "#gold_character_#{@bram.id} a", text: expected
+    end
+
+    @bram.set_gold!(1_000_000)
+    get edit_character_gold_path(@bram), headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :success
+    assert_select "p", text: "Current: 1,000,000 Creds"
+    assert_select "input[type='number'][name='gold'][value='1000000']"
+    assert_no_match "●", response.body
+
+    patch character_gold_path(@bram), params: { gold: 1111 }
+    assert_equal 1111, @bram.reload.gold
+  end
+
   test "creating, editing, and deleting shared storage containers via modal" do
     get party_path(@party)
     assert_response :success
     assert_select "h2", text: /Shared Storage/
     assert_select "h2", text: /Party Shared Storage/, count: 0
-    assert_select "a[href='#{new_party_container_path(@party, preset: 'van')}'][data-turbo-frame='item_editor_frame']", text: "+ Van (10)"
-    assert_select "a[href='#{new_party_container_path(@party)}'][data-turbo-frame='item_editor_frame']", text: "+ Custom Container"
+    assert_select "a[href='#{new_party_container_path(@party, preset: 'van')}']", count: 0
+    assert_select "a[href='#{new_party_container_path(@party)}'][data-turbo-frame='item_editor_frame']", text: "+ Add Container"
+    assert_select "a", text: "+ Custom Container", count: 0
     assert_select "##{ActionView::RecordIdentifier.dom_id(@car)} header span", text: "car", count: 0
     assert_select "##{ActionView::RecordIdentifier.dom_id(@car)} header a[href='#{edit_party_container_path(@party, @car)}'][data-turbo-frame='item_editor_frame']"
 
@@ -119,11 +188,24 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "turbo-frame#item_editor_frame" do
       assert_select "h2", text: "New Container"
-      assert_select "input[name='container[name]'][required]"
+      assert_select "[data-catalog-items]" do |elements|
+        suggestions = JSON.parse(elements.first["data-catalog-items"]).map { |entry| entry["name"] }
+        assert_includes suggestions, "Motorcycle"
+        assert_includes suggestions, "Armored Van"
+        assert_includes suggestions, "Attack Helicopter"
+        assert_includes suggestions, "Canal Boat"
+        assert_not_includes suggestions, "Metro ticket"
+        assert_not_includes suggestions, "Taxi service"
+      end
+      assert_select "input[name='container[name]'][role='combobox'][aria-controls='container_suggestions_listbox'][required]"
+      assert_select ".flex.items-center.justify-between.gap-3 span", text: "Slots", count: 0
       assert_select "input[type='number'][name='container[capacity]']"
       assert_select "button[type='button'][data-action='click->item-dialog#decrementNumber']"
       assert_select "button[type='button'][data-action='click->item-dialog#incrementNumber']"
-      assert_select "input[type='submit'][value='Add Container']"
+      assert_select "footer.grid.grid-cols-2:not(.sm\\:flex)" do
+        assert_select "button.w-full", text: "Cancel"
+        assert_select "input[type='submit'][value='Add Container'].w-full"
+      end
     end
 
     assert_difference -> { @party.containers.count }, 2 do
@@ -190,11 +272,16 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_equal 8, item.slot_position
   end
 
-  test "viewing standalone character sheet shows AGL/BOD/CTL/Stamina, compact Armor/Buffer values, single header, and cyberware sidebar" do
+  test "viewing standalone character sheet shows enlarged avatar, current/max stats, same-row Armor/Buffer, and stacked action buttons" do
     get character_path(@bram)
     assert_response :success
     assert_select "h1", "Bram"
-    assert_select "a[href=?]", party_path(@party)
+    assert_select "header .items-baseline span", text: "(you)"
+    assert_select "header span", text: "Yours", count: 0
+    assert_select "header a[href='#{party_path(@party)}']", text: @party.name
+    assert_no_match "←", response.body
+    assert_select "header #avatar_character_#{@bram.id}.h-16.w-16.sm\\:h-20.sm\\:w-20 svg[aria-hidden='true']"
+    assert_select "header a[href='#{party_trash_path(@party, character_id: @bram.id)}']", count: 1
     assert_select "#stats_character_#{@bram.id}.md\\:grid-cols-5"
     stat_ids = css_select("#stats_character_#{@bram.id} > div").map { |el| el["id"] }.compact
     assert_equal [
@@ -203,17 +290,36 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
       "control_character_#{@bram.id}",
       "stamina_character_#{@bram.id}"
     ], stat_ids
-    assert_select "#body_character_#{@bram.id}", text: /Base 14/
-    assert_select "#agility_character_#{@bram.id}", text: /Base 11/
-    assert_select "#control_character_#{@bram.id}", text: /Base 9/
-    assert_select "#stamina_character_#{@bram.id}", text: /Cur \/ Max/
-    assert_select "#armor_character_#{@bram.id}", text: /0/
+    assert_select "#agility_character_#{@bram.id} span.font-sans.text-base", text: "AGL"
+    assert_select "#agility_character_#{@bram.id} [data-stat-current]", text: "11"
+    assert_select "#agility_character_#{@bram.id}", text: /Max 11/
+    assert_select "#body_character_#{@bram.id} span.font-sans.text-base", text: "BOD"
+    assert_select "#body_character_#{@bram.id} [data-stat-current]", text: "14"
+    assert_select "#body_character_#{@bram.id}", text: /Max 14/
+    assert_select "#control_character_#{@bram.id} span.font-sans.text-base", text: "CTL"
+    assert_select "#control_character_#{@bram.id} [data-stat-current]", text: "9"
+    assert_select "#control_character_#{@bram.id}", text: /Max 9/
+    assert_select "#stamina_character_#{@bram.id} span.font-sans.text-base", text: "Stamina"
+    assert_select "#stamina_character_#{@bram.id} [data-stat-current]", text: @bram.stamina.to_s
+    assert_select "#stamina_character_#{@bram.id}", text: /Max #{@bram.stamina_max}/
+    assert_select "#stats_character_#{@bram.id}", text: /Base/, count: 0
+    assert_select "#stats_character_#{@bram.id}", text: /Cur \/ Max/, count: 0
+    assert_select "#stats_character_#{@bram.id} .stat-tile.flex-row.sm\\:flex-col #armor_character_#{@bram.id}.justify-center.gap-3", text: /0/
+    assert_select "#stats_character_#{@bram.id} .stat-tile.flex-row.sm\\:flex-col #buffer_character_#{@bram.id}.justify-center.gap-3", text: /0/
     assert_select "#armor_character_#{@bram.id}", text: /\/ 3/, count: 0
-    assert_select "#buffer_character_#{@bram.id}", text: /0/
     assert_select "#buffer_character_#{@bram.id}", text: /\/ 3/, count: 0
     assert_select "#character_#{@bram.id} header h3", count: 0
     assert_select "#character_#{@bram.id} header", text: /Player:/, count: 0
-    assert_select "#installed_cyberware_character_#{@bram.id}[data-drop-kind='cyberware']"
+    assert_select "#character_#{@bram.id} header .flex-col #gold_character_#{@bram.id} a.hover\\:decoration-2"
+    assert_select "#character_#{@bram.id} header .flex-col .leading-none", text: /Inventory\s*\(0\/10\)/
+    assert_select "#character_#{@bram.id} header .grid.auto-rows-fr" do
+      assert_select "a[href='#{new_character_condition_path(@bram)}'][data-turbo-frame='item_editor_frame'][aria-label='Add Wound or Strain'] svg", count: 2
+      assert_select "a[href='#{party_trash_path(@party, character_id: @bram.id)}'][data-turbo-frame='item_editor_frame']", text: "Trash (1)"
+    end
+    assert_select "#installed_cyberware_character_#{@bram.id}[data-drop-kind='cyberware']" do
+      assert_select "h2.section-title", text: "Cyberware"
+      assert_select "span", text: /Max CTL/, count: 0
+    end
   end
 
   test "party view has collapsible Party Members and Shared Storage sections and dense grid" do
@@ -222,8 +328,9 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_select "button[data-action='click->section-toggle#toggle'][data-move-passthrough='true'][aria-label='Toggle Party Members']"
     assert_select "button[data-action='click->section-toggle#toggle'][data-move-passthrough='true'][aria-label='Toggle Shared Storage']"
     assert_select "[data-section-toggle-key-value='party-#{@party.id}-storage'] .grid-flow-dense"
-    assert_select "#container_#{@car.id} [data-drop-kind='petty'] a[href='#{new_container_item_path(@car, petty: true)}']", text: "+ Add petty"
+    assert_select "#container_#{@car.id} [data-drop-kind='petty'] a[href='#{new_container_item_path(@car, petty: true)}'][aria-label='Add petty item']", text: "+"
     assert_select "#character_#{@bram.id} [data-petty-list].flex.flex-wrap"
+    assert_select "#character_#{@bram.id} .grid-cols-2"
   end
 
   test "adjusting character stats via PATCH" do
@@ -233,20 +340,36 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
   end
 
   test "adding, updating, and removing wound and strain via RESTful conditions resource" do
-    get new_character_condition_path(@bram, kind: "wound"), headers: { "Turbo-Frame" => "item_editor_frame" }
+    get new_character_condition_path(@bram), headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_response :success
     assert_select "turbo-frame#item_editor_frame" do
-      assert_select "h2", text: "Add Wound"
-      assert_select "input[type='radio'][name='condition_source']", count: 3
+      assert_select "h2", text: "Add Condition"
+      assert_select "header .min-w-0 svg", count: 0
+      assert_select "input[type='radio'][name='kind']", count: 2
+      assert_select "input[type='radio'][name='kind'][value='wound'][checked]"
+      assert_select "span.peer-checked\\:hover\\:text-accent-ink", minimum: 5
+      assert_select "input[type='submit'][value='Add']"
+      assert_select "[data-condition-tables]" do |elements|
+        tables = JSON.parse(elements.first["data-condition-tables"])
+        assert tables.key?("wound")
+        assert tables.key?("strain")
+      end
+      assert_select "[data-item-dialog-target='woundSourcePanel']:not(.hidden) input[type='radio'][name='condition_source']:not([disabled])", count: 3
+      assert_select "[data-item-dialog-target='strainSourcePanel'].hidden input[name='condition_source'][disabled]"
       assert_select "[data-item-dialog-target='conditionPreviewEffect']"
     end
 
     get new_character_condition_path(@bram, kind: "strain"), headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_response :success
     assert_select "turbo-frame#item_editor_frame" do
-      assert_select "h2", text: "Add Strain"
-      assert_select "input[type='radio'][name='condition_source']", count: 0
-      assert_select "span", text: "Stress"
+      assert_select "h2", text: "Add Condition"
+      assert_select "input[type='radio'][name='kind'][value='strain'][checked]"
+      assert_select "input[type='submit'][value='Add']"
+      assert_select "[data-item-dialog-target='woundSourcePanel'].hidden input[type='radio'][name='condition_source'][disabled]", count: 3
+      assert_select "[data-item-dialog-target='strainSourcePanel']:not(.hidden)" do
+        assert_select "input[type='radio'][name='condition_source'][value='stress'][checked]:not([disabled])"
+        assert_select "span", text: "Stress"
+      end
     end
 
     assert_difference -> { @bram.pack.items.active.wounds.count }, 1 do
@@ -278,8 +401,8 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
 
     get character_path(@bram)
     assert_response :success
-    assert_select "span.font-medium:not(.italic)", text: "Wound (4)"
-    assert_select "span.font-medium:not(.italic)", text: "Strain (11)"
+    assert_select "a.font-medium:not(.italic)", text: "Wound (4)"
+    assert_select "a.font-medium:not(.italic)", text: "Strain (11)"
     assert_select "p", text: "Heavy blood loss"
     assert_select "p", text: /Cutting ·/, count: 0
     assert_select "p", text: /Stress ·/, count: 0
@@ -289,6 +412,7 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_select "header button[aria-label='Close']"
     assert_select "header button[aria-label='Delete #{wound.display_name}']", count: 0
     assert_select "footer form[action='#{character_condition_path(@bram, wound)}'] button[aria-label='Delete #{wound.display_name}']"
+    assert_select "footer button[data-action='click->item-dialog#startMove']", count: 0
 
     assert_difference -> { @bram.pack.items.active.conditions.count }, -2 do
       delete character_condition_path(@bram, wound)
@@ -329,9 +453,15 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
          headers: { "HTTP_REFERER" => character_path(@bram) },
          as: :turbo_stream
     assert_response :success
-    assert_select "turbo-stream[action='replace'][target='character_#{@bram.id}']"
+    assert_select "turbo-stream[action='replace'][target='character_#{@bram.id}']" do
+      assert_select "h3", count: 0
+      assert_select "a[href='#{party_trash_path(@party, character_id: @bram.id)}']", text: "Trash (1)"
+    end
     assert_select "turbo-stream[action='replace'][target='stats_character_#{@bram.id}']" do
-      assert_select "#stamina_character_#{@bram.id} span.text-xl", text: "0"
+      assert_select "#stamina_character_#{@bram.id} [data-stat-current]", text: "0"
+    end
+    assert_select "turbo-stream[action='replace'][target='status_alert_character_#{@bram.id}']" do
+      assert_select "[role='status'][data-character-status]", text: "Encumbered"
     end
 
     strain = @bram.pack.items.active.strains.first!
@@ -340,7 +470,10 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
            as: :turbo_stream
     assert_response :success
     assert_select "turbo-stream[action='replace'][target='stats_character_#{@bram.id}']" do
-      assert_select "#stamina_character_#{@bram.id} span.text-xl", text: @bram.stamina.to_s
+      assert_select "#stamina_character_#{@bram.id} [data-stat-current]", text: @bram.stamina.to_s
+    end
+    assert_select "turbo-stream[action='replace'][target='status_alert_character_#{@bram.id}']" do
+      assert_select "[role='status'][data-character-status]", count: 0
     end
   end
 
@@ -352,6 +485,7 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame#item_editor_frame" do
       assert_select "h2", text: "Wound (1)"
       assert_select "form[action='#{character_condition_path(@bram, wound)}'] button[aria-label='Delete #{wound.display_name}'] svg"
+      assert_select "button[data-action='click->item-dialog#startMove']", count: 0
       assert_select "button[aria-label='Close']"
       assert_select "form[action='#{character_condition_path(@bram, wound)}'][data-keep-dialog-open='true']", count: 5
       assert_select "p", text: wound.condition_effect
@@ -399,8 +533,9 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     get party_path(@party)
     assert_response :success
     assert_select "[data-inline-slot-target='form']", count: 0
-    assert_select "a[href='#{new_container_item_path(@bram.pack, slot_position: 0, petty: false)}'][data-turbo-frame='item_editor_frame']", text: /Empty slot/
-    assert_select "a[href='#{new_container_item_path(@bram.pack, petty: true)}'][data-turbo-frame='item_editor_frame']", text: "+ Add petty"
+    assert_select "a[href='#{new_container_item_path(@bram.pack, slot_position: 0, petty: false)}'][data-turbo-frame='item_editor_frame'][aria-label='Add item to slot 1']", text: "1"
+    assert_no_match "Empty slot", response.body
+    assert_select "a[href='#{new_container_item_path(@bram.pack, petty: true)}'][data-turbo-frame='item_editor_frame'][aria-label='Add petty item']", text: "+"
 
     get new_container_item_path(@bram.pack), params: { slot_position: 3, name: "Carbine" }
     assert_response :success
@@ -478,16 +613,17 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_equal "armor", armor.protection_type
     assert_equal "2", armor.protection_option
     assert_equal %w[ slow ], armor.tag_names
+    assert_not armor.equipped?
 
-    @bram.pack.add_item!(
+    cyberdeck = @bram.pack.add_item!(
       name: "Kuang MK.1 Cyberdeck",
       slot_position: 2,
       item_category: "protection",
       protection_type: "buffer",
       protection_option: "+2"
     )
-    assert_equal 2, @bram.armor
-    assert_equal 2, @bram.buffer
+    assert_equal 0, @bram.armor
+    assert_equal 0, @bram.buffer
 
     get item_path(armor)
     assert_response :success
@@ -503,17 +639,36 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
       end
       assert_select "h2", text: "Powered Armor"
       assert_select "span", text: "2 Armor"
+      assert_select "form[action='#{item_equipping_path(armor)}'] button[role='switch'][aria-checked='false']", text: /Equipped/
       assert_select "p", text: "Reinforced alloy suit."
     end
+
+    patch item_equipping_path(armor), params: { equipped: true }, headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :success
+    assert_select "form[action='#{item_equipping_path(armor)}'] button[role='switch'][aria-checked='true']"
+    assert_equal 2, @bram.armor
+
+    patch item_equipping_path(armor), params: { equipped: false }, headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :success
+    assert_select "form[action='#{item_equipping_path(armor)}'] button[role='switch'][aria-checked='false']"
+    assert_equal 0, @bram.armor
+
+    patch item_equipping_path(armor), params: { equipped: true }, headers: { "Turbo-Frame" => "item_editor_frame" }
+    patch item_equipping_path(cyberdeck), params: { equipped: true }, headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_equal 2, @bram.armor
+    assert_equal 2, @bram.buffer
 
     get edit_item_path(armor)
     assert_response :success
     assert_select "turbo-frame#item_editor_frame" do
-      assert_select "header a[href='#{item_path(armor)}']", count: 0
-      assert_select "footer.grid.grid-cols-2" do
-        assert_select "button", text: "Cancel"
-        assert_select "input[type='submit'][value='Save Changes']"
+      assert_select "[data-item-dialog-content].item-form-dialog" do
+        assert_select "form .item-form-scroll"
+        assert_select "form > footer.grid.grid-cols-2" do
+          assert_select "button", text: "Cancel"
+          assert_select "input[type='submit'][value='Save Changes']"
+        end
       end
+      assert_select "header a[href='#{item_path(armor)}']", count: 0
       assert_select "footer button", text: "Delete", count: 0
       assert_select "span", text: /Stacks with base protection/, count: 0
       assert_select "span", text: /Rolls two weapon dice/, count: 0
@@ -543,6 +698,7 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     barrier = @bram.installed_cyberware.items.active.last
     get item_path(barrier), headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_response :success
+    assert_select "button[role='switch'][aria-checked='true'][disabled]", text: /Always equipped while installed/
     assert_select "span", text: "d4"
     assert_select "p", text: "Increase to +2 Armor until your next turn."
 
@@ -644,7 +800,8 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
       item_category: "protection",
       protection_type: "armor",
       protection_option: "2",
-      description: "Secret party-hidden description"
+      description: "Secret party-hidden description",
+      equipped: true
     )
     carbine = @bram.pack.add_item!(
       name: "Carbine",
@@ -657,7 +814,8 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
 
     get party_path(@party)
     assert_response :success
-    assert_select "#card_armor_character_#{@bram.id}", count: 0
+    assert_select "#character_#{@bram.id} header", text: /Arm/
+    assert_select "#character_#{@bram.id} header", text: /Buf/
     assert_no_match "Secret party-hidden description", response.body
     assert_no_match "Petty hidden note", response.body
     assert_select "a[href='#{item_path(chainmail)}'][data-turbo-frame='item_editor_frame']"
@@ -680,7 +838,18 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
 
     get characters_path
     assert_response :success
-    assert_select "dd", text: "2 / 3"
+    assert_select "h1", "Characters"
+    assert_select "header nav a[href='#{characters_path}']", text: "Characters"
+    assert_select "header nav a", text: "My Characters", count: 0
+    assert_select "#list_row_character_#{@bram.id}" do
+      assert_select "a[href='#{character_path(@bram)}'][aria-label='#{@bram.name}'] svg[aria-hidden='true']"
+      assert_select "h2 a[href='#{character_path(@bram)}']", text: "Bram"
+      assert_select "a[href='#{party_path(@party)}']", text: @party.name
+      assert_select "span[title='Armor']", text: "2"
+      assert_select "span[title='Buffer']", text: "0"
+      assert_select "span", text: "Inventory"
+      assert_select "span", text: "(4/10)"
+    end
   end
 
   test "dual wield toggle creates and edits weapons with dX+dX die labels" do
@@ -773,18 +942,18 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
 
     assert_select "#card_item_#{weapon.id} span[title='Roll d8']", text: "d8"
     assert_select "#card_item_#{hack.id} span[title='Hack d4']", text: "d4"
-    assert_select "#card_item_#{armor.id} span[title='1 Armor']", text: "1"
-    assert_select "#card_item_#{buffer.id} span[title='+1 Buffer']", text: "+1"
-    assert_select "#card_item_#{packed_cyber.id} span[title='Cyberware']", text: "Cyberware"
-    assert_select "#card_item_#{packed_cyber.id} span[title='+1 Armor']", text: "+1"
+    assert_select "#card_item_#{armor.id} span[title='1 Armor']", text: "1 Armor"
+    assert_select "#card_item_#{buffer.id} span[title='+1 Buffer']", text: "+1 Buffer"
+    assert_select "#card_item_#{packed_cyber.id} span[title='Install']", text: "Install"
+    assert_select "#card_item_#{packed_cyber.id} span[title='+1 Armor']", text: "+1 Armor"
     assert_select "#card_item_#{packed_cyber.id} span[title='Trigger d4']", text: "d4"
     assert_select "#card_item_#{gear.id} [data-controller='tag-overflow']", count: 0
     assert_select "#card_item_#{consumable.id} span", text: "3 uses"
 
     get character_path(@bram)
     assert_response :success
-    assert_select "#card_item_#{installed_hybrid.id} span[title='Cyberware']", count: 0
-    assert_select "#card_item_#{installed_hybrid.id} span[title='+1 Armor']", text: "+1"
+    assert_select "#card_item_#{installed_hybrid.id} span[title='Install']", count: 0
+    assert_select "#card_item_#{installed_hybrid.id} span[title='+1 Armor']", text: "+1 Armor"
     assert_select "#card_item_#{installed_hybrid.id} span[title='Trigger d4']", text: "d4"
     assert_select "#card_item_#{installed_weapon.id} span[title='Roll d6']", text: "d6"
     assert_select "#card_item_#{installed_utility.id} [data-controller='tag-overflow']", count: 0
@@ -806,19 +975,33 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_select "section#character_#{@bram.id}[data-drop-kind='container'][data-container-id='#{@bram.pack.id}']"
     assert_select "section#container_#{@car.id}[data-drop-kind='container'][data-container-id='#{@car.id}']"
 
-    [ sword, halberd, coin ].each do |item|
+    [ sword, halberd ].each do |item|
       assert_select "#card_item_#{item.id}" do
-        assert_select "[data-item-id='#{item.id}'][data-item-container-id='#{@bram.pack.id}'][data-action='click->inventory-move#handleItemClick dragstart->inventory-move#preventNativeDrag']"
+        assert_select "[data-item-id='#{item.id}'][data-item-container-id='#{@bram.pack.id}'][data-action='click->inventory-move#handleItemClick dragstart->inventory-move#preventNativeDrag']" do
+          assert_select "button.item-move-handle[data-action='click->inventory-move#startMoveFromHandle'][aria-label='Move #{item.name}'] svg"
+        end
         assert_select "[data-controller='swipe-delete'].swipe-reveal" do
           assert_select "form[action='#{item_trashing_path(item)}'] button[data-swipe-delete-target='deleteButton'][aria-label='Confirm delete #{item.name}'] svg"
         end
       end
     end
 
+    assert_select "#card_item_#{coin.id}" do
+      assert_select "[data-item-id='#{coin.id}'][data-item-container-id='#{@bram.pack.id}'][data-action='click->inventory-move#handleItemClick dragstart->inventory-move#preventNativeDrag']" do
+        assert_select "button.item-move-handle", count: 0
+      end
+      assert_select "[data-controller='swipe-delete'].swipe-reveal" do
+        assert_select "form[action='#{item_trashing_path(coin)}'] button[data-swipe-delete-target='deleteButton'][aria-label='Confirm delete #{coin.name}'] svg"
+      end
+    end
+
+    assert_select "[data-move-view-action]", count: 0
+
     assert_select "[data-drop-kind='slot'][data-container-id='#{@bram.pack.id}'][data-slot-position='#{wound.slot_position}']" do
       assert_select "#edit_item_#{wound.id}" do
         assert_select "[data-item-id='#{wound.id}'][data-item-container-id='#{@bram.pack.id}'][data-item-condition='true'][data-action='click->inventory-move#handleItemClick dragstart->inventory-move#preventNativeDrag']" do
-          assert_select "[data-move-view-action] a[data-move-view-trigger][href='#{character_condition_path(@bram, wound)}'][data-turbo-frame='item_editor_frame']"
+          assert_select "a[href='#{character_condition_path(@bram, wound)}'][data-turbo-frame='item_editor_frame']", text: wound.display_name
+          assert_select "button.item-move-handle", count: 0
         end
         assert_select "form[action='#{character_condition_path(@bram, wound)}'] button[data-swipe-delete-target='deleteButton'][aria-label='Confirm delete #{wound.display_name}'] svg"
       end
@@ -826,9 +1009,8 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
 
     get character_path(@bram)
     assert_response :success
-    assert_select "#party_trash[data-drop-kind='trash']" do
-      assert_select "[data-item-id='#{vial.id}']", text: /#{vial.name}/
-    end
+    assert_select "#party_trash", count: 0
+    assert_select "a[href='#{party_trash_path(@party, character_id: @bram.id)}'][data-turbo-frame='item_editor_frame']", text: "Trash (1)"
   end
 
   test "slotted items use fixed height and render ordered below-name tag overflow rows" do
@@ -882,5 +1064,67 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_select "#card_item_#{consumable.id} [data-controller='tag-overflow'] [data-tag-overflow-target='tag']" do |elements|
       assert_equal [ "3 uses", "blast" ], elements.map { |el| el["data-tag-label"] }
     end
+  end
+
+  test "petty items append uses to item name instead of uses badge in all containers while modal remains unchanged" do
+    pack_zip_ties = @bram.pack.add_item!(name: "Zip ties", petty: true, item_category: "consumable", uses_max: 3)
+    car_flares = @car.add_item!(name: "Flares", petty: true, item_category: "consumable", uses_max: 2)
+    slotted_medkit = @bram.pack.add_item!(name: "Medkit", slot_position: 0, item_category: "consumable", uses_max: 4)
+
+    get party_path(@party)
+    assert_response :success
+
+    assert_select "#card_item_#{pack_zip_ties.id}" do
+      assert_select "a[href='#{item_path(pack_zip_ties)}']", text: "Zip ties x3"
+      assert_select "span.badge", text: /use/, count: 0
+    end
+
+    assert_select "#card_item_#{car_flares.id}" do
+      assert_select "a[href='#{item_path(car_flares)}']", text: "Flares x2"
+      assert_select "span.badge", text: /use/, count: 0
+    end
+
+    assert_select "#card_item_#{slotted_medkit.id}" do
+      assert_select "a[href='#{item_path(slotted_medkit)}']", text: "Medkit"
+      assert_select "span.badge", text: "4 uses"
+    end
+
+    get character_path(@bram)
+    assert_response :success
+    assert_select "#card_item_#{pack_zip_ties.id} a[href='#{item_path(pack_zip_ties)}']", text: "Zip ties x3"
+    assert_select "#card_item_#{pack_zip_ties.id} span.badge", text: /use/, count: 0
+
+    get item_path(pack_zip_ties), headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :success
+    assert_select "turbo-frame#item_editor_frame" do
+      assert_select "h2", text: "Zip ties"
+      assert_select "span", text: "3/3 uses"
+    end
+  end
+
+  test "character headers on character and party views display prioritized status alerts when stats reach 0" do
+    get character_path(@bram)
+    assert_response :success
+    assert_select "header [role='status'][data-character-status]", count: 0
+
+    @bram.update!(stamina: 0)
+    get character_path(@bram)
+    assert_response :success
+    assert_select "header #status_alert_character_#{@bram.id}[role='status'][data-character-status]", text: "Encumbered"
+
+    get party_path(@party)
+    assert_response :success
+    assert_select "#character_#{@bram.id} header [role='status'][data-character-status]", text: "Encumbered"
+    assert_select "#list_row_character_#{@bram.id} [role='status'][data-character-status]", text: "Encumbered"
+
+    @bram.update!(body: 0)
+    get character_path(@bram)
+    assert_response :success
+    assert_select "header #status_alert_character_#{@bram.id}[role='status'][data-character-status]", text: "Dead"
+
+    get party_path(@party)
+    assert_response :success
+    assert_select "#character_#{@bram.id} header [role='status'][data-character-status]", text: "Dead"
+    assert_select "#list_row_character_#{@bram.id} [role='status'][data-character-status]", text: "Dead"
   end
 end

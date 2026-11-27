@@ -1,12 +1,18 @@
 <%= turbo_stream.replace dom_id(@character) do %>
   <%= render "characters/character",
         character: @character,
-        show_gold: !@on_character_sheet,
+        show_identity: !@on_character_sheet,
+        show_trash: @on_character_sheet,
+        trashed_count: @trashed_count.to_i,
         viewer_membership: @membership %>
 <% end %>
 
 <% if @on_character_sheet %>
   <%= turbo_stream.replace dom_id(@character, :stats) do %>
     <%= render "characters/stats", character: @character %>
+  <% end %>
+
+  <%= turbo_stream.replace dom_id(@character, :status_alert) do %>
+    <%= render "characters/status_alert", character: @character, id: dom_id(@character, :status_alert) %>
   <% end %>
 <% end %>

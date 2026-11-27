@@ -6,7 +6,7 @@
       <p class="kicker">Design System</p>
       <h1 class="page-title mt-1">Hardware RPG VTT Styleguide</h1>
       <p class="mt-1 text-sm text-ink-muted">
-        Barlow body, IBM Plex Mono telemetry, Chakra Petch display headings, sharp outer panels, slightly rounded internals, and flat borderless buttons.
+        Barlow headings and body, IBM Plex Mono telemetry, Chakra Petch site title, sharp 0px corners, and monochrome border hierarchy.
       </p>
     </div>
 
@@ -22,14 +22,14 @@
     </header>
     <div class="grid gap-4 p-4 sm:grid-cols-3">
       <div class="space-y-1">
-        <p class="kicker">Display · Chakra Petch</p>
-        <p class="site-title text-lg">Hardware RPG VTT</p>
-        <p class="page-title">Kira Vance</p>
+        <p class="kicker">Site Title · Chakra Petch</p>
+        <p class="site-title font-display text-[2rem] leading-none">terminal</p>
       </div>
       <div class="space-y-1">
-        <p class="kicker">Body · Barlow</p>
+        <p class="kicker">Headings &amp; Body · Barlow</p>
+        <p class="page-title">Kira Vance</p>
         <p class="text-sm font-semibold text-ink">Tactical inventory &amp; party sheet</p>
-        <p class="text-xs text-ink-muted">Regular, medium, semibold, and italic weights self-hosted via Propshaft.</p>
+        <p class="text-xs text-ink-muted">Regular, medium, semibold, bold, and italic weights self-hosted via Propshaft.</p>
       </div>
       <div class="space-y-1">
         <p class="kicker">Mono · IBM Plex Mono</p>
@@ -39,27 +39,23 @@
     </div>
   </section>
 
-  <%# Neutrals & Geometry %>
+  <%# Monochrome Borders & Surfaces %>
   <section class="panel">
     <header class="panel-header">
-      <h2 class="section-title">Curated Neutrals &amp; Geometry</h2>
+      <h2 class="section-title">Monochrome Surfaces &amp; Borders</h2>
     </header>
-    <div class="grid gap-3 p-4 sm:grid-cols-5">
-      <div class="border border-line bg-canvas p-3">
-        <p class="kicker">Canvas</p>
-        <p class="mt-1 text-xs text-ink">Primary background</p>
+    <div class="grid gap-3 p-4 sm:grid-cols-4">
+      <div class="border border-line-strong bg-surface p-3">
+        <p class="kicker text-ink">Primary Border</p>
+        <p class="mt-1 text-xs text-ink">Outer panels &amp; active items</p>
       </div>
       <div class="border border-line bg-surface p-3">
-        <p class="kicker">Surface</p>
-        <p class="mt-1 text-xs text-ink">Outer panels (0px)</p>
+        <p class="kicker">Secondary Border</p>
+        <p class="mt-1 text-xs text-ink-muted">Dividers &amp; non-primary tags</p>
       </div>
-      <div class="border border-line bg-surface-raised p-3">
-        <p class="kicker">Raised</p>
-        <p class="mt-1 text-xs text-ink">Slot &amp; item cards</p>
-      </div>
-      <div class="border border-line bg-surface-well p-3">
-        <p class="kicker">Well</p>
-        <p class="mt-1 text-xs text-ink">Empty slots &amp; inputs</p>
+      <div class="border border-dashed border-line bg-surface p-3">
+        <p class="kicker">Dashed Grey</p>
+        <p class="mt-1 text-xs text-ink-muted">Empty slots &amp; trash zone</p>
       </div>
       <div class="bg-accent p-3 text-accent-ink">
         <p class="font-mono text-[11px] font-semibold uppercase tracking-widest opacity-80">Accent</p>
@@ -68,29 +64,30 @@
     </div>
   </section>
 
-  <%# Harmonized Domain Palette %>
+  <%# Primary vs Non-Primary Tags %>
   <section class="panel">
     <header class="panel-header">
-      <h2 class="section-title">Harmonized Domain Palette</h2>
+      <h2 class="section-title">Primary Stats vs Non-Primary Tags</h2>
     </header>
     <div class="flex flex-wrap gap-2 p-4">
-      <span class="badge badge-md badge-armor"><%= shield_icon(classes: "h-3.5 w-3.5") %> Armor 2</span>
-      <span class="badge badge-md badge-buffer"><%= buffer_icon(classes: "h-3.5 w-3.5") %> Buffer +1</span>
+      <span class="badge badge-md font-mono badge-armor"><%= shield_icon(classes: "h-3.5 w-3.5") %> 2 Armor</span>
+      <span class="badge badge-md font-mono badge-buffer"><%= buffer_icon(classes: "h-3.5 w-3.5") %> +1 Buffer</span>
       <span class="badge badge-md badge-wound"><%= wound_icon(classes: "h-3.5 w-3.5") %> Wound (4)</span>
       <span class="badge badge-md badge-strain"><%= strain_icon(classes: "h-3.5 w-3.5") %> Strain (2)</span>
       <span class="badge badge-md badge-hack"><%= hack_icon(classes: "h-3.5 w-3.5") %> Hack d8</span>
       <span class="badge badge-md badge-weapon"><%= weapon_icon(classes: "h-3.5 w-3.5") %> Weapon d6</span>
       <span class="badge badge-md badge-trigger"><%= trigger_icon(classes: "h-3.5 w-3.5") %> Trigger d6</span>
-      <span class="badge badge-md badge-cyberware"><%= cyberware_icon(classes: "h-3.5 w-3.5") %> Cyberware</span>
+      <span class="badge badge-md badge-cyberware"><%= cyberware_icon(classes: "h-3.5 w-3.5") %> Install</span>
+      <span class="badge badge-md badge-primary">2 uses</span>
       <span class="badge badge-md badge-tag">Concealable</span>
-      <span class="badge badge-md badge-neutral">2 uses</span>
+      <span class="badge badge-md badge-neutral">0 uses (depleted)</span>
     </div>
   </section>
 
-  <%# Flat Buttons %>
+  <%# Monochrome Buttons %>
   <section class="panel">
     <header class="panel-header">
-      <h2 class="section-title">Flat Buttons (No Borders, Slightly Rounded)</h2>
+      <h2 class="section-title">Monochrome Buttons</h2>
     </header>
     <div class="space-y-4 p-4">
       <div class="flex flex-wrap items-center gap-2">
@@ -180,33 +177,35 @@
       <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <div class="h-16">
           <div class="slot-card">
-            <div class="min-w-0 flex-1">
+            <div class="min-w-0 flex-1 overflow-hidden">
               <div class="flex items-center gap-1.5">
                 <span class="w-4 shrink-0 text-center font-mono text-[10px] font-semibold text-ink-subtle">1</span>
-                <span class="truncate text-sm font-medium text-ink">Kuang X.20</span>
+                <span class="truncate text-sm leading-5 font-medium text-ink">Kuang X.20</span>
               </div>
               <div class="mt-1 flex items-center gap-1">
                 <span class="badge badge-weapon"><%= weapon_icon(classes: "h-2.5 w-2.5") %> d8</span>
                 <span class="badge badge-tag">Concealable</span>
               </div>
             </div>
+            <span class="item-move-handle" aria-hidden="true"><%= move_cross_icon(classes: "h-[18px] w-[18px]") %></span>
           </div>
         </div>
 
         <div class="h-16">
           <div class="slot-empty">
-            <span class="w-4 shrink-0 text-center font-mono text-[10px] text-ink-subtle">2</span>
-            <span class="text-xs text-ink-muted">+ Empty slot</span>
+            <div class="flex min-w-0 items-center gap-1.5">
+              <span class="w-4 shrink-0 text-center font-mono text-[10px] leading-5 text-ink-subtle">2</span>
+            </div>
           </div>
         </div>
 
         <div class="h-16">
           <div class="slot-card slot-card-wound">
-            <div class="min-w-0 flex-1">
+            <div class="min-w-0 flex-1 overflow-hidden">
               <div class="flex items-center gap-1.5">
                 <span class="w-4 shrink-0 text-center font-mono text-[10px] font-semibold text-wound-ink">9</span>
                 <%= wound_icon(classes: "h-3.5 w-3.5 shrink-0 text-wound-ink") %>
-                <span class="truncate text-sm font-medium text-wound-ink">Wound (4)</span>
+                <span class="truncate text-sm leading-5 font-medium text-wound-ink">Wound (4)</span>
               </div>
               <p class="mt-0.5 truncate pl-5 text-[11px] text-wound-ink/80">Gunshot · Serious</p>
             </div>
@@ -215,11 +214,11 @@
 
         <div class="h-16">
           <div class="slot-card slot-card-strain">
-            <div class="min-w-0 flex-1">
+            <div class="min-w-0 flex-1 overflow-hidden">
               <div class="flex items-center gap-1.5">
                 <span class="w-4 shrink-0 text-center font-mono text-[10px] font-semibold text-strain-ink">10</span>
                 <%= strain_icon(classes: "h-3.5 w-3.5 shrink-0 text-strain-ink") %>
-                <span class="truncate text-sm font-medium text-strain-ink">Strain (2)</span>
+                <span class="truncate text-sm leading-5 font-medium text-strain-ink">Strain (2)</span>
               </div>
               <p class="mt-0.5 truncate pl-5 text-[11px] text-strain-ink/80">Stress · Minor</p>
             </div>
