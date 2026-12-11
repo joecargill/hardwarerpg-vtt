@@ -100,8 +100,8 @@
   price: 150
   description: "Tools for picking mechanical locks."
 
-- key: magnesium-strip
-  name: "Magnesium Strip"
+- key: magnesium-strips
+  name: "Magnesium Strips"
   group: null
   item_category: consumable
   uses_max: 3
@@ -109,7 +109,7 @@
   petty: true
   tag_names: []
   price: 5
-  description: "High-temperature flare strip."
+  description: "High-temperature flare strips."
 
 - key: paracord
   name: "Paracord"

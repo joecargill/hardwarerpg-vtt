@@ -74,20 +74,20 @@ if party.characters.empty?
   heavy.pack.add_catalog_item!("medkit", slot_position: 8, uses: 2)
   heavy.pack.add_catalog_item!("lighter")
   heavy.pack.add_catalog_item!("credchip-empty")
-  heavy.pack.add_catalog_item!("magnesium-strip", uses: 2)
+  heavy.pack.add_catalog_item!("magnesium-strips", uses: 2)
 
   # Naomi Sato — Installed Cyberware (2 -> Max CTL 14) + Pack
   hacker.installed_cyberware.add_catalog_item!("self-ice")
   hacker.installed_cyberware.add_catalog_item!("cybereyes")
 
   hacker.pack.add_catalog_item!("kuang-mk1-cyberdeck", slot_position: 0, equipped: true)
-  hacker.pack.add_catalog_item!("optic-reset", slot_position: 2)
-  hacker.pack.add_catalog_item!("system-shock", slot_position: 3)
-  hacker.pack.add_catalog_item!("ping", slot_position: 4)
-  hacker.pack.add_catalog_item!("euroarms-directive-pistol", slot_position: 5)
-  hacker.pack.add_catalog_item!("handgun-ammo", slot_position: 6)
-  hacker.pack.add_catalog_item!("electronic-lockpick-kit", slot_position: 7)
-  hacker.pack.add_catalog_item!("helmet", slot_position: 8, equipped: true)
+  hacker.pack.add_catalog_item!("optic-reset", slot_position: 1)
+  hacker.pack.add_catalog_item!("system-shock", slot_position: 2)
+  hacker.pack.add_catalog_item!("ping", slot_position: 3)
+  hacker.pack.add_catalog_item!("euroarms-directive-pistol", slot_position: 4)
+  hacker.pack.add_catalog_item!("handgun-ammo", slot_position: 5)
+  hacker.pack.add_catalog_item!("electronic-lockpick-kit", slot_position: 6)
+  hacker.pack.add_catalog_item!("helmet", slot_position: 7, equipped: true)
   hacker.pack.add_catalog_item!("datachip-empty")
   hacker.pack.add_catalog_item!("credchip-empty")
 
@@ -99,7 +99,7 @@ if party.characters.empty?
   infiltrator.pack.add_catalog_item!("aegis-vector-smart-pistol", slot_position: 2)
   infiltrator.pack.add_catalog_item!("helmet", slot_position: 3, equipped: true)
   infiltrator.pack.add_catalog_item!("rifle-ammo", slot_position: 4)
-  infiltrator.pack.add_catalog_item!("smart-ammo", slot_position: 5)
+  infiltrator.pack.add_catalog_item!("handgun-ammo", slot_position: 5)
   infiltrator.pack.add_catalog_item!("grappling-hook", slot_position: 6)
   infiltrator.pack.add_catalog_item!("breathing-mask", slot_position: 7)
   infiltrator.pack.add_catalog_item!("zip-ties")
@@ -115,9 +115,9 @@ if party.characters.empty?
   motorcycle.add_catalog_item!("paracord", slot_position: 1)
 
   car.add_catalog_item!("kevlar-vest", slot_position: 0)
-  car.add_catalog_item!("crowbar", slot_position: 2)
-  car.add_catalog_item!("stimpak", slot_position: 3, uses: 3)
-  car.add_catalog_item!("flashlight", slot_position: 4)
+  car.add_catalog_item!("crowbar", slot_position: 1)
+  car.add_catalog_item!("stimpak", slot_position: 2, uses: 3)
+  car.add_catalog_item!("flashlight", slot_position: 3)
 
   van.add_catalog_item!("kuang-x20-assault-rifle", slot_position: 0)
   van.add_catalog_item!("rifle-ammo", slot_position: 2)
@@ -128,10 +128,10 @@ if party.characters.empty?
 
   vault.add_catalog_item!("assault-suit", slot_position: 0)
   vault.add_catalog_item!("onosen-viii-cyberdeck", slot_position: 2)
-  vault.add_catalog_item!("blackout", slot_position: 4)
-  vault.add_catalog_item!("neurodampers", slot_position: 5)
-  vault.add_catalog_item!("projectile-launch-system", slot_position: 6)
-  vault.add_catalog_item!("molly-razors", slot_position: 7)
+  vault.add_catalog_item!("blackout", slot_position: 3)
+  vault.add_catalog_item!("neurodampers", slot_position: 4)
+  vault.add_catalog_item!("projectile-launch-system", slot_position: 5)
+  vault.add_catalog_item!("molly-razors", slot_position: 6)
 
   # Sample trashed item so Trash restore is immediately visible
   discarded = heavy.pack.add_catalog_item!("stimpak", slot_position: 9, uses: 0)
@@ -147,7 +147,7 @@ else
   party.characters.find_by(name: "Naomi Sato")&.then do |c|
     c.update!(user: bob) if c.unassigned?
     if c.pack.items.active.with_protection.where(equipped: true).none?
-      c.pack.items.active.where(name: [ "Kuang Mk.1 Cyberdeck", "Helmet" ]).find_each { |item| item.set_equipped!(true) }
+      c.pack.items.active.where(name: [ "Kuang MK.1 Cyberdeck", "Helmet" ]).find_each { |item| item.set_equipped!(true) }
     end
   end
 
@@ -186,7 +186,7 @@ if syndicate.characters.empty?
   delgado.pack.add_catalog_item!("deftech-m9-justice-stun-baton", slot_position: 4)
   delgado.pack.add_catalog_item!("medkit", slot_position: 5, uses: 2)
   delgado.pack.add_catalog_item!("zip-ties")
-  delgado.pack.add_catalog_item!("magnesium-strip", uses: 3)
+  delgado.pack.add_catalog_item!("magnesium-strips", uses: 3)
   delgado.add_condition!(:strain, value: 3)
 
   syndicate_van = syndicate.create_container_from_preset!("van")

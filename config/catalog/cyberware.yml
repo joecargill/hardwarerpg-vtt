@@ -24,7 +24,7 @@
   bulky: false
   petty: false
   tag_names: []
-  price: 8000
+  price: 12000
   description: "(+1 Armor, repairable) Reinforced plating under the skin."
 
 - key: neural-implant
@@ -37,7 +37,7 @@
   bulky: false
   petty: false
   tag_names: []
-  price: 8000
+  price: 10000
   description: "(+1 Buffer) Cyberdeck in your head."
 
 - key: self-ice
@@ -88,7 +88,7 @@
   dual_wield: true
   bulky: false
   petty: false
-  tag_names: [concealed, piercing]
+  tag_names: [concealed]
   price: 4000
   description: "(d8+d8) Long, piercing arm-mounted blades. Concealed inside arms until used."
 
@@ -113,7 +113,7 @@
   bulky: false
   petty: false
   tag_names: [concealed, piercing]
-  price: 12500
+  price: 8000
   description: "Carbon filament wire with a monomolecular edge. Concealed inside hand until used."
 
 # Enhancements
@@ -164,6 +164,17 @@
   tag_names: []
   price: 1000
   description: "Vision enhancement with zoom and camera capabilities."
+
+- key: rebreather-maw
+  name: "Rebreather Maw"
+  group: "Enhancements"
+  item_category: cyberware
+  cyberware_subtypes: [utility]
+  bulky: false
+  petty: false
+  tag_names: []
+  price: 1000
+  description: "Lower jaw and mouth replacement, including voice modulator. Filters toxins out of the air and allows longer term survival in low oxygen environments."
 
 - key: pain-editor
   name: "Pain Editor"

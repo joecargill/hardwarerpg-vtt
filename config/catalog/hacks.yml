@@ -75,8 +75,8 @@
   price: 1500
   description: "Hack — Scrambles cyberware interfaces. Disables one installed cyberware on target."
 
-- key: telemetry
-  name: "Telemetry"
+- key: telemeter
+  name: "Telemeter"
   group: null
   item_category: hack
   die_sides: 4
