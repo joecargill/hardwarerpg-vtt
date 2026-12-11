@@ -27,11 +27,23 @@ module Character::Stats
   end
 
   class_methods do
+    def roll_attribute
+      Array.new(3) { rand(1..6) }.sum
+    end
+
+    def roll_stamina
+      rand(1..6)
+    end
+
+    def roll_creds
+      Array.new(3) { rand(1..6) }.sum * 20
+    end
+
     def roll_stats
-      bod = Array.new(3) { rand(1..6) }.sum
-      agl = Array.new(3) { rand(1..6) }.sum
-      ctl = Array.new(3) { rand(1..6) }.sum
-      sta = rand(1..6)
+      bod = roll_attribute
+      agl = roll_attribute
+      ctl = roll_attribute
+      sta = roll_stamina
 
       {
         body: bod, body_base: bod, body_max: bod,
@@ -40,6 +52,25 @@ module Character::Stats
         stamina: sta, stamina_max: sta
       }
     end
+
+    def roll_profile
+      roll_stats.merge(gold: roll_creds, age: roll_age, **roll_traits)
+    end
+  end
+
+  def assign_profile_attributes(attributes)
+    attrs = attributes.to_h.symbolize_keys
+    was_at_max = persisted? ? capture_at_max_stats : {}
+
+    assign_attributes(attrs)
+    sync_profile_attribute_ceilings(attrs, was_at_max)
+    sync_profile_stamina_ceiling(attrs, was_at_max)
+    self
+  end
+
+  def update_profile(attributes)
+    assign_profile_attributes(attributes)
+    save
   end
 
   def inventory_full?
@@ -117,6 +148,66 @@ module Character::Stats
   end
 
   private
+    def capture_at_max_stats
+      {
+        "body" => body == body_max,
+        "agility" => agility == agility_max,
+        "control" => effective_stat("control") == max_stat("control"),
+        "stamina" => stamina == stamina_max
+      }
+    end
+
+    def sync_profile_attribute_ceilings(attrs, was_at_max)
+      ATTRIBUTES.each do |stat|
+        base_key = :"#{stat}_base"
+        next unless attrs.key?(base_key)
+
+        if valid_positive_integer_attribute?(base_key)
+          new_base = public_send(base_key)
+          self[:"#{stat}_max"] = new_base
+
+          if new_record?
+            self[stat] = new_base
+          else
+            effective_max = stat == "control" ? [ new_base - installed_cyberware_count, 0 ].max : new_base
+            self[stat] = was_at_max[stat] ? effective_max : [ public_send(stat), effective_max ].min
+          end
+        elsif new_record?
+          # Keep *_max and current valid so only *_base reports a validation error.
+          self[:"#{stat}_max"] = 1
+          self[stat] = 1
+        else
+          restore_attribute!(:"#{stat}_max")
+          restore_attribute!(stat)
+        end
+      end
+    end
+
+    def sync_profile_stamina_ceiling(attrs, was_at_max)
+      return unless attrs.key?(:stamina_max)
+
+      if valid_positive_integer_attribute?(:stamina_max)
+        self.stamina = if new_record? || was_at_max["stamina"]
+          stamina_max
+        else
+          [ stamina, stamina_max ].min
+        end
+      elsif new_record?
+        self.stamina = 0
+      else
+        restore_attribute!(:stamina)
+      end
+    end
+
+    def valid_positive_integer_attribute?(attr_name)
+      raw = public_send(:"#{attr_name}_before_type_cast")
+      return false if raw.blank?
+
+      Integer(raw.to_s.strip, 10) >= 1
+    rescue ArgumentError
+      false
+    end
+
     def validate_stat_name!(stat)
       stat_name = stat.to_s
       raise ArgumentError, "Unknown stat: #{stat_name}" unless STATS.include?(stat_name)

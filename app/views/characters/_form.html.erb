@@ -1,0 +1,249 @@
+<%# locals: (character:, url:, method:, cancel_path:, submit_label:, show_roll_all: false) %>
+<%
+  attribute_fields = [
+    { attr: :body_base, key: "body_base", label: "Base BOD", short_label: "BOD", roll_kind: "3d6", dice_label: "3d6" },
+    { attr: :agility_base, key: "agility_base", label: "Base AGL", short_label: "AGL", roll_kind: "3d6", dice_label: "3d6" },
+    { attr: :control_base, key: "control_base", label: "Base CTL", short_label: "CTL", roll_kind: "3d6", dice_label: "3d6" }
+  ]
+%>
+
+<div data-controller="character-form"
+     data-character-form-trait-tables-value="<%= Character::Traits::TRAIT_TABLES.to_json %>"
+     class="space-y-6">
+  <p class="sr-only" role="status" aria-live="polite" data-character-form-target="announcement"></p>
+
+  <% if character.errors.any? %>
+    <div role="alert" class="alert-danger">
+      <ul class="list-disc space-y-0.5 pl-4">
+        <% character.errors.full_messages.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <% if show_roll_all %>
+    <div class="panel flex flex-wrap items-center justify-between gap-3 p-4">
+      <p class="text-xs text-ink-muted">
+        Enter values directly or roll any field individually.
+      </p>
+      <button type="button"
+              data-action="click->character-form#rollAll"
+              class="btn btn-secondary btn-sm shrink-0">
+        <%= dice_icon(classes: "h-4 w-4") %>
+        <span>Roll All</span>
+      </button>
+    </div>
+  <% end %>
+
+  <%= form_with model: character, url: url, method: method, class: "space-y-6" do |f| %>
+    <%# Identity %>
+    <section class="panel space-y-4 p-5">
+      <h2 class="section-title">Identity</h2>
+
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div class="sm:col-span-2">
+          <%= f.label :name, "Character Name", class: "field-label" %>
+          <%= f.text_field :name,
+                required: true,
+                maxlength: 120,
+                autofocus: character.new_record?,
+                placeholder: "e.g. Kira Vance, Mateo Silva...",
+                class: "field-input mt-1.5 py-2.5 text-base" %>
+        </div>
+
+        <div>
+          <div class="flex items-baseline justify-between gap-2">
+            <%= f.label :age, "Age", class: "field-label" %>
+            <span class="font-mono text-[10px] uppercase tracking-wider text-ink-subtle">2d20+10 · optional</span>
+          </div>
+          <div class="mt-1.5 flex items-stretch gap-1.5">
+            <%= f.number_field :age,
+                  min: 1,
+                  max: 999,
+                  step: 1,
+                  inputmode: "numeric",
+                  placeholder: "2d20+10",
+                  data: { character_form_target: "field", field_key: "age", roll_kind: "age" },
+                  class: "field-input min-w-0 flex-1 font-mono" %>
+            <button type="button"
+                    data-action="click->character-form#rollField"
+                    data-field-key="age"
+                    data-roll-kind="age"
+                    data-field-label="Age"
+                    aria-label="Roll for Age (2d20+10)"
+                    title="Roll Age (2d20+10)"
+                    class="btn btn-secondary btn-sm shrink-0 px-2.5">
+              <%= dice_icon(classes: "h-4 w-4") %>
+              <span>Roll</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <%# Attributes & Resources %>
+    <section class="panel space-y-4 p-5">
+      <h2 class="section-title">Attributes &amp; Resources</h2>
+
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <% attribute_fields.each do |spec| %>
+          <div>
+            <div class="flex items-baseline justify-between gap-2">
+              <%= f.label spec[:attr], spec[:label], class: "field-label" %>
+              <span class="font-mono text-[10px] uppercase tracking-wider text-ink-subtle"><%= spec[:dice_label] %></span>
+            </div>
+            <div class="mt-1.5 flex items-stretch gap-1.5">
+              <%= f.number_field spec[:attr],
+                    required: true,
+                    min: 1,
+                    max: 99,
+                    step: 1,
+                    inputmode: "numeric",
+                    placeholder: spec[:dice_label],
+                    data: { character_form_target: "field", field_key: spec[:key], roll_kind: spec[:roll_kind] },
+                    class: "field-input min-w-0 flex-1 font-mono" %>
+              <button type="button"
+                      data-action="click->character-form#rollField"
+                      data-field-key="<%= spec[:key] %>"
+                      data-roll-kind="<%= spec[:roll_kind] %>"
+                      data-field-label="<%= spec[:short_label] %>"
+                      aria-label="Roll for <%= spec[:short_label] %> (<%= spec[:dice_label] %>)"
+                      title="Roll <%= spec[:short_label] %> (<%= spec[:dice_label] %>)"
+                      class="btn btn-secondary btn-sm shrink-0 px-2.5">
+                <%= dice_icon(classes: "h-4 w-4") %>
+                <span>Roll</span>
+              </button>
+            </div>
+            <% if spec[:attr] == :control_base && character.persisted? && character.installed_cyberware_count > 0 %>
+              <p class="mt-1 text-xs text-ink-muted">
+                <%= character.installed_cyberware_count %> installed cyberware reduces Max CTL by <%= character.installed_cyberware_count %>.
+              </p>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <div class="flex items-baseline justify-between gap-2">
+            <%= f.label :stamina_max, "Max Stamina", class: "field-label" %>
+            <span class="font-mono text-[10px] uppercase tracking-wider text-ink-subtle">1d6</span>
+          </div>
+          <div class="mt-1.5 flex items-stretch gap-1.5">
+            <%= f.number_field :stamina_max,
+                  required: true,
+                  min: 1,
+                  max: 99,
+                  step: 1,
+                  inputmode: "numeric",
+                  placeholder: "1d6",
+                  data: { character_form_target: "field", field_key: "stamina_max", roll_kind: "1d6" },
+                  class: "field-input min-w-0 flex-1 font-mono" %>
+            <button type="button"
+                    data-action="click->character-form#rollField"
+                    data-field-key="stamina_max"
+                    data-roll-kind="1d6"
+                    data-field-label="Max Stamina"
+                    aria-label="Roll for Max Stamina (1d6)"
+                    title="Roll Max Stamina (1d6)"
+                    class="btn btn-secondary btn-sm shrink-0 px-2.5">
+              <%= dice_icon(classes: "h-4 w-4") %>
+              <span>Roll</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-baseline justify-between gap-2">
+            <%= f.label :gold, "Creds", class: "field-label" %>
+            <span class="font-mono text-[10px] uppercase tracking-wider text-ink-subtle">3d6 &times; 20</span>
+          </div>
+          <div class="mt-1.5 flex items-stretch gap-1.5">
+            <%= f.number_field :gold,
+                  required: true,
+                  min: 0,
+                  step: 1,
+                  inputmode: "numeric",
+                  placeholder: "3d6 x 20",
+                  data: { character_form_target: "field", field_key: "gold", roll_kind: "creds" },
+                  class: "field-input min-w-0 flex-1 font-mono" %>
+            <button type="button"
+                    data-action="click->character-form#rollField"
+                    data-field-key="gold"
+                    data-roll-kind="creds"
+                    data-field-label="Creds"
+                    aria-label="Roll for Creds (3d6 × 20)"
+                    title="Roll Creds (3d6 × 20)"
+                    class="btn btn-secondary btn-sm shrink-0 px-2.5">
+              <%= dice_icon(classes: "h-4 w-4") %>
+              <span>Roll</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <%# Character Traits %>
+    <section class="panel space-y-4 p-5">
+      <div class="flex items-baseline justify-between gap-2">
+        <h2 class="section-title">Character Traits</h2>
+        <span class="font-mono text-[10px] uppercase tracking-wider text-ink-subtle">d10 · optional</span>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <% Character::Traits::TRAITS.each do |trait| %>
+          <% trait_label = trait.humanize %>
+          <div>
+            <div class="flex items-baseline justify-between gap-2">
+              <%= f.label trait, trait_label, class: "field-label" %>
+              <span class="font-mono text-[10px] uppercase tracking-wider text-ink-subtle">d10</span>
+            </div>
+            <div class="mt-1.5 flex items-stretch gap-1.5">
+              <%= f.text_field trait,
+                    maxlength: 80,
+                    list: "trait_options_#{trait}",
+                    placeholder: "Enter or roll...",
+                    data: { character_form_target: "field", field_key: trait, roll_kind: "trait" },
+                    class: "field-input min-w-0 flex-1" %>
+              <datalist id="trait_options_<%= trait %>">
+                <% Character::Traits::TRAIT_TABLES[trait].each do |option| %>
+                  <option value="<%= option %>"></option>
+                <% end %>
+              </datalist>
+              <button type="button"
+                      data-action="click->character-form#rollField"
+                      data-field-key="<%= trait %>"
+                      data-roll-kind="trait"
+                      data-field-label="<%= trait_label %>"
+                      aria-label="Roll for <%= trait_label %> (d10)"
+                      title="Roll <%= trait_label %> (d10)"
+                      class="btn btn-secondary btn-sm shrink-0 px-2.5">
+                <%= dice_icon(classes: "h-4 w-4") %>
+                <span>Roll</span>
+              </button>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    </section>
+
+    <%# Bonds %>
+    <section class="panel space-y-3 p-5">
+      <div class="flex items-baseline justify-between gap-2">
+        <%= f.label :bond, "Bonds", class: "field-label" %>
+        <span class="font-mono text-[10px] uppercase tracking-wider text-ink-subtle">optional</span>
+      </div>
+      <%= f.text_area :bond,
+            rows: 2,
+            maxlength: 500,
+            placeholder: "Optional bonds, ties, or obligations (one per line)...",
+            class: "field-input" %>
+    </section>
+
+    <div class="flex flex-wrap items-center justify-end gap-3">
+      <%= link_to "Cancel", cancel_path, class: "btn btn-secondary btn-md" %>
+      <%= f.submit submit_label, class: "btn btn-primary btn-md" %>
+    </div>
+  <% end %>
+</div>

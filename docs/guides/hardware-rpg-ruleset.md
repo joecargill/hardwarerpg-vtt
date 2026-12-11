@@ -25,6 +25,8 @@ This guide captures ruleset mechanics from `../hardwarerpg` that are essential f
     2. **Cyberpsychosis** (`Current CTL = 0`)
     3. **Paralyzed** (`Current AGL = 0`)
     4. **Encumbered** (`Current Stamina = 0`)
+- **Character Traits, Age & Bond:**
+  - At character creation, players can enter or roll **Age** (`2d20+10`), **Creds** (`3d6 × 20`), **Bond**, and eight `d10` **Character Traits** (`Physique`, `Skin`, `Hair`, `Face`, `Speech`, `Clothing`, `Virtue`, `Vice`). Backgrounds are currently WIP.
 
 ---
 

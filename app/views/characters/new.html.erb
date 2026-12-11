@@ -1,6 +1,6 @@
 <% content_for :title, "New Character — #{@party.name} — Terminal" %>
 
-<div data-controller="character-creator" class="mx-auto max-w-3xl space-y-6">
+<div class="mx-auto max-w-3xl space-y-6">
   <header class="border-b border-line pb-4">
     <%= link_to party_path(@party),
           class: "link-subtle inline-flex items-center gap-1.5 text-xs font-medium" do %>
@@ -8,204 +8,23 @@
       <span><%= @party.name %></span>
     <% end %>
 
-    <div class="mt-1 flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <h1 class="page-title">New Character</h1>
-        <p class="mt-0.5 text-xs text-ink-muted">
-          <% if @membership&.game_master? %>
-            Created unassigned so any player can adopt them.
-          <% else %>
-            Created and assigned to <%= Current.user.display_name %>.
-          <% end %>
-        </p>
-      </div>
+    <div class="mt-1">
+      <h1 class="page-title">New Character</h1>
+      <p class="mt-0.5 text-xs text-ink-muted">
+        <% if @membership&.game_master? %>
+          Created unassigned so any player can adopt them.
+        <% else %>
+          Created and assigned to <%= Current.user.display_name %>.
+        <% end %>
+      </p>
     </div>
   </header>
 
-  <% if @character&.errors&.any? %>
-    <div role="alert" class="alert-danger">
-      <ul class="list-disc space-y-0.5 pl-4">
-        <% @character.errors.full_messages.each do |message| %>
-          <li><%= message %></li>
-        <% end %>
-      </ul>
-    </div>
-  <% end %>
-
-  <section class="panel space-y-4 p-5">
-    <%= form_with url: party_characters_path(@party), method: :post, scope: :character, id: "character_create_form", class: "space-y-4" do |f| %>
-      <%= hidden_field_tag :draft_token, @draft.to_token %>
-
-      <div>
-        <%= f.label :name, "Character Name", class: "field-label" %>
-        <%= f.text_field :name,
-              value: @draft.name,
-              required: true,
-              autofocus: true,
-              placeholder: "e.g. Kira Vance, Mateo Silva...",
-              data: {
-                character_creator_target: "nameInput",
-                action: "input->character-creator#syncName"
-              },
-              class: "field-input mt-1.5 py-2.5 text-base" %>
-      </div>
-    <% end %>
-
-    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-      <%= form_with url: new_party_character_path(@party), method: :get, class: "block" do %>
-        <%= hidden_field_tag :name, @draft.name, id: "reroll_character_name", data: { character_creator_target: "rerollName" } %>
-        <button type="submit" class="btn btn-secondary btn-md w-full min-h-12">
-          Re-roll Character
-        </button>
-      <% end %>
-
-      <button type="submit" form="character_create_form" class="btn btn-primary btn-md w-full min-h-12">
-        Confirm
-      </button>
-    </div>
-  </section>
-
-  <%# Rolled Attributes, Stamina, Armor, Buffer, and Creds %>
-  <section aria-label="Rolled Stats" class="space-y-3">
-    <div class="flex items-center justify-between">
-      <h2 class="section-title">Attributes &amp; Resources</h2>
-      <div class="inline-flex items-center gap-1.5 font-mono text-sm font-bold text-ink">
-        <span><%= format_exact_creds(@draft.gold) %></span>
-        <span class="text-xs uppercase tracking-wider text-ink-muted">Creds</span>
-      </div>
-    </div>
-
-    <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-      <div class="stat-tile">
-        <span class="kicker">BOD</span>
-        <div class="mt-2 text-center font-mono">
-          <span class="text-xl font-bold text-ink"><%= @draft.body_base %></span>
-          <span class="text-xs text-ink-subtle">/ <%= @draft.body_base %></span>
-        </div>
-        <span class="mt-1.5 font-mono text-[10px] uppercase tracking-wider text-ink-subtle">Base <%= @draft.body_base %></span>
-      </div>
-
-      <div class="stat-tile">
-        <span class="kicker">AGL</span>
-        <div class="mt-2 text-center font-mono">
-          <span class="text-xl font-bold text-ink"><%= @draft.agility_base %></span>
-          <span class="text-xs text-ink-subtle">/ <%= @draft.agility_base %></span>
-        </div>
-        <span class="mt-1.5 font-mono text-[10px] uppercase tracking-wider text-ink-subtle">Base <%= @draft.agility_base %></span>
-      </div>
-
-      <div class="stat-tile">
-        <span class="kicker">CTL</span>
-        <div class="mt-2 text-center font-mono">
-          <span class="text-xl font-bold text-ink"><%= @draft.effective_control_max %></span>
-          <span class="text-xs text-ink-subtle">/ <%= @draft.effective_control_max %></span>
-        </div>
-        <span class="mt-1.5 font-mono text-[10px] uppercase tracking-wider text-ink-subtle">Base <%= @draft.control_base %></span>
-      </div>
-
-      <div class="stat-tile">
-        <span class="kicker text-ink">Stamina</span>
-        <div class="mt-2 text-center font-mono">
-          <span class="text-xl font-bold text-ink"><%= @draft.stamina_max %></span>
-          <span class="text-xs text-ink-subtle">/ <%= @draft.stamina_max %></span>
-        </div>
-        <span class="mt-1.5 font-mono text-[10px] uppercase tracking-wider text-ink-subtle">Cur / Max</span>
-      </div>
-
-      <div class="stat-tile">
-        <span class="inline-flex items-center gap-1 font-mono text-xs font-bold uppercase tracking-widest text-armor-ink">
-          <%= shield_icon(classes: "h-3.5 w-3.5") %>
-          <span>Armor</span>
-        </span>
-        <div class="mt-2 text-center font-mono">
-          <span class="text-xl font-bold text-ink"><%= @draft.armor %></span>
-          <span class="text-xs text-ink-subtle">/ <%= Character::Stats::MAX_ARMOR %></span>
-        </div>
-        <span class="mt-1.5 font-mono text-[10px] uppercase tracking-wider text-ink-subtle">From Gear</span>
-      </div>
-
-      <div class="stat-tile">
-        <span class="inline-flex items-center gap-1 font-mono text-xs font-bold uppercase tracking-widest text-buffer-ink">
-          <%= buffer_icon(classes: "h-3.5 w-3.5") %>
-          <span>Buffer</span>
-        </span>
-        <div class="mt-2 text-center font-mono">
-          <span class="text-xl font-bold text-ink"><%= @draft.buffer %></span>
-          <span class="text-xs text-ink-subtle">/ <%= Character::Stats::MAX_BUFFER %></span>
-        </div>
-        <span class="mt-1.5 font-mono text-[10px] uppercase tracking-wider text-ink-subtle">From Gear</span>
-      </div>
-    </div>
-  </section>
-
-  <%# Rolled Installed Cyberware %>
-  <section aria-label="Starting Installed Cyberware" class="panel space-y-3 p-4">
-    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
-      <div class="flex items-center gap-2">
-        <h2 class="section-title">Installed Cyberware</h2>
-        <span class="font-mono text-xs text-ink-muted">
-          <%= @draft.installed_cyberware_items.size %>
-        </span>
-      </div>
-      <span class="font-mono text-xs font-semibold text-ink">
-        -<%= @draft.installed_cyberware_items.size %> Max CTL
-      </span>
-    </div>
-
-    <div class="divide-y divide-line">
-      <% @draft.installed_cyberware_items.each do |entry| %>
-        <div class="py-2.5 first:pt-0 last:pb-0">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-sm font-medium text-ink"><%= entry.name %></span>
-            <% if entry.traits_summary.present? %>
-              <span class="font-mono text-xs text-cyberware-ink"><%= entry.traits_summary %></span>
-            <% end %>
-          </div>
-          <% if entry.trigger_effect.present? %>
-            <p class="mt-1 text-xs text-trigger-ink">Trigger: <%= entry.trigger_effect %></p>
-          <% end %>
-          <% if entry.description.present? %>
-            <p class="mt-1 text-xs text-ink-muted"><%= entry.description %></p>
-          <% end %>
-        </div>
-      <% end %>
-    </div>
-  </section>
-
-  <%# Rolled Starting Pack & Petty Items %>
-  <section aria-label="Starting Pack" class="panel space-y-3 p-4">
-    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
-      <h2 class="section-title">Starting Pack</h2>
-      <span class="font-mono text-xs font-semibold text-ink-muted">
-        <%= @draft.occupied_slot_count %> / <%= Container::CHARACTER_PACK_CAPACITY %> slots
-      </span>
-    </div>
-
-    <div class="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
-      <% @draft.pack_items.each do |entry| %>
-        <div class="py-1.5">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-sm font-medium text-ink"><%= entry.name %></span>
-            <% if entry.bulky %>
-              <span class="badge badge-cyberware">2 slots</span>
-            <% end %>
-          </div>
-          <% if entry.traits_summary.present? %>
-            <p class="mt-1 font-mono text-[11px] text-ink-muted"><%= entry.traits_summary %></p>
-          <% end %>
-        </div>
-      <% end %>
-    </div>
-
-    <div class="border-t border-line pt-3">
-      <span class="field-label">Petty Items</span>
-      <div class="mt-2 flex flex-wrap gap-x-3 gap-y-1">
-        <% @draft.petty_items.each do |entry| %>
-          <span class="text-xs text-ink">
-            <%= entry.name %>
-          </span>
-        <% end %>
-      </div>
-    </div>
-  </section>
+  <%= render "characters/form",
+        character: @character,
+        url: party_characters_path(@party),
+        method: :post,
+        cancel_path: party_path(@party),
+        submit_label: "Create Character",
+        show_roll_all: true %>
 </div>

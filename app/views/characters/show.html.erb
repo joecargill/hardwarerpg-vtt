@@ -31,6 +31,12 @@
 
       <div class="flex shrink-0 items-center gap-2">
         <%= render "characters/status_alert", character: @character, id: dom_id(@character, :status_alert) %>
+        <% if @character.manageable_by?(Current.user) %>
+          <%= link_to edit_character_path(@character), class: "btn btn-secondary btn-sm" do %>
+            <%= edit_icon(classes: "h-3.5 w-3.5") %>
+            <span>Edit</span>
+          <% end %>
+        <% end %>
         <% if @character.unassigned? && @membership&.player? %>
           <%= button_to "Adopt Character", character_assignment_path(@character), method: :post,
                 class: "btn btn-primary btn-sm" %>
@@ -56,6 +62,41 @@
             trashed_count: @trashed_count,
             viewer_membership: @membership %>
     </div>
+  </div>
+
+  <% trait_items = @character.trait_list_items %>
+  <% bond_items = @character.bond_list_items %>
+  <div class="grid grid-cols-1 gap-8 border-t border-line pt-6 md:grid-cols-2">
+    <section id="<%= dom_id(@character, :traits) %>" aria-label="Traits" class="space-y-3">
+      <h2 class="section-title border-b border-line pb-2">Traits</h2>
+
+      <% if trait_items.any? %>
+        <ul class="divide-y divide-line">
+          <% trait_items.each do |label, value, mono| %>
+            <li class="flex items-baseline justify-between gap-4 py-2 first:pt-0 last:pb-0">
+              <span class="kicker shrink-0"><%= label %></span>
+              <span class="text-right text-sm font-medium text-ink <%= 'font-mono tabular-nums' if mono %>"><%= value %></span>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p class="text-sm text-ink-muted">No traits set.</p>
+      <% end %>
+    </section>
+
+    <section id="<%= dom_id(@character, :bonds) %>" aria-label="Bonds" class="space-y-3">
+      <h2 class="section-title border-b border-line pb-2">Bonds</h2>
+
+      <% if bond_items.any? %>
+        <ul class="divide-y divide-line">
+          <% bond_items.each do |entry| %>
+            <li class="py-2 text-sm text-ink first:pt-0 last:pb-0"><%= entry %></li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p class="text-sm text-ink-muted">No bonds set.</p>
+      <% end %>
+    </section>
   </div>
 
   <%# Sticky Tap-to-Move Banner %>

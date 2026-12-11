@@ -17,7 +17,8 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_select "a", text: /All Parties/, count: 0
     assert_select "header span.kicker", text: "Game Master", count: 0
     assert_select "header span.kicker", text: "Player", count: 0
-    assert_select "header a[href='#{new_party_character_path(@party)}']", text: "+ Add Character"
+    assert_select "header details a[href='#{new_party_character_path(@party)}']", text: /Blank Character/
+    assert_select "header details a[href='#{new_party_character_path(@party, mode: "generated")}']", text: /Generated Character/
     assert_select "header details summary[aria-label='Open navigation menu'] svg"
     assert_select "[data-section-toggle-key-value='party-#{@party.id}-members'] a[href='#{party_trash_path(@party)}']", text: /Trash/
     assert_select "[data-section-toggle-key-value='party-#{@party.id}-storage'] h2", text: /Shared Storage\s*\(0\/38\)/

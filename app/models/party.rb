@@ -46,11 +46,26 @@ class Party < ApplicationRecord
     membership_for(user)&.player? || false
   end
 
-  def build_character_for(user:, **attributes)
-    raise ArgumentError, "User is not a member of this party" unless member?(user)
+  def build_blank_character_for(user:)
+    characters.new(
+      user: assigned_character_user(user),
+      body_base: nil,
+      agility_base: nil,
+      control_base: nil,
+      stamina_max: nil,
+      gold: nil,
+      age: nil
+    )
+  end
 
-    assigned_user = player?(user) ? user : nil
-    characters.new(Character.roll_stats.merge(attributes).merge(user: assigned_user))
+  def build_generated_character_for(user:)
+    characters.new(Character.roll_profile.merge(user: assigned_character_user(user)))
+  end
+
+  def build_character_for(user:, **attributes)
+    character = characters.new(Character.roll_stats.merge(user: assigned_character_user(user)))
+    character.assign_profile_attributes(attributes)
+    character
   end
 
   def active_invite
@@ -105,4 +120,11 @@ class Party < ApplicationRecord
       position: next_position
     )
   end
+
+  private
+    def assigned_character_user(user)
+      raise ArgumentError, "User is not a member of this party" unless member?(user)
+
+      player?(user) ? user : nil
+    end
 end

@@ -27,7 +27,7 @@ Rails.application.routes.draw do
     resources :containers, only: %i[ new create edit update destroy ]
   end
 
-  resources :characters, only: %i[ index show ] do
+  resources :characters, only: %i[ index show edit update ] do
     resource :assignment, only: %i[ create destroy ], module: :characters
     resource :cyberware_installation, only: %i[ new create ], module: :characters
     resource :gold, only: %i[ edit update ], module: :characters

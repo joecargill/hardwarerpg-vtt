@@ -229,4 +229,14 @@ module IconHelper
       )
     end
   end
+
+  def dice_icon(classes: "h-4 w-4")
+    tag.svg(class: classes, viewBox: "0 0 20 20", fill: "currentColor", aria: { hidden: true }) do
+      tag.path(
+        "fill-rule": "evenodd",
+        "clip-rule": "evenodd",
+        d: "M3 3h14v14H3V3zm1.5 1.5v11h11v-11h-11zm2.25 1.75a1 1 0 110 2 1 1 0 010-2zm6.5 0a1 1 0 110 2 1 1 0 010-2zM10 9a1 1 0 110 2 1 1 0 010-2zm-3.25 3.75a1 1 0 110 2 1 1 0 010-2zm6.5 0a1 1 0 110 2 1 1 0 010-2z"
+      )
+    end
+  end
 end

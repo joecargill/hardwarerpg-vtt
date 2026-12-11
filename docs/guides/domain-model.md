@@ -28,7 +28,7 @@ Quick reference for the core domain models and rules in **Hardware RPG VTT**. Se
   - Exposes `Party.create_with_game_master`, role helpers (`member?`, `game_master?`, `player?`), `build_character_for`, `generate_invite!`, `revoke_active_invite!`, `remove_player!`, `trashed_items`, and `create_container_from_preset!`.
 
 - **`Character`** (`app/models/character.rb`)
-  - Includes `GoldHolder` and `Character::Stats` (`body`, `agility`, `control` with `*_base`/`*_max`/current, plus `stamina` with `stamina_max`; rolled as `3d6` for attributes and `1d6` for Stamina via `Character.roll_stats`).
+  - Includes `GoldHolder`, `Character::Stats` (`body`, `agility`, `control` with `*_base`/`*_max`/current, plus `stamina` with `stamina_max`; rolled as `3d6` for attributes and `1d6` for Stamina via `Character.roll_stats`), and `Character::Traits` (optional `age` rolled as `2d20+10`, 8 `d10` traits: `physique`, `skin`, `hair`, `face`, `speech`, `clothing`, `virtue`, `vice`, and `bond`).
   - `belongs_to :party, touch: true` and optional `belongs_to :user`.
   - Automatically creates two owned containers via `after_create :create_default_containers!`:
     - `has_one :pack` (`kind: "pack"`, `capacity: 10`)
@@ -38,7 +38,7 @@ Quick reference for the core domain models and rules in **Hardware RPG VTT**. Se
   - `status_alert` (`Character::Stats#status_alert`) returns the highest-priority condition alert (`Dead` for `BOD = 0` > `Cyberpsychosis` for `CTL = 0` > `Paralyzed` for `AGL = 0` > `Encumbered` for `Stamina = 0`).
   - `max_stat("control")` subtracts `installed_cyberware_count` from `control_max` (clamped at `>= 0`).
   - `armor` and `buffer` compute `[highest_base + sum_bonus, 3].min` independently across active equipped non-cyberware pack items (`equipped: true`) and active `installed_cyberware` items (`MAX_ARMOR = 3`, `MAX_BUFFER = 3`).
-  - `Character::Draft` (`app/models/character/draft.rb`) handles full-page character creation: rolls starting attributes, Stamina, Creds, installed cyberware, and starter pack/petty items from `CatalogItem`, signs the preview state into a `draft_token`, and persists the confirmed character with starter pack protection items equipped.
+  - Supports blank or generated full-page character creation (`new_party_character_path` / `?mode=generated`) with per-field roll buttons and editable stats/creds/traits (without starter inventory or cyberware), plus owner/GM Character Edit (`edit_character_path`, `Character#update_profile`) accessible from the Character View.
 
 - **`Container`** (`app/models/container.rb`)
   - `belongs_to :party, touch: true` and `belongs_to :owner, polymorphic: true` (`Character` or `Party`).

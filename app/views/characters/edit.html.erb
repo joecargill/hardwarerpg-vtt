@@ -1,0 +1,26 @@
+<% content_for :title, "Edit #{@character.name} — Terminal" %>
+
+<div class="mx-auto max-w-3xl space-y-6">
+  <header class="border-b border-line pb-4">
+    <%= link_to character_path(@character),
+          class: "link-subtle inline-flex items-center gap-1.5 text-xs font-medium" do %>
+      <span aria-hidden="true">&larr;</span>
+      <span><%= @character.name %></span>
+    <% end %>
+
+    <div class="mt-1">
+      <h1 class="page-title">Edit Character</h1>
+      <p class="mt-0.5 text-xs text-ink-muted">
+        <%= @character.name %> &middot; <%= @character.party.name %>
+      </p>
+    </div>
+  </header>
+
+  <%= render "characters/form",
+        character: @character,
+        url: character_path(@character),
+        method: :patch,
+        cancel_path: character_path(@character),
+        submit_label: "Save Changes",
+        show_roll_all: false %>
+</div>

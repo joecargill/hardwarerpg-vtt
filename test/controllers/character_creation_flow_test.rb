@@ -4,80 +4,160 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
   setup do
     @party = parties(:iron_lanterns)
     @alice = users(:alice)
+    @bob = users(:bob)
     @gm = users(:gm)
+    @outsider = users(:outsider)
+    @bram = characters(:bram)
+    @lyra = characters(:lyra)
+    @pip = characters(:pip)
   end
 
-  test "all Character::Draft starter keys exist in CatalogItem" do
-    keys = (
-      Character::Draft::STARTER_WEAPONS +
-      Character::Draft::AMMO_BY_GROUP.values +
-      Character::Draft::STARTER_ARMOR +
-      Character::Draft::STARTER_MEDICAL +
-      Character::Draft::STARTER_GEAR +
-      Character::Draft::STARTER_PETTY +
-      Character::Draft::STARTER_CYBERWARE
-    ).uniq
-
-    keys.each do |key|
-      assert_not_nil CatalogItem.find(key), "Expected CatalogItem #{key} to exist"
-    end
-  end
-
-  test "party page links + Add Character to the full-page character creator" do
+  test "party page + Add Character menu offers blank and generated creation links" do
     sign_in_as(@alice)
     get party_path(@party)
     assert_response :success
-    assert_select "a[href='#{new_party_character_path(@party)}']", text: "+ Add Character"
+
+    assert_select "header details summary", text: "+ Add Character"
+    assert_select "header details a[href='#{new_party_character_path(@party)}']", text: /Blank Character/
+    assert_select "header details a[href='#{new_party_character_path(@party, mode: "generated")}']", text: /Generated Character/
     assert_select "form[action='#{party_characters_path(@party)}']", count: 0
   end
 
-  test "full-page character creator previews rolled character, supports re-roll preserving name, and confirms creation" do
+  test "blank character creation page renders empty editable fields with per-field roll buttons and no backgrounds or inventory" do
     sign_in_as(@alice)
-
     get new_party_character_path(@party)
     assert_response :success
+
     assert_select "h1", text: "New Character"
+    assert_select "button[data-action='click->character-form#rollAll']", text: /Roll All/
     assert_select "input[name='character[name]'][required]"
-    assert_select "button", text: "Re-roll Character"
-    assert_select "button", text: "Confirm"
+    assert_select "input[name='character[body_base]'][required]"
+    assert_select "input[name='character[agility_base]'][required]"
+    assert_select "input[name='character[control_base]'][required]"
+    assert_select "input[name='character[stamina_max]'][required]"
+    assert_select "input[name='character[gold]'][required]"
+    assert_select "input[name='character[age]']"
+    assert_select "textarea[name='character[bond]']"
 
-    # Re-roll preserves typed name
-    get new_party_character_path(@party), params: { name: "Kira Vance" }
+    %w[ body_base agility_base control_base stamina_max gold age ].each do |field_key|
+      assert_select "input[name='character[#{field_key}]']" do |inputs|
+        assert_nil inputs.first["value"], "Expected #{field_key} to start blank"
+      end
+      assert_select "button[data-action='click->character-form#rollField'][data-field-key='#{field_key}']"
+    end
+
+    Character::Traits::TRAITS.each do |trait|
+      assert_select "input[name='character[#{trait}]'][list='trait_options_#{trait}']"
+      assert_select "datalist#trait_options_#{trait} option", count: 10
+      assert_select "button[data-action='click->character-form#rollField'][data-field-key='#{trait}']"
+    end
+
+    assert_no_match(/Background/i, response.body)
+    assert_select "h2", text: /Starting Pack|Installed Cyberware/, count: 0
+  end
+
+  test "generated character creation page pre-fills rolled stats, creds, age, and traits with empty name" do
+    sign_in_as(@alice)
+    get new_party_character_path(@party), params: { mode: "generated" }
     assert_response :success
-    assert_select "input[name='character[name]'][value='Kira Vance']"
 
-    token = css_select("input[name='draft_token']").first["value"]
-    draft = Character::Draft.from_token(token, name: "Kira Vance")
+    name_input = css_select("input[name='character[name]']").first
+    assert_nil name_input["value"]
+
+    %w[ body_base agility_base control_base ].each do |attr|
+      val = css_select("input[name='character[#{attr}]']").first["value"].to_i
+      assert_includes 3..18, val
+    end
+
+    stamina_val = css_select("input[name='character[stamina_max]']").first["value"].to_i
+    assert_includes 1..6, stamina_val
+
+    creds_val = css_select("input[name='character[gold]']").first["value"].to_i
+    assert_includes 60..360, creds_val
+    assert_equal 0, creds_val % 20
+
+    age_val = css_select("input[name='character[age]']").first["value"].to_i
+    assert_includes 12..50, age_val
+
+    Character::Traits::TRAITS.each do |trait|
+      trait_val = css_select("input[name='character[#{trait}]']").first["value"]
+      assert_includes Character::Traits::TRAIT_TABLES[trait], trait_val
+    end
+  end
+
+  test "creating a character persists edited stats, creds, age, traits, and bond with empty inventory" do
+    sign_in_as(@alice)
 
     assert_difference -> { @party.characters.count }, 1 do
       post party_characters_path(@party), params: {
-        draft_token: token,
-        character: { name: "Kira Vance" }
+        character: {
+          name: "Kira Vance",
+          body_base: 14,
+          agility_base: 16,
+          control_base: 11,
+          stamina_max: 5,
+          gold: 240,
+          age: 27,
+          physique: "Lanky",
+          skin: "Tattooed",
+          hair: "Braided",
+          face: "Sharp",
+          speech: "Precise",
+          clothing: "Frayed",
+          virtue: "Cautious",
+          vice: "Nervous",
+          bond: "Owes a favor to Fixer Rook."
+        }
       }
     end
 
-    assert_redirected_to party_path(@party)
     kira = @party.characters.find_by!(name: "Kira Vance")
+    assert_redirected_to character_path(kira)
     assert_equal @alice, kira.user
-    assert_equal draft.body_base, kira.body_base
-    assert_equal draft.agility_base, kira.agility_base
-    assert_equal draft.control_base, kira.control_base
-    assert_equal draft.effective_control_max, kira.max_stat("control")
-    assert_equal draft.stamina_max, kira.stamina_max
-    assert_equal draft.gold, kira.gold
-    assert_equal draft.installed_cyberware_items.map(&:name), kira.installed_cyberware.items.active.order(:id).map(&:name)
-    assert_equal draft.pack_items.map(&:name), kira.pack.items.active.slotted.order(:id).map(&:name)
-    assert_equal draft.petty_items.map(&:name), kira.pack.items.active.petty.order(:id).map(&:name)
+    assert_equal 14, kira.body
+    assert_equal 14, kira.body_base
+    assert_equal 14, kira.body_max
+    assert_equal 16, kira.agility
+    assert_equal 16, kira.agility_base
+    assert_equal 16, kira.agility_max
+    assert_equal 11, kira.control
+    assert_equal 11, kira.control_base
+    assert_equal 11, kira.control_max
+    assert_equal 5, kira.stamina
+    assert_equal 5, kira.stamina_max
+    assert_equal 240, kira.gold
+    assert_equal 27, kira.age
+    assert_equal "Lanky", kira.physique
+    assert_equal "Owes a favor to Fixer Rook.", kira.bond
+    assert_equal 0, kira.pack.items.active.count
+    assert_equal 0, kira.installed_cyberware.items.active.count
+
+    follow_redirect!
+    assert_response :success
+    assert_select "section#traits_character_#{kira.id}:not(.panel)" do
+      assert_select "h2", text: "Traits"
+      assert_select "ul li", text: /Age.*27/
+      assert_select "ul li", text: /Physique.*Lanky/
+    end
+    assert_select "section#bonds_character_#{kira.id}:not(.panel)" do
+      assert_select "h2", text: "Bonds"
+      assert_select "ul li", text: "Owes a favor to Fixer Rook."
+    end
   end
 
-  test "GM confirming character creation creates an unassigned character" do
+  test "GM creating a character leaves it unassigned" do
     sign_in_as(@gm)
-    draft = Character::Draft.roll(name: "Mateo Silva")
 
     assert_difference -> { @party.characters.count }, 1 do
       post party_characters_path(@party), params: {
-        draft_token: draft.to_token,
-        character: { name: "Mateo Silva" }
+        character: {
+          name: "Mateo Silva",
+          body_base: 12,
+          agility_base: 10,
+          control_base: 13,
+          stamina_max: 4,
+          gold: 120
+        }
       }
     end
 
@@ -85,22 +165,140 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     assert mateo.unassigned?
   end
 
-  test "blank name re-renders character creator with 422 and preserves rolled draft" do
+  test "invalid character creation re-renders form with 422, single field errors, and preserved input" do
     sign_in_as(@alice)
-    draft = Character::Draft.roll
 
     assert_no_difference -> { @party.characters.count } do
       post party_characters_path(@party), params: {
-        draft_token: draft.to_token,
-        character: { name: "   " }
+        character: {
+          name: "   ",
+          body_base: "",
+          agility_base: 15,
+          control_base: 12,
+          stamina_max: 4,
+          gold: 100,
+          age: 29
+        }
       }
     end
 
     assert_response :unprocessable_entity
     assert_select "[role='alert']", text: /Name can't be blank/
-    returned_token = css_select("input[name='draft_token']").first["value"]
-    returned_draft = Character::Draft.from_token(returned_token)
-    assert_equal draft.body_base, returned_draft.body_base
-    assert_equal draft.pack_item_keys, returned_draft.pack_item_keys
+    assert_select "[role='alert']", text: /Base BOD is not a number/
+    assert_select "[role='alert']", text: /Body max/, count: 0
+    assert_select "input[name='character[agility_base]'][value='15']"
+    assert_select "input[name='character[age]'][value='29']"
+  end
+
+  test "Character View shows Edit link only to character owner and GM, and renders empty Traits and Bonds lists" do
+    sign_in_as(@alice)
+    get character_path(@bram)
+    assert_response :success
+    assert_select "header a[href='#{edit_character_path(@bram)}']", text: /Edit/
+    assert_select "#traits_character_#{@bram.id} p", text: "No traits set."
+    assert_select "#bonds_character_#{@bram.id} p", text: "No bonds set."
+
+    get character_path(@lyra)
+    assert_response :success
+    assert_select "header a[href='#{edit_character_path(@lyra)}']", count: 0
+
+    get character_path(@pip)
+    assert_response :success
+    assert_select "header a[href='#{edit_character_path(@pip)}']", count: 0
+
+    sign_in_as(@gm)
+    get character_path(@lyra)
+    assert_response :success
+    assert_select "header a[href='#{edit_character_path(@lyra)}']", text: /Edit/
+  end
+
+  test "owner and GM can edit character profile and stats while other players and outsiders cannot" do
+    @bram.installed_cyberware.add_catalog_item!("cybereyes")
+    @bram.update!(body: 10, control: 7)
+
+    # Owner edits Bram: raise undamaged agility (11 -> 14), raise damaged body (10/14 -> 10/16), raise control (7/8 -> 7/10), lower stamina (5/5 -> 3/3)
+    sign_in_as(@alice)
+    get edit_character_path(@bram)
+    assert_response :success
+    assert_select "h1", text: "Edit Character"
+    assert_select "button[data-action='click->character-form#rollAll']", count: 0
+    assert_select "p", text: /1 installed cyberware reduces Max CTL by 1/
+
+    patch character_path(@bram), params: {
+      character: {
+        name: "Bramwell",
+        body_base: 16,
+        agility_base: 14,
+        control_base: 11,
+        stamina_max: 3,
+        gold: 99,
+        age: 34,
+        physique: "Brawny",
+        bond: "Sworn to protect Lyra."
+      }
+    }
+
+    assert_redirected_to character_path(@bram)
+    @bram.reload
+    assert_equal "Bramwell", @bram.name
+    assert_equal 16, @bram.body_base
+    assert_equal 16, @bram.body_max
+    assert_equal 10, @bram.body
+    assert_equal 14, @bram.agility_base
+    assert_equal 14, @bram.agility_max
+    assert_equal 14, @bram.agility
+    assert_equal 11, @bram.control_base
+    assert_equal 11, @bram.control_max
+    assert_equal 10, @bram.max_stat("control")
+    assert_equal 7, @bram.control
+    assert_equal 3, @bram.stamina_max
+    assert_equal 3, @bram.stamina
+    assert_equal 99, @bram.gold
+    assert_equal 34, @bram.age
+    assert_equal "Brawny", @bram.physique
+    assert_equal "Sworn to protect Lyra.", @bram.bond
+
+    # Invalid edit returns 422 without corrupting stored max/current stats
+    patch character_path(@bram), params: {
+      character: {
+        name: "Bramwell",
+        body_base: "",
+        agility_base: 14,
+        control_base: 11,
+        stamina_max: 3,
+        gold: 99
+      }
+    }
+    assert_response :unprocessable_entity
+    assert_select "[role='alert']", text: /Base BOD is not a number/
+    assert_equal 16, @bram.reload.body_max
+
+    # Another player cannot edit Bram or unassigned Pip
+    sign_in_as(@bob)
+    get edit_character_path(@bram)
+    assert_redirected_to character_path(@bram)
+
+    patch character_path(@bram), params: { character: { name: "Hacked" } }
+    assert_redirected_to character_path(@bram)
+    assert_equal "Bramwell", @bram.reload.name
+
+    get edit_character_path(@pip)
+    assert_redirected_to character_path(@pip)
+
+    # GM can edit any character in the party
+    sign_in_as(@gm)
+    get edit_character_path(@lyra)
+    assert_response :success
+    patch character_path(@lyra), params: { character: { name: "Lyra Prime", gold: 55 } }
+    assert_redirected_to character_path(@lyra)
+    assert_equal "Lyra Prime", @lyra.reload.name
+    assert_equal 55, @lyra.gold
+
+    # Outsider gets 404
+    sign_in_as(@outsider)
+    get edit_character_path(@bram)
+    assert_response :not_found
+    patch character_path(@bram), params: { character: { name: "Intruder" } }
+    assert_response :not_found
   end
 end

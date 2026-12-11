@@ -1,6 +1,8 @@
 class CharactersController < ApplicationController
   before_action :set_party, only: %i[ new create destroy ]
   before_action :require_game_master, only: :destroy
+  before_action :set_character, only: %i[ edit update ]
+  before_action :require_character_manager, only: %i[ edit update ]
 
   def index
     @characters = Current.user.player_characters
@@ -23,29 +25,37 @@ class CharactersController < ApplicationController
 
   def new
     @membership = @party.membership_for(Current.user)
-    @draft = Character::Draft.roll(name: params[:name])
+    @character = if params[:mode] == "generated"
+      @party.build_generated_character_for(user: Current.user)
+    else
+      @party.build_blank_character_for(user: Current.user)
+    end
   end
 
   def create
-    if params[:draft_token].present?
-      @draft = Character::Draft.from_token(params[:draft_token], name: character_params[:name])
-      @character = @draft.create_for!(party: @party, user: Current.user)
-      redirect_to @party, notice: "#{@character.name} joined #{@party.name}."
+    @character = @party.build_character_for(user: Current.user, **character_params.to_h.symbolize_keys)
+
+    if @character.save
+      redirect_to @character, notice: "#{@character.name} joined #{@party.name}."
     else
-      @character = @party.build_character_for(user: Current.user, **character_params.to_h.symbolize_keys)
-      if @character.save
-        redirect_to @party
-      else
-        redirect_to @party, alert: @character.errors.full_messages.to_sentence
-      end
+      @membership = @party.membership_for(Current.user)
+      render :new, status: :unprocessable_entity
     end
-  rescue ActiveRecord::RecordInvalid => e
-    @character = e.record
+  end
+
+  def edit
+    @party = @character.party
     @membership = @party.membership_for(Current.user)
-    render :new, status: :unprocessable_entity
-  rescue ActiveSupport::MessageVerifier::InvalidSignature
-    redirect_to new_party_character_path(@party, name: character_params[:name]),
-                alert: "Character roll expired. Here is a fresh roll."
+  end
+
+  def update
+    if @character.update_profile(character_params.to_h.symbolize_keys)
+      redirect_to @character, notice: "#{@character.name} updated."
+    else
+      @party = @character.party
+      @membership = @party.membership_for(Current.user)
+      render :edit, status: :unprocessable_entity
+    end
   end
 
   def destroy
@@ -64,13 +74,42 @@ class CharactersController < ApplicationController
       @party = Current.user.parties.find(params[:party_id])
     end
 
+    def set_character
+      @character = Current.user.accessible_characters
+                          .includes(:installed_cyberware, party: :party_memberships)
+                          .find(params[:id])
+    end
+
     def require_game_master
       return if @party.game_master?(Current.user)
 
       redirect_to @party, alert: "Only the Game Master can remove characters.", status: :see_other
     end
 
+    def require_character_manager
+      return if @character.manageable_by?(Current.user)
+
+      redirect_to @character, alert: "You can only modify your own character.", status: :see_other
+    end
+
     def character_params
-      params.require(:character).permit(:name, :gold)
+      params.require(:character).permit(
+        :name,
+        :body_base,
+        :agility_base,
+        :control_base,
+        :stamina_max,
+        :gold,
+        :age,
+        :physique,
+        :skin,
+        :hair,
+        :face,
+        :speech,
+        :clothing,
+        :virtue,
+        :vice,
+        :bond
+      )
     end
 end

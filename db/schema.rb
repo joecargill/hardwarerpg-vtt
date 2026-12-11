@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_27_113400) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_174000) do
   create_table "characters", force: :cascade do |t|
     t.integer "party_id", null: false
     t.string "name", null: false
@@ -29,6 +29,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_113400) do
     t.integer "body_base", default: 10, null: false
     t.integer "agility_base", default: 10, null: false
     t.integer "control_base", default: 10, null: false
+    t.integer "age"
+    t.string "physique"
+    t.string "skin"
+    t.string "hair"
+    t.string "face"
+    t.string "speech"
+    t.string "clothing"
+    t.string "virtue"
+    t.string "vice"
+    t.text "bond"
     t.index ["party_id"], name: "index_characters_on_party_id"
     t.index ["user_id"], name: "index_characters_on_user_id"
   end

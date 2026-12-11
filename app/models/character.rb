@@ -1,6 +1,7 @@
 class Character < ApplicationRecord
   include GoldHolder
   include Character::Stats
+  include Character::Traits
 
   belongs_to :party, touch: true, inverse_of: :characters
   belongs_to :user, optional: true
@@ -9,7 +10,9 @@ class Character < ApplicationRecord
 
   scope :unassigned, -> { where(user_id: nil) }
 
-  validates :name, presence: true
+  normalizes :name, with: ->(value) { value.to_s.strip }
+
+  validates :name, presence: true, length: { maximum: 120 }
   validate :user_must_be_party_player, if: -> { user_id.present? }
 
   after_create :create_default_containers!

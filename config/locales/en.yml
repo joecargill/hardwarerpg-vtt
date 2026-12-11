@@ -29,3 +29,11 @@
 
 en:
   hello: "Hello world"
+  activerecord:
+    attributes:
+      character:
+        gold: "Creds"
+        body_base: "Base BOD"
+        agility_base: "Base AGL"
+        control_base: "Base CTL"
+        stamina_max: "Max Stamina"

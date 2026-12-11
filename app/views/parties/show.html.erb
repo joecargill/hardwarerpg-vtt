@@ -9,9 +9,24 @@
     </div>
 
     <div class="flex flex-wrap items-center gap-2">
-      <%= link_to "+ Add Character",
-            new_party_character_path(@party),
-            class: "btn btn-secondary btn-sm" %>
+      <details class="relative">
+        <summary class="btn btn-secondary btn-sm list-none [&::-webkit-details-marker]:hidden">
+          + Add Character
+        </summary>
+        <div class="popover-panel absolute left-0 z-20 mt-2 w-64 max-w-[calc(100vw-2rem)] space-y-1.5 p-2 sm:left-auto sm:right-0">
+          <%= link_to new_party_character_path(@party),
+                class: "block border border-line-strong bg-surface px-3 py-2 transition hover:bg-control-hover" do %>
+            <span class="block text-sm font-semibold text-ink">Blank Character</span>
+            <span class="mt-0.5 block text-xs text-ink-muted">Start with empty fields</span>
+          <% end %>
+
+          <%= link_to new_party_character_path(@party, mode: "generated"),
+                class: "block border border-line-strong bg-surface px-3 py-2 transition hover:bg-control-hover" do %>
+            <span class="block text-sm font-semibold text-ink">Generated Character</span>
+            <span class="mt-0.5 block text-xs text-ink-muted">Pre-roll stats, creds, age &amp; traits</span>
+          <% end %>
+        </div>
+      </details>
 
       <% if @membership.game_master? %>
         <%= link_to "Manage Party",
