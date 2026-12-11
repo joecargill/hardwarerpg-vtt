@@ -57,7 +57,7 @@ class DemoSandbox
     user = User.find_or_initialize_by(email_address: email_address)
     user.assign_attributes(
       name: name,
-      theme: "system",
+      theme: "light",
       demo: true,
       password: random_password,
       password_confirmation: random_password

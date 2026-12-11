@@ -7,6 +7,7 @@ class DemoSandboxTest < ActiveSupport::TestCase
     assert player.demo?
     assert_equal DemoSandbox::PLAYER_EMAIL, player.email_address
     assert_equal "Demo Player", player.name
+    assert_equal "light", player.theme
 
     gm = User.find_by!(email_address: DemoSandbox::GM_EMAIL)
     teammate = User.find_by!(email_address: DemoSandbox::TEAMMATE_EMAIL)
@@ -61,7 +62,7 @@ class DemoSandboxTest < ActiveSupport::TestCase
     assert_equal 4, new_party.containers.count
     assert_equal 1, new_party.trashed_items.count
     assert_equal "Demo Player", new_player.name
-    assert_equal "system", new_player.theme
+    assert_equal "light", new_player.theme
     assert_nil Session.find_by(id: demo_session.id)
 
     assert User.exists?(real_user.id)

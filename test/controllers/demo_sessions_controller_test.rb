@@ -37,6 +37,7 @@ class DemoSessionsControllerTest < ActionDispatch::IntegrationTest
 
     follow_redirect!
     assert_response :success
+    assert_select "meta[name='color-scheme'][content='light']"
     assert_select "span", text: "Demo Player"
     assert_select "div", text: /Demo Mode/
   end
@@ -91,7 +92,7 @@ class DemoSessionsControllerTest < ActionDispatch::IntegrationTest
     patch profile_path, params: { user: { name: "Hacked Name", theme: "dark" } }
     assert_redirected_to edit_profile_path
     assert_equal "Demo Player", player.reload.name
-    assert_equal "system", player.theme
+    assert_equal "light", player.theme
   end
 
   test "demo user cannot create parties and + New Party button is hidden" do
