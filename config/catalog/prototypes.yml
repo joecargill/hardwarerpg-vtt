@@ -1,0 +1,44 @@
+- key: flatline-engram
+  name: "Flatline Engram"
+  group: null
+  item_category: gear
+  bulky: false
+  petty: false
+  tag_names: []
+  price: null
+  description: "A digitized recording of the personality of a famous dead hacker. Assist with their expertise when connected to your cyberdeck. When using Hacks, roll the stress die twice. Take the lower result for yourself, and the higher result for your target."
+
+- key: experimental-speedware
+  name: "Experimental Speedware"
+  group: null
+  item_category: cyberware
+  cyberware_subtypes: [utility, trigger]
+  trigger_die_sides: 8
+  trigger_effect: "Take both extra movement and action."
+  bulky: false
+  petty: false
+  tag_names: []
+  price: null
+  description: "Military-grade cyberware visibly attached to the exterior of the spine. Always go first in combat, with priority over standard Speedware."
+
+- key: chrome-compressor
+  name: "Chrome Compressor"
+  group: null
+  item_category: cyberware
+  cyberware_subtypes: [utility]
+  bulky: false
+  petty: false
+  tag_names: []
+  price: null
+  description: "Brain-stem signal controller that reduces the neural load caused by cyberware implants. Ignore Max CTL cost of this installed cyberware, and up to three other cyberware."
+
+- key: personality-cloak
+  name: "Personality Cloak"
+  group: null
+  item_category: cyberware
+  cyberware_subtypes: [utility]
+  bulky: false
+  petty: false
+  tag_names: []
+  price: null
+  description: "Full-body hologram tech able to alter skin colour, facial features, voice, and all other features to look and sound identical to a target for which you have a DNA sample. Limited by physical features such as height and body proportions. Disabled upon taking damage."

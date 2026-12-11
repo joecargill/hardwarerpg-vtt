@@ -1,7 +1,7 @@
 require "test_helper"
 
 class CatalogItemTest < ActiveSupport::TestCase
-  test "loads all four catalog YAML files with unique keys" do
+  test "loads all catalog YAML files with unique keys" do
     items = CatalogItem.all
     assert items.any?
     assert_equal CatalogItem::SOURCES, items.map(&:source).uniq
@@ -66,6 +66,7 @@ class CatalogItemTest < ActiveSupport::TestCase
     assert grouped.key?("Equipment")
     assert grouped.key?("Cyberware — Protection")
     assert grouped.key?("Hacks")
+    assert grouped.key?("Prototypes")
 
     kuang = CatalogItem.find("kuang-x20-assault-rifle")
     assert_not_nil kuang
@@ -178,5 +179,14 @@ class CatalogItemTest < ActiveSupport::TestCase
     assert_equal "Telemeter", telemeter.name
     assert_equal 4, telemeter.die_sides
     assert_equal 1500, telemeter.price
+
+    # Prototypes
+    assert_equal "gear", CatalogItem.find("flatline-engram").item_category
+    exp_speed = CatalogItem.find("experimental-speedware")
+    assert_equal "cyberware", exp_speed.item_category
+    assert_equal %w[ utility trigger ], exp_speed.cyberware_subtypes
+    assert_equal 8, exp_speed.trigger_die_sides
+    assert_equal "cyberware", CatalogItem.find("chrome-compressor").item_category
+    assert_equal "cyberware", CatalogItem.find("personality-cloak").item_category
   end
 end

@@ -25,7 +25,7 @@ Items in *Hardware RPG* span six categories (`Gear`, `Weapon`, `Protection`, `Co
    - Players and GMs can install cyberware from the character's Pack, shared party storage, or the catalog (`Characters::CyberwareInstallationsController`) and uninstall it back to an eligible container (`Items::UninstallsController`).
 
 3. **YAML Item Catalog (`CatalogItem`) & View-First `<dialog>` Modal Editor:**
-   - `CatalogItem` (`Data.define`) loads `config/catalog/{armory,equipment,cyberware,hacks}.yml` for form autofill, `Character::Draft`, and `db/seeds.rb`.
+   - `CatalogItem` (`Data.define`) loads `config/catalog/{armory,equipment,cyberware,hacks,prototypes}.yml` for form autofill, `Character::Draft`, and `db/seeds.rb`.
    - Clicking an item opens `<dialog id="item_editor_dialog">` (`GET /items/:id`) showing category, traits, tags, `description`, an inline Equip toggle for pack protection, a `-`/`+` uses stepper (`Items::UsesController#update`), Move/Uninstall/Trash actions, and an **Edit** button (`GET /items/:id/edit`).
 
 ## Consequences

@@ -18,12 +18,13 @@ class CatalogItem < Data.define(
   :description,
   :price
 )
-  SOURCES = %w[ armory equipment cyberware hacks ].freeze
+  SOURCES = %w[ armory equipment cyberware hacks prototypes ].freeze
   SOURCE_LABELS = {
     "armory" => "Armory",
     "equipment" => "Equipment",
     "cyberware" => "Cyberware",
-    "hacks" => "Hacks"
+    "hacks" => "Hacks",
+    "prototypes" => "Prototypes"
   }.freeze
 
   def self.all
