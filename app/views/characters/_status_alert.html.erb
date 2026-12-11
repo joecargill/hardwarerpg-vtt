@@ -1,11 +1,16 @@
-<%# locals: (character:, id: nil) %>
+<%# locals: (character:, id: nil, banner_on_mobile: false) %>
 <% status = character.status_alert %>
 <% if status.present? %>
+  <% layout_classes = if banner_on_mobile
+    "order-last w-full justify-center px-3 py-2 sm:order-none sm:w-auto sm:justify-start sm:px-2.5 sm:py-1"
+  else
+    "px-2.5 py-1"
+  end %>
   <%= tag.span(
         id: id.presence,
         role: "status",
         data: { character_status: true },
-        class: "inline-flex shrink-0 items-center gap-1.5 rounded-inner border border-line-strong bg-accent px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-wider text-accent-ink"
+        class: "inline-flex shrink-0 items-center gap-1.5 rounded-inner border border-line-strong bg-accent font-mono text-xs font-bold uppercase tracking-wider text-accent-ink #{layout_classes}"
       ) do %>
     <%= trigger_icon(classes: "h-3.5 w-3.5 shrink-0") %>
     <span><%= status %></span>

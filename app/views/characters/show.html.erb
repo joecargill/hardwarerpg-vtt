@@ -4,8 +4,8 @@
 <div data-controller="inventory-move" class="mx-auto max-w-5xl space-y-6">
   <%# Top Navigation & Character Header %>
   <header class="border-b border-line pb-4">
-    <div class="flex flex-wrap items-center justify-between gap-4">
-      <div class="flex min-w-0 items-center gap-4">
+    <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-3 sm:flex-nowrap">
+      <div class="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
         <div id="<%= dom_id(@character, :avatar) %>"
              aria-hidden="true"
              class="flex h-16 w-16 shrink-0 items-end justify-center overflow-hidden rounded-inner border border-line-strong bg-surface text-ink-muted sm:h-20 sm:w-20">
@@ -29,19 +29,25 @@
         </div>
       </div>
 
-      <div class="flex shrink-0 items-center gap-2">
-        <%= render "characters/status_alert", character: @character, id: dom_id(@character, :status_alert) %>
-        <% if @character.manageable_by?(Current.user) %>
-          <%= link_to edit_character_path(@character), class: "btn btn-secondary btn-sm" do %>
-            <%= edit_icon(classes: "h-3.5 w-3.5") %>
-            <span>Edit</span>
+      <%= render "characters/status_alert",
+            character: @character,
+            id: dom_id(@character, :status_alert),
+            banner_on_mobile: true %>
+
+      <% if @character.manageable_by?(Current.user) || (@character.unassigned? && @membership&.player?) %>
+        <div class="flex shrink-0 items-center gap-2">
+          <% if @character.manageable_by?(Current.user) %>
+            <%= link_to edit_character_path(@character), class: "btn btn-secondary btn-sm" do %>
+              <%= edit_icon(classes: "h-3.5 w-3.5") %>
+              <span>Edit</span>
+            <% end %>
           <% end %>
-        <% end %>
-        <% if @character.unassigned? && @membership&.player? %>
-          <%= button_to "Adopt Character", character_assignment_path(@character), method: :post,
-                class: "btn btn-primary btn-sm" %>
-        <% end %>
-      </div>
+          <% if @character.unassigned? && @membership&.player? %>
+            <%= button_to "Adopt Character", character_assignment_path(@character), method: :post,
+                  class: "btn btn-primary btn-sm" %>
+          <% end %>
+        </div>
+      <% end %>
     </div>
   </header>
 

@@ -469,7 +469,7 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
       assert_select "#stamina_character_#{@bram.id} [data-stat-current]", text: "0"
     end
     assert_select "turbo-stream[action='replace'][target='status_alert_character_#{@bram.id}']" do
-      assert_select "[role='status'][data-character-status]", text: "Encumbered"
+      assert_select "[role='status'][data-character-status].order-last.w-full", text: "Encumbered"
     end
 
     strain = @bram.pack.items.active.strains.first!
@@ -1121,7 +1121,17 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     @bram.update!(stamina: 0)
     get character_path(@bram)
     assert_response :success
-    assert_select "header #status_alert_character_#{@bram.id}[role='status'][data-character-status]", text: "Encumbered"
+    assert_select "header #status_alert_character_#{@bram.id}[role='status'][data-character-status].order-last.w-full.sm\\:order-none.sm\\:w-auto", text: "Exposed"
+
+    get party_path(@party)
+    assert_response :success
+    assert_select "#character_#{@bram.id} header [role='status'][data-character-status]", text: "Exposed"
+    assert_select "#list_row_character_#{@bram.id} [role='status'][data-character-status]", text: "Exposed"
+
+    10.times { |i| @bram.pack.add_item!(name: "Pack #{i}", slot_position: i) }
+    get character_path(@bram)
+    assert_response :success
+    assert_select "header #status_alert_character_#{@bram.id}[role='status'][data-character-status].order-last.w-full.sm\\:order-none.sm\\:w-auto", text: "Encumbered"
 
     get party_path(@party)
     assert_response :success

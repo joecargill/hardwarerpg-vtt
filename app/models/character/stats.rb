@@ -98,8 +98,10 @@ module Character::Stats
       "Cyberpsychosis"
     elsif effective_stat("agility").zero?
       "Paralyzed"
-    elsif effective_stat("stamina").zero?
+    elsif inventory_full?
       "Encumbered"
+    elsif effective_stat("stamina").zero?
+      "Exposed"
     end
   end
 

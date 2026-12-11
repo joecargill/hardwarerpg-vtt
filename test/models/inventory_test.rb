@@ -809,11 +809,11 @@ class InventoryTest < ActiveSupport::TestCase
     assert_empty queries
   end
 
-  test "status_alert prioritizes Dead > Cyberpsychosis > Paralyzed > Encumbered" do
+  test "status_alert prioritizes Dead > Cyberpsychosis > Paralyzed > Encumbered > Exposed" do
     assert_nil @bram.status_alert
 
     @bram.update!(stamina: 0)
-    assert_equal "Encumbered", @bram.status_alert
+    assert_equal "Exposed", @bram.status_alert
 
     @bram.update!(agility: 0)
     assert_equal "Paralyzed", @bram.status_alert
@@ -824,9 +824,12 @@ class InventoryTest < ActiveSupport::TestCase
     @bram.update!(body: 0)
     assert_equal "Dead", @bram.status_alert
 
-    # Full pack triggers Encumbered even when stamina > 0
-    @bram.update!(body: 14, control: 9, agility: 11, stamina: 3)
+    # Full pack triggers Encumbered even when stamina > 0, and outranks Exposed when stamina == 0
+    @bram.update!(body: 14, control: 9, agility: 11, stamina: 0)
     10.times { |i| @bram.pack.add_item!(name: "Item #{i}", slot_position: i) }
+    assert_equal "Encumbered", @bram.status_alert
+
+    @bram.update!(stamina: 3)
     assert_equal "Encumbered", @bram.status_alert
 
     # Installed cyberware reducing max CTL to 0 triggers Cyberpsychosis over Encumbered
