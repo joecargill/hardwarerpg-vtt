@@ -38,6 +38,7 @@ This guide captures ruleset mechanics from `../hardwarerpg` that are essential f
   - **Base** values (`1`–`3`, e.g. Combat Jacket `1`, Assault Suit `2`) do **not** stack; the highest base value wins.
   - **Bonus** values (`+1`–`+3`, e.g. Helmet `+1`, Riot Shield `+1`, Cyberdeck `+1`) stack additively on top of base protection, up to the cap of `3`.
 - **Where protection comes from:**
+  - Protection items (and `protection` Cyberware) can grant **Armor**, **Buffer**, or **both** simultaneously (e.g., `Onizuka Deepdive Netsuit` grants `1 Armor` and `1 Buffer`).
   - Non-cyberware Protection items in the character's **Pack** contribute to Armor/Buffer only when explicitly **Equipped** (`equipped: true`).
   - **Cyberware** items only contribute to Armor/Buffer when placed in the character's **Installed Cyberware** container (where they are always equipped; cyberware sitting in the Pack is carried, not installed).
   - Trashed items and items in party containers do not contribute.
@@ -49,7 +50,7 @@ This guide captures ruleset mechanics from `../hardwarerpg` that are essential f
 - **Cyberware** items can combine multiple subtypes simultaneously:
   - **Utility** (`cyberware_utility: true`): Passive/utility implant with no die, protection, or trigger.
   - **Weapon** (`die_sides`): Associated attack die (`d4`–`d12`, optional `dual_wield`).
-  - **Protection** (`protection_type` + `protection_kind` + `protection_value`): Grants Armor or Buffer when installed.
+  - **Protection** (`armor_kind` + `armor_value`, `buffer_kind` + `buffer_value`): Grants Armor, Buffer, or both when installed.
   - **Trigger** (`trigger_die_sides` + `trigger_effect`): Active trigger die (`d4`–`d12`) and stress-activated effect text.
 - **Installed Cyberware Container:**
   - Every character has a dedicated `Installed Cyberware` container (`kind: "cyberware"`), shown **only on the PC sheet** (`/characters/:id`), not on the Party view.

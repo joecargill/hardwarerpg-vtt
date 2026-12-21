@@ -157,8 +157,8 @@ class Item < ApplicationRecord
     dual_wield: UNCHANGED,
     description: UNCHANGED,
     item_category: UNCHANGED,
-    protection_type: UNCHANGED,
-    protection_option: UNCHANGED,
+    armor_option: UNCHANGED,
+    buffer_option: UNCHANGED,
     cyberware_subtypes: UNCHANGED,
     die_sides: UNCHANGED,
     trigger_die_sides: UNCHANGED,
@@ -198,8 +198,8 @@ class Item < ApplicationRecord
     attributes[:description] = description unless description.equal?(UNCHANGED)
     attributes[:item_category] = item_category unless item_category.equal?(UNCHANGED)
     attributes[:cyberware_subtypes] = cyberware_subtypes unless cyberware_subtypes.equal?(UNCHANGED)
-    attributes[:protection_type] = protection_type unless protection_type.equal?(UNCHANGED)
-    attributes[:protection_option] = protection_option unless protection_option.equal?(UNCHANGED)
+    attributes[:armor_option] = armor_option unless armor_option.equal?(UNCHANGED)
+    attributes[:buffer_option] = buffer_option unless buffer_option.equal?(UNCHANGED)
     attributes[:die_sides] = die_sides.presence unless die_sides.equal?(UNCHANGED)
     attributes[:trigger_die_sides] = trigger_die_sides.presence unless trigger_die_sides.equal?(UNCHANGED)
     attributes[:trigger_effect] = trigger_effect unless trigger_effect.equal?(UNCHANGED)
@@ -277,7 +277,7 @@ class Item < ApplicationRecord
 
       normalized_category = self[:item_category].to_s.strip.downcase.presence
       if normalized_category.nil?
-        normalized_category = if protection_type.present? || protection_kind.present? || protection_value.present?
+        normalized_category = if armor_kind.present? || armor_value.present? || buffer_kind.present? || buffer_value.present?
           "protection"
         elsif die_sides.present?
           "weapon"
@@ -338,9 +338,10 @@ class Item < ApplicationRecord
     end
 
     def clear_protection_fields
-      self.protection_type = nil
-      self.protection_kind = nil
-      self.protection_value = nil
+      self.armor_kind = nil
+      self.armor_value = nil
+      self.buffer_kind = nil
+      self.buffer_value = nil
     end
 
     def clear_trigger_fields
@@ -412,7 +413,7 @@ class Item < ApplicationRecord
       when "weapon", "hack"
         errors.add(:die_sides, "must be selected for a #{category_label.downcase}") if die_sides.blank?
       when "protection"
-        errors.add(:protection_option, "must be selected for protection") unless protection?
+        errors.add(:base, "Protection must grant Armor or Buffer") unless protection?
       when "consumable"
         errors.add(:uses_max, "must be set for a consumable") if uses_max.blank?
       when "cyberware"
@@ -421,7 +422,7 @@ class Item < ApplicationRecord
           errors.add(:base, "Select at least one Cyberware subtype (Utility, Weapon, Protection, or Trigger)")
         else
           errors.add(:die_sides, "must be selected for weapon cyberware") if subtypes.include?("weapon") && die_sides.blank?
-          errors.add(:protection_option, "must be selected for protection cyberware") if subtypes.include?("protection") && !protection?
+          errors.add(:base, "Protection cyberware must grant Armor or Buffer") if subtypes.include?("protection") && !protection?
           if subtypes.include?("trigger")
             errors.add(:trigger_die_sides, "must be selected for trigger cyberware") if trigger_die_sides.blank?
             errors.add(:trigger_effect, "must be entered for trigger cyberware") if trigger_effect.blank?

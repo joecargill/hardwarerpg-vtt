@@ -141,7 +141,7 @@ class PartiesAndRolesFlowTest < ActionDispatch::IntegrationTest
   test "players cannot modify characters they do not own and see them read-only" do
     sign_in_as(@alice)
     lyra_sword = @lyra.pack.add_item!(name: "Lyra Blade", slot_position: 0, item_category: "weapon", die_sides: 6)
-    lyra_armor = @lyra.pack.add_item!(name: "Lyra Jacket", slot_position: 1, item_category: "protection", protection_type: "armor", protection_option: "1")
+    lyra_armor = @lyra.pack.add_item!(name: "Lyra Jacket", slot_position: 1, item_category: "protection", armor_option: "1")
     lyra_medkit = @lyra.pack.add_item!(name: "Lyra Medkit", slot_position: 2, item_category: "consumable", uses_max: 3)
     lyra_petty = @lyra.pack.add_item!(name: "Lyra Coin", petty: true)
     lyra_wound = @lyra.add_condition!(:wound, value: 2, source: "gunshot")

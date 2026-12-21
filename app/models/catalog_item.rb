@@ -8,8 +8,8 @@ class CatalogItem < Data.define(
   :dual_wield,
   :trigger_die_sides,
   :trigger_effect,
-  :protection_type,
-  :protection_option,
+  :armor_option,
+  :buffer_option,
   :cyberware_subtypes,
   :uses_max,
   :bulky,
@@ -63,8 +63,8 @@ class CatalogItem < Data.define(
           dual_wield: attrs.fetch("dual_wield", false) == true,
           trigger_die_sides: attrs["trigger_die_sides"],
           trigger_effect: attrs["trigger_effect"],
-          protection_type: attrs["protection_type"],
-          protection_option: attrs["protection_option"],
+          armor_option: attrs["armor_option"],
+          buffer_option: attrs["buffer_option"],
           cyberware_subtypes: Array(attrs["cyberware_subtypes"]).map(&:to_s).freeze,
           uses_max: attrs["uses_max"],
           bulky: attrs.fetch("bulky", false) == true,
@@ -92,9 +92,8 @@ class CatalogItem < Data.define(
       traits << (dual_wield ? "d#{die_sides}+d#{die_sides}" : "d#{die_sides}")
     end
     traits << "Trigger d#{trigger_die_sides}" if trigger_die_sides.present?
-    if protection_option.present? && protection_type.present?
-      traits << "#{protection_option} #{protection_type.capitalize}"
-    end
+    traits << "#{armor_option} Armor" if armor_option.present?
+    traits << "#{buffer_option} Buffer" if buffer_option.present?
     traits << "x#{uses_max}" if uses_max.present?
     traits << "bulky" if bulky
     traits << "petty" if petty
@@ -124,8 +123,8 @@ class CatalogItem < Data.define(
       dual_wield: dual_wield,
       trigger_die_sides: trigger_die_sides,
       trigger_effect: trigger_effect,
-      protection_type: protection_type,
-      protection_option: protection_option,
+      armor_option: armor_option,
+      buffer_option: buffer_option,
       uses_max: uses_max,
       bulky: bulky,
       petty: petty,

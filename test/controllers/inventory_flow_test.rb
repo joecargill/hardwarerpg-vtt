@@ -564,15 +564,19 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_select "input[type='checkbox'][name='item[cyberware_subtypes][]']", count: 4
     assert_select "input[type='hidden'][name='item[trigger_die_sides]'][value='4']"
     assert_select "textarea[name='item[trigger_effect]']"
-    assert_select "input[type='radio'][name='item[protection_type]']", count: 2
+    assert_select "input[type='checkbox'][name='protection_types[]'][value='armor'][checked]"
+    assert_select "input[type='checkbox'][name='protection_types[]'][value='buffer']:not([checked])"
     assert_select "input[type='hidden'][name='item[die_sides]'][value='4']"
     assert_select "input#item_dual_wield_toggle[type='checkbox'][data-action='change->item-dialog#toggleDualWield']"
     assert_select "label[for='item_dual_wield_toggle']", text: /Dual wield/
-    assert_select "input[type='hidden'][name='item[protection_option]'][value='1']"
-    assert_select "input#item_protection_bonus_toggle[type='checkbox'][data-action='change->item-dialog#toggleProtectionBonus']"
+    assert_select "input[type='hidden'][name='item[armor_option]'][value='1']"
+    assert_select "input[type='hidden'][name='item[buffer_option]'][value='']"
+    assert_select "input#item_armor_bonus_toggle[type='checkbox'][data-action='change->item-dialog#toggleArmorBonus']"
+    assert_select "input#item_buffer_bonus_toggle[type='checkbox'][data-action='change->item-dialog#toggleBufferBonus']"
     assert_select "input[type='hidden'][name='item[uses_max]'][value='1']"
 
     assert_select "span", text: "Type"
+    assert_select "textarea[name='item[description]'][data-item-dialog-target='descriptionInput']"
     assert_select "span", text: "Size"
     assert_select "input[type='radio'][name='item_size']", count: 3
     assert_select "input#item_size_standard[type='radio'][value='standard'][checked]"
@@ -582,23 +586,34 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     get new_container_item_path(@bram.pack), params: { petty: "1", name: "Charm" }
     assert_response :success
     assert_select "input[name='item[name]'][value='Charm']"
+    assert_select "textarea[name='item[description]'][data-item-dialog-target='descriptionInput']"
     assert_select "input#item_size_petty[type='radio'][value='petty'][checked]"
     assert_select "input[type='hidden'][name='item[petty]'][value='1']"
     assert_select "[data-item-dialog-target='gearTagsPanel'].hidden"
     assert_select "[data-item-dialog-target='nonPettyCategoryOption'].hidden", count: 4
 
+    get new_container_item_path(@bram.installed_cyberware)
+    assert_response :success
+    assert_select "textarea[name='item[description]'][data-item-dialog-target='descriptionInput']"
+
     # Creating from a slot with petty=true places in Petty; removing petty moves to slot
     post container_items_path(@bram.pack), params: {
-      item: { name: "Pocket Lighter", slot_position: 4, petty: "1", item_category: "gear" }
+      item: { name: "Pocket Lighter", description: "Windproof flame.", slot_position: 4, petty: "1", item_category: "gear" }
     }
     lighter = @bram.pack.items.active.find_by!(name: "Pocket Lighter")
     assert lighter.petty?
     assert_nil lighter.slot_position
+    assert_equal "Windproof flame.", lighter.description
 
-    patch item_path(lighter), params: { item: { name: "Pocket Lighter", petty: "0", item_category: "gear" } }
+    get edit_item_path(lighter)
+    assert_response :success
+    assert_select "textarea[name='item[description]'][data-item-dialog-target='descriptionInput']", text: "Windproof flame."
+
+    patch item_path(lighter), params: { item: { name: "Pocket Lighter", description: "Updated flame note.", petty: "0", item_category: "gear" } }
     assert_redirected_to party_path(@party)
     assert_not lighter.reload.petty?
     assert_not_nil lighter.slot_position
+    assert_equal "Updated flame note.", lighter.description
   end
 
   test "creating, viewing, and editing protection, cyberware, hack, and consumable items via modal workflow" do
@@ -611,8 +626,7 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
           petty: false,
           bulky: "1",
           item_category: "protection",
-          protection_type: "armor",
-          protection_option: "2",
+          armor_option: "2",
           tag_names: [ "", "slow" ]
         }
       }
@@ -621,8 +635,8 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
 
     armor = @bram.pack.item_at(0)
     assert_equal "protection", armor.item_category
-    assert_equal "armor", armor.protection_type
-    assert_equal "2", armor.protection_option
+    assert_equal "2", armor.armor_option
+    assert_nil armor.buffer_option
     assert_equal %w[ slow ], armor.tag_names
     assert_not armor.equipped?
 
@@ -630,8 +644,7 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
       name: "Kuang MK.1 Cyberdeck",
       slot_position: 2,
       item_category: "protection",
-      protection_type: "buffer",
-      protection_option: "+2"
+      buffer_option: "+2"
     )
     assert_equal 0, @bram.armor
     assert_equal 0, @bram.buffer
@@ -684,9 +697,11 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
       assert_select "span", text: /Stacks with base protection/, count: 0
       assert_select "span", text: /Rolls two weapon dice/, count: 0
       assert_select "input[type='radio'][name='item[item_category]'][value='protection'][checked]"
-      assert_select "input[type='radio'][name='item[protection_type]'][value='armor'][checked]"
-      assert_select "input[type='hidden'][name='item[protection_option]'][value='2']"
-      assert_select "input#item_protection_bonus_toggle:not([checked])"
+      assert_select "input[type='checkbox'][name='protection_types[]'][value='armor'][checked]"
+      assert_select "input[type='checkbox'][name='protection_types[]'][value='buffer']:not([checked])"
+      assert_select "input[type='hidden'][name='item[armor_option]'][value='2']"
+      assert_select "input[type='hidden'][name='item[buffer_option]'][value='']"
+      assert_select "input#item_armor_bonus_toggle:not([checked])"
     end
 
     # Install multi-subtype Cyberware directly into Installed Cyberware
@@ -696,8 +711,7 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
           name: "Kinetic Barrier",
           item_category: "cyberware",
           cyberware_subtypes: [ "", "protection", "trigger" ],
-          protection_type: "armor",
-          protection_option: "+1",
+          armor_option: "+1",
           trigger_die_sides: "4",
           trigger_effect: "Increase to +2 Armor until your next turn."
         }
@@ -728,7 +742,8 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     armor.reload
     assert_equal "hack", armor.item_category
     assert_equal 10, armor.die_sides
-    assert_nil armor.protection_type
+    assert_nil armor.armor_value
+    assert_nil armor.buffer_value
     assert_equal 1, @bram.armor
   end
 
@@ -809,8 +824,7 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
       slot_position: 0,
       bulky: true,
       item_category: "protection",
-      protection_type: "armor",
-      protection_option: "2",
+      armor_option: "2",
       description: "Secret party-hidden description",
       equipped: true
     )
@@ -908,15 +922,14 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
   test "below-name visual tags show type icons and Cyberware only outside Installed Cyberware" do
     weapon = @bram.pack.add_item!(name: "Shotgun", slot_position: 0, bulky: true, item_category: "weapon", die_sides: 8)
     hack = @bram.pack.add_item!(name: "Ping", slot_position: 2, item_category: "hack", die_sides: 4)
-    armor = @bram.pack.add_item!(name: "Kevlar Vest", slot_position: 3, bulky: true, item_category: "protection", protection_type: "armor", protection_option: "1")
-    buffer = @bram.pack.add_item!(name: "Cyberdeck", slot_position: 5, bulky: true, item_category: "protection", protection_type: "buffer", protection_option: "+1")
+    armor = @bram.pack.add_item!(name: "Kevlar Vest", slot_position: 3, bulky: true, item_category: "protection", armor_option: "1")
+    buffer = @bram.pack.add_item!(name: "Cyberdeck", slot_position: 5, bulky: true, item_category: "protection", buffer_option: "+1")
     packed_cyber = @bram.pack.add_item!(
       name: "Packed Barrier",
       slot_position: 7,
       item_category: "cyberware",
       cyberware_subtypes: %w[ protection trigger ],
-      protection_type: "armor",
-      protection_option: "+1",
+      armor_option: "+1",
       trigger_die_sides: 4,
       trigger_effect: "Increase to +2 Armor."
     )
@@ -927,8 +940,7 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
       name: "Kinetic Barrier",
       item_category: "cyberware",
       cyberware_subtypes: %w[ protection trigger ],
-      protection_type: "armor",
-      protection_option: "+1",
+      armor_option: "+1",
       trigger_die_sides: 4,
       trigger_effect: "Increase to +2 Armor."
     )
@@ -1036,8 +1048,7 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
       name: "Brigandine",
       slot_position: 2,
       item_category: "protection",
-      protection_type: "armor",
-      protection_option: "2",
+      armor_option: "2",
       tag_names: %w[ slow ]
     )
     consumable = @bram.pack.add_item!(
@@ -1147,5 +1158,61 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "#character_#{@bram.id} header [role='status'][data-character-status]", text: "Dead"
     assert_select "#list_row_character_#{@bram.id} [role='status'][data-character-status]", text: "Dead"
+  end
+
+  test "creating, viewing, equipping, and editing dual protection items updates both Armor and Buffer" do
+    post container_items_path(@bram.pack), params: {
+      item: {
+        name: "Onizuka Deepdive Netsuit",
+        description: "Full-body tactical netsuit.",
+        slot_position: 0,
+        petty: "0",
+        bulky: "0",
+        item_category: "protection",
+        armor_option: "1",
+        buffer_option: "1"
+      }
+    }
+    assert_redirected_to party_path(@party)
+
+    netsuit = @bram.pack.item_at(0)
+    assert netsuit.armor?
+    assert netsuit.buffer?
+
+    get party_path(@party)
+    assert_response :success
+    assert_select "#card_item_#{netsuit.id} span[title='1 Armor']", text: "1 Armor"
+    assert_select "#card_item_#{netsuit.id} span[title='1 Buffer']", text: "1 Buffer"
+
+    get item_path(netsuit), headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :success
+    assert_select "span", text: "1 Armor"
+    assert_select "span", text: "1 Buffer"
+
+    patch item_equipping_path(netsuit), params: { equipped: true }, headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :success
+    assert_equal 1, @bram.reload.armor
+    assert_equal 1, @bram.buffer
+
+    get edit_item_path(netsuit), headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :success
+    assert_select "input[type='checkbox'][name='protection_types[]'][value='armor'][checked]"
+    assert_select "input[type='checkbox'][name='protection_types[]'][value='buffer'][checked]"
+    assert_select "input[type='hidden'][name='item[armor_option]'][value='1']"
+    assert_select "input[type='hidden'][name='item[buffer_option]'][value='1']"
+
+    patch item_path(netsuit), params: {
+      item: {
+        name: "Onizuka Deepdive Netsuit",
+        item_category: "protection",
+        armor_option: "1",
+        buffer_option: ""
+      }
+    }
+    assert_redirected_to party_path(@party)
+    assert netsuit.reload.armor?
+    assert_not netsuit.buffer?
+    assert_equal 1, @bram.reload.armor
+    assert_equal 0, @bram.buffer
   end
 end

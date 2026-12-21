@@ -10,16 +10,16 @@
     <span>Install</span>
   <% end %>
 <% end %>
-<% if item.protection? %>
-  <% is_buffer = item.buffer? %>
-  <% protection_data = overflow_target ? { tag_overflow_target: "tag", tag_label: item.protection_label } : {} %>
+<% item.protection_entries.each do |entry| %>
+  <% is_buffer = entry.type == "buffer" %>
+  <% protection_data = overflow_target ? { tag_overflow_target: "tag", tag_label: entry.label } : {} %>
   <%= tag.span(
         class: "badge font-mono #{is_buffer ? 'badge-buffer' : 'badge-armor'}",
-        title: item.protection_label,
+        title: entry.label,
         data: protection_data
       ) do %>
     <%= is_buffer ? buffer_icon(classes: "h-2.5 w-2.5") : shield_icon(classes: "h-2.5 w-2.5") %>
-    <span><%= item.protection_label %></span>
+    <span><%= entry.label %></span>
   <% end %>
 <% end %>
 <% if show_uses && item.has_uses? %>

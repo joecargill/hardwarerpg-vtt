@@ -1,6 +1,8 @@
 module Item::Protectable
   extend ActiveSupport::Concern
 
+  ProtectionEntry = Data.define(:type, :kind, :value, :option, :label)
+
   PROTECTION_TYPES = %w[ armor buffer ].freeze
   PROTECTION_TYPE_LABELS = {
     "armor" => "Armor",
@@ -10,81 +12,91 @@ module Item::Protectable
   PROTECTION_VALUE_RANGE = (1..3).freeze
 
   included do
-    scope :with_protection, -> { where.not(protection_value: nil) }
-    scope :with_armor, -> { where(protection_type: "armor").where.not(protection_value: nil) }
-    scope :with_buffer, -> { where(protection_type: "buffer").where.not(protection_value: nil) }
+    scope :with_armor, -> { where.not(armor_value: nil) }
+    scope :with_buffer, -> { where.not(buffer_value: nil) }
+    scope :with_protection, -> { where(arel_table[:armor_value].not_eq(nil).or(arel_table[:buffer_value].not_eq(nil))) }
 
     before_validation :normalize_equipped
 
-    validates :protection_type, inclusion: { in: PROTECTION_TYPES }, allow_nil: true
-    validates :protection_kind, inclusion: { in: PROTECTION_KINDS }, allow_nil: true
-    validates :protection_value, numericality: { only_integer: true, in: PROTECTION_VALUE_RANGE },
-              if: -> { protection_type.present? || protection_kind.present? || protection_value.present? }
+    validates :armor_kind, inclusion: { in: PROTECTION_KINDS }, allow_nil: true
+    validates :armor_value, numericality: { only_integer: true, in: PROTECTION_VALUE_RANGE },
+              if: -> { armor_kind.present? || armor_value.present? }
+    validates :buffer_kind, inclusion: { in: PROTECTION_KINDS }, allow_nil: true
+    validates :buffer_value, numericality: { only_integer: true, in: PROTECTION_VALUE_RANGE },
+              if: -> { buffer_kind.present? || buffer_value.present? }
     validate :protection_fields_paired
     validate :condition_cannot_have_protection
   end
 
   def protection?
-    protection_type.present? && protection_kind.present? && protection_value.present?
+    armor? || buffer?
   end
 
   def armor?
-    protection? && protection_type == "armor"
+    armor_kind.present? && armor_value.present?
   end
 
   def buffer?
-    protection? && protection_type == "buffer"
+    buffer_kind.present? && buffer_value.present?
   end
 
-  def base_protection?
-    protection_kind == "base"
+  def base_armor?
+    armor? && armor_kind == "base"
   end
 
-  def bonus_protection?
-    protection_kind == "bonus"
+  def bonus_armor?
+    armor? && armor_kind == "bonus"
   end
 
-  def protection_type_label
-    PROTECTION_TYPE_LABELS[protection_type] || protection_type.to_s.titleize
+  def base_buffer?
+    buffer? && buffer_kind == "base"
   end
 
-  def protection_option
-    return nil unless protection?
-
-    base_protection? ? protection_value.to_s : "+#{protection_value}"
+  def bonus_buffer?
+    buffer? && buffer_kind == "bonus"
   end
 
-  def protection_option=(value)
-    if value.blank?
-      self.protection_kind = nil
-      self.protection_value = nil
-      return
-    end
+  def armor_option
+    return nil unless armor?
 
-    raw = value.to_s.strip
-    case raw
-    when /\A([1-3])\z/
-      self.protection_kind = "base"
-      self.protection_value = Regexp.last_match(1).to_i
-    when /\A\+([1-3])\z/
-      self.protection_kind = "bonus"
-      self.protection_value = Regexp.last_match(1).to_i
-    else
-      self.protection_kind = raw
-      self.protection_value = nil
-    end
+    base_armor? ? armor_value.to_s : "+#{armor_value}"
   end
 
-  def protection_short_label
-    return nil unless protection?
+  def armor_option=(value)
+    assign_protection_option("armor", value)
+  end
 
-    base_protection? ? protection_value.to_s : "+#{protection_value}"
+  def buffer_option
+    return nil unless buffer?
+
+    base_buffer? ? buffer_value.to_s : "+#{buffer_value}"
+  end
+
+  def buffer_option=(value)
+    assign_protection_option("buffer", value)
+  end
+
+  def armor_label
+    return nil unless armor?
+
+    "#{armor_option} #{PROTECTION_TYPE_LABELS['armor']}"
+  end
+
+  def buffer_label
+    return nil unless buffer?
+
+    "#{buffer_option} #{PROTECTION_TYPE_LABELS['buffer']}"
+  end
+
+  def protection_entries
+    entries = []
+    entries << ProtectionEntry.new(type: "armor", kind: armor_kind, value: armor_value, option: armor_option, label: armor_label) if armor?
+    entries << ProtectionEntry.new(type: "buffer", kind: buffer_kind, value: buffer_value, option: buffer_option, label: buffer_label) if buffer?
+    entries
   end
 
   def protection_label
-    return nil unless protection?
-
-    "#{protection_short_label} #{protection_type_label}"
+    protection_entries.map(&:label).join(", ").presence
   end
 
   def equippable?
@@ -111,6 +123,27 @@ module Item::Protectable
   end
 
   private
+    def assign_protection_option(prefix, value)
+      if value.blank?
+        public_send(:"#{prefix}_kind=", nil)
+        public_send(:"#{prefix}_value=", nil)
+        return
+      end
+
+      raw = value.to_s.strip
+      case raw
+      when /\A([1-3])\z/
+        public_send(:"#{prefix}_kind=", "base")
+        public_send(:"#{prefix}_value=", Regexp.last_match(1).to_i)
+      when /\A\+([1-3])\z/
+        public_send(:"#{prefix}_kind=", "bonus")
+        public_send(:"#{prefix}_value=", Regexp.last_match(1).to_i)
+      else
+        public_send(:"#{prefix}_kind=", raw)
+        public_send(:"#{prefix}_value=", nil)
+      end
+    end
+
     def normalize_equipped
       if !protection? || trashed? || container&.party_storage? || (cyberware? && !container&.character_cyberware?)
         self.equipped = false
@@ -122,16 +155,19 @@ module Item::Protectable
     end
 
     def protection_fields_paired
-      present_count = [ protection_type.present?, protection_kind.present?, protection_value.present? ].count(true)
-      return if present_count == 0 || present_count == 3
+      PROTECTION_TYPES.each do |prefix|
+        kind = public_send(:"#{prefix}_kind")
+        value = public_send(:"#{prefix}_value")
+        next if kind.present? == value.present?
 
-      errors.add(:protection_type, "must be selected for protection") if protection_type.blank?
-      errors.add(:protection_kind, "must be set when protection value is provided") if protection_kind.blank?
-      errors.add(:protection_value, "must be set when protection kind is provided") if protection_value.nil?
+        label = PROTECTION_TYPE_LABELS[prefix]
+        errors.add(:"#{prefix}_kind", "must be set when #{label.downcase} value is provided") if kind.blank?
+        errors.add(:"#{prefix}_value", "must be set when #{label.downcase} kind is provided") if value.nil?
+      end
     end
 
     def condition_cannot_have_protection
-      return unless condition? && (protection_type.present? || protection_kind.present? || protection_value.present?)
+      return unless condition? && (armor_kind.present? || armor_value.present? || buffer_kind.present? || buffer_value.present?)
 
       errors.add(:base, "#{condition_label} cannot have protection")
     end

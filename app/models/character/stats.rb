@@ -106,11 +106,11 @@ module Character::Stats
   end
 
   def armor
-    calculate_protection("armor", MAX_ARMOR)
+    calculate_protection(:armor, MAX_ARMOR)
   end
 
   def buffer
-    calculate_protection("buffer", MAX_BUFFER)
+    calculate_protection(:buffer, MAX_BUFFER)
   end
 
   def base_stat(stat)
@@ -231,8 +231,11 @@ module Character::Stats
 
     def calculate_protection(type, cap)
       items = active_protection_items(type)
-      base = items.select(&:base_protection?).map(&:protection_value).max || 0
-      bonus = items.select(&:bonus_protection?).sum(&:protection_value)
+      kind_attr = :"#{type}_kind"
+      value_attr = :"#{type}_value"
+
+      base = items.select { |item| item.public_send(kind_attr) == "base" }.map(&value_attr).max || 0
+      bonus = items.select { |item| item.public_send(kind_attr) == "bonus" }.sum(&value_attr)
       [ base + bonus, cap ].min
     end
 
@@ -240,21 +243,23 @@ module Character::Stats
     # and items inside Installed Cyberware contribute to Armor and Buffer.
     def active_protection_items(type)
       items = []
+      predicate = :"#{type}?"
+      scope = :"with_#{type}"
 
       if pack.present?
         pack_items = if pack.items.loaded?
-          pack.items.select { |item| item.active? && !item.cyberware? && item.protection? && item.equipped? && item.protection_type == type }
+          pack.items.select { |item| item.active? && !item.cyberware? && item.equipped? && item.public_send(predicate) }
         else
-          pack.items.active.where.not(item_category: "cyberware").with_protection.where(equipped: true, protection_type: type).to_a
+          pack.items.active.where.not(item_category: "cyberware").public_send(scope).where(equipped: true).to_a
         end
         items.concat(pack_items)
       end
 
       if installed_cyberware.present?
         cyberware_items = if installed_cyberware.items.loaded?
-          installed_cyberware.items.select { |item| item.active? && item.protection? && item.protection_type == type }
+          installed_cyberware.items.select { |item| item.active? && item.public_send(predicate) }
         else
-          installed_cyberware.items.active.with_protection.where(protection_type: type).to_a
+          installed_cyberware.items.active.public_send(scope).to_a
         end
         items.concat(cyberware_items)
       end

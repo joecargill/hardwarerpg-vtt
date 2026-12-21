@@ -113,8 +113,8 @@ class ItemsController < ApplicationController
       attrs[:description] = item_params[:description] if item_params.key?(:description)
       attrs[:item_category] = item_params[:item_category] if item_params.key?(:item_category)
       attrs[:cyberware_subtypes] = item_params[:cyberware_subtypes] if item_params.key?(:cyberware_subtypes)
-      attrs[:protection_type] = item_params[:protection_type] if item_params.key?(:protection_type)
-      attrs[:protection_option] = item_params[:protection_option] if item_params.key?(:protection_option)
+      attrs[:armor_option] = item_params[:armor_option] if item_params.key?(:armor_option)
+      attrs[:buffer_option] = item_params[:buffer_option] if item_params.key?(:buffer_option)
       attrs[:die_sides] = item_params[:die_sides] if item_params.key?(:die_sides)
       attrs[:dual_wield] = item_params[:dual_wield] if item_params.key?(:dual_wield)
       attrs[:trigger_die_sides] = item_params[:trigger_die_sides] if item_params.key?(:trigger_die_sides)
@@ -133,8 +133,8 @@ class ItemsController < ApplicationController
         :slot_position,
         :petty,
         :bulky,
-        :protection_type,
-        :protection_option,
+        :armor_option,
+        :buffer_option,
         :die_sides,
         :dual_wield,
         :trigger_die_sides,

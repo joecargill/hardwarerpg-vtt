@@ -4,8 +4,7 @@
   group: "Protection"
   item_category: cyberware
   cyberware_subtypes: [protection, trigger]
-  protection_type: armor
-  protection_option: "+1"
+  armor_option: "+1"
   trigger_die_sides: 4
   trigger_effect: "Increase to +2 Armor until your next turn."
   bulky: false
@@ -19,8 +18,7 @@
   group: "Protection"
   item_category: cyberware
   cyberware_subtypes: [protection]
-  protection_type: armor
-  protection_option: "+1"
+  armor_option: "+1"
   bulky: false
   petty: false
   tag_names: []
@@ -32,8 +30,7 @@
   group: "Protection"
   item_category: cyberware
   cyberware_subtypes: [protection, utility]
-  protection_type: buffer
-  protection_option: "+1"
+  buffer_option: "+1"
   bulky: false
   petty: false
   tag_names: []
@@ -45,8 +42,7 @@
   group: "Protection"
   item_category: cyberware
   cyberware_subtypes: [protection]
-  protection_type: buffer
-  protection_option: "+1"
+  buffer_option: "+1"
   bulky: false
   petty: false
   tag_names: []
@@ -228,12 +224,12 @@
   item_category: cyberware
   cyberware_subtypes: [utility, trigger]
   trigger_die_sides: 4
-  trigger_effect: "Retain invisibility while moving. Disabled after attacking or receiving damage."
+  trigger_effect: "Retain effect while moving."
   bulky: false
   petty: false
   tag_names: []
   price: 8500
-  description: "Body/gear mimics surrounding colors in real-time. Invisible while stationary."
+  description: "Body/gear mimics surrounding colors in real-time. Invisible while stationary. Disabled after attacking or receiving damage."
 
 - key: mind-holo-projectors
   name: "Mind-Holo Projectors"
@@ -292,8 +288,7 @@
   group: "Enhancements"
   item_category: cyberware
   cyberware_subtypes: [protection, utility]
-  protection_type: armor
-  protection_option: "3"
+  armor_option: "3"
   bulky: false
   petty: false
   tag_names: []

@@ -23,8 +23,8 @@ class CatalogItemTest < ActiveSupport::TestCase
         dual_wield: entry.dual_wield,
         trigger_die_sides: entry.trigger_die_sides,
         trigger_effect: entry.trigger_effect,
-        protection_type: entry.protection_type,
-        protection_option: entry.protection_option,
+        armor_option: entry.armor_option,
+        buffer_option: entry.buffer_option,
         uses_max: entry.uses_max,
         bulky: entry.bulky,
         petty: entry.petty,
@@ -50,8 +50,8 @@ class CatalogItemTest < ActiveSupport::TestCase
         dual_wield: entry.dual_wield,
         trigger_die_sides: entry.trigger_die_sides,
         trigger_effect: entry.trigger_effect,
-        protection_type: entry.protection_type,
-        protection_option: entry.protection_option,
+        armor_option: entry.armor_option,
+        buffer_option: entry.buffer_option,
         slot_position: 0,
         tag_names: entry.tag_names
       )
@@ -103,6 +103,20 @@ class CatalogItemTest < ActiveSupport::TestCase
     assert_equal false, CatalogItem.find("kuang-mk1-cyberdeck").bulky
     assert_equal false, CatalogItem.find("onosen-viii-cyberdeck").bulky
     assert_includes CatalogItem.find("combat-jacket").description, "Passes as normal clothing."
+
+    netsuit = CatalogItem.find("onizuka-deepdive-netsuit")
+    assert_equal "protection", netsuit.item_category
+    assert_equal "1", netsuit.armor_option
+    assert_equal "1", netsuit.buffer_option
+    assert_equal "1 Armor · 1 Buffer", netsuit.traits_summary
+    assert_equal 20000, netsuit.price
+
+    bram = characters(:bram)
+    netsuit_item = bram.pack.add_catalog_item!("onizuka-deepdive-netsuit", slot_position: 0, equipped: true)
+    assert netsuit_item.armor?
+    assert netsuit_item.buffer?
+    assert_equal 1, bram.armor
+    assert_equal 1, bram.buffer
 
     # Armory stats, tags, prices, and merged Smart weapons
     assert_equal 4, CatalogItem.find("brass-knuckles").die_sides
@@ -188,5 +202,32 @@ class CatalogItemTest < ActiveSupport::TestCase
     assert_equal 8, exp_speed.trigger_die_sides
     assert_equal "cyberware", CatalogItem.find("chrome-compressor").item_category
     assert_equal "cyberware", CatalogItem.find("personality-cloak").item_category
+
+    # Descriptions
+    CatalogItem.all.each do |entry|
+      assert entry.description.present?, "Expected CatalogItem #{entry.key} to have a description"
+    end
+
+    assert_equal "Allows use of smart weapons.", CatalogItem.find("smartlink").description
+    active_camo = CatalogItem.find("active-camo")
+    assert_equal "Retain effect while moving.", active_camo.trigger_effect
+    assert_includes active_camo.description, "Disabled after attacking or receiving damage."
+  end
+
+  test "catalog YAML files use armor_option/buffer_option without legacy protection keys" do
+    CatalogItem::SOURCES.each do |source|
+      path = Rails.root.join("config/catalog/#{source}.yml")
+      entries = YAML.safe_load_file(path) || []
+
+      entries.each do |attrs|
+        assert_not attrs.key?("protection_type"), "Legacy protection_type in #{source}.yml (#{attrs['key']})"
+        assert_not attrs.key?("protection_option"), "Legacy protection_option in #{source}.yml (#{attrs['key']})"
+
+        if attrs["item_category"] == "protection" || Array(attrs["cyberware_subtypes"]).include?("protection")
+          assert attrs["armor_option"].present? || attrs["buffer_option"].present?,
+                 "Protection catalog item #{attrs['key']} must define armor_option and/or buffer_option"
+        end
+      end
+    end
   end
 end

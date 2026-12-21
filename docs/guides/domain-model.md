@@ -52,7 +52,7 @@ Quick reference for the core domain models and rules in **Hardware RPG VTT**. Se
   - Includes `Item::Movable`, `Item::Trashable`, `Item::Conditionable`, `Item::Protectable`, `Item::Usable`, and `Item::Taggable` (16 ruleset tags).
   - Persisted `item_category` (`gear`, `weapon`, `protection`, `consumable`, `cyberware`, `hack`; `nil` for conditions):
     - `weapon` and `hack`: `die_sides` (`4`, `6`, `8`, `10`, `12` -> `d4`–`d12`).
-    - `protection`: `protection_type` (`armor` or `buffer`) + `protection_option` (`1..3` base or `+1..+3` bonus).
+    - `protection`: independent `armor_option` and/or `buffer_option` (`1..3` base or `+1..+3` bonus, stored as `armor_kind`/`armor_value` and `buffer_kind`/`buffer_value`).
     - `consumable`: `uses` / `uses_max` (`1..999`).
     - `cyberware`: multi-select `cyberware_subtypes` (`utility`, `weapon`, `protection`, `trigger` with `trigger_die_sides` and `trigger_effect`).
   - Conditions (`wound` / `strain`) store `condition_kind`, `condition_value` (`1..12`), and `condition_source` (`gunshot`/`cutting`/`crushing` for wounds; `stress` for strain), exposing `condition_tier`, `condition_injury`, and `condition_effect`.

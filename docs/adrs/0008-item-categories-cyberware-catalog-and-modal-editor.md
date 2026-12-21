@@ -8,7 +8,7 @@ Accepted
 
 Items in *Hardware RPG* span six categories (`Gear`, `Weapon`, `Protection`, `Consumable`, `Cyberware`, `Hack`), where:
 - **Weapons** and **Hacks** both carry a single die (`d4`–`d12`, with optional `dual_wield` on Weapons/Cyberware).
-- **Protection** carries `Armor` or `Buffer` (`1..3` or `+1..+3`).
+- **Protection** carries independent **Armor** and/or **Buffer** (`1..3` or `+1..+3`).
 - **Consumables** track `uses` / `uses_max` (`1..999`), staying in their slot at `0` until moved or trashed.
 - **Cyberware** can combine multiple subtypes simultaneously (**Utility**, **Weapon**, **Protection**, and **Trigger** with `trigger_die_sides` + `trigger_effect`) and can be carried in a Pack/container or installed into a character's `Installed Cyberware` container (reducing Max CTL by 1 per active installed item).
 - **Petty** items occupy 0 slots, are restricted to `Gear` and `Consumable` (displaying `x<uses>` when applicable), and cannot be `Bulky` or carry other tags.
@@ -17,7 +17,7 @@ Items in *Hardware RPG* span six categories (`Gear`, `Weapon`, `Protection`, `Co
 
 1. **Persisted `item_category` & Normalized Relational Traits (`Item`):**
    - Store `item_category` (`gear`, `weapon`, `protection`, `consumable`, `cyberware`, `hack`; `nil` for conditions) on `items`, enforcing per-category field exclusivity and required fields.
-   - Represent multi-subtype Cyberware relationally without JSON blobs via `cyberware_utility` (`boolean`), `die_sides`, `dual_wield`, `protection_*`, `trigger_die_sides`, and `trigger_effect`, deriving `Item#cyberware_subtypes`.
+   - Represent multi-subtype Cyberware relationally without JSON blobs via `cyberware_utility` (`boolean`), `die_sides`, `dual_wield`, `armor_*`, `buffer_*`, `trigger_die_sides`, and `trigger_effect`, deriving `Item#cyberware_subtypes`.
    - Store fixed ruleset tags (`Item::Taggable::TAGS`) in `item_tags(item_id, name)` with a unique index and `ON DELETE CASCADE`.
 
 2. **Dedicated `Installed Cyberware` Container & Install/Uninstall Workflows:**

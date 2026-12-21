@@ -85,7 +85,7 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
 
   test "installing cyberware via modal lists only character inventory and shared storage and enforces permissions" do
     own_implant = @bram.pack.add_item!(name: "Optic Implant", slot_position: 0, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
-    shared_implant = @car.add_item!(name: "Subdermal Armor", slot_position: 0, item_category: "cyberware", cyberware_subtypes: %w[ protection ], protection_type: "armor", protection_option: "+1")
+    shared_implant = @car.add_item!(name: "Subdermal Armor", slot_position: 0, item_category: "cyberware", cyberware_subtypes: %w[ protection ], armor_option: "+1")
     other_implant = characters(:lyra).pack.add_item!(name: "Lyra Reflexes", slot_position: 0, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
 
     # Owner can view install modal and install from own pack or shared storage

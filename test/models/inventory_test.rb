@@ -190,8 +190,7 @@ class InventoryTest < ActiveSupport::TestCase
       slot_position: 2,
       bulky: true,
       item_category: "protection",
-      protection_type: "armor",
-      protection_option: "2"
+      armor_option: "2"
     )
 
     assert armor.bulky?
@@ -450,8 +449,7 @@ class InventoryTest < ActiveSupport::TestCase
       name: "Combat Jacket",
       slot_position: 0,
       item_category: "protection",
-      protection_type: "armor",
-      protection_option: "1"
+      armor_option: "1"
     )
     assert_not jacket.equipped?
     assert_equal 0, @bram.armor
@@ -467,8 +465,7 @@ class InventoryTest < ActiveSupport::TestCase
       slot_position: 1,
       bulky: true,
       item_category: "protection",
-      protection_type: "buffer",
-      protection_option: "+1"
+      buffer_option: "+1"
     )
     assert_equal 0, @bram.buffer
     cyberdeck.set_equipped!(true)
@@ -479,8 +476,7 @@ class InventoryTest < ActiveSupport::TestCase
       name: "Helmet",
       slot_position: 3,
       item_category: "protection",
-      protection_type: "armor",
-      protection_option: "+1",
+      armor_option: "+1",
       equipped: true
     )
     assert_equal 2, @bram.armor
@@ -491,8 +487,7 @@ class InventoryTest < ActiveSupport::TestCase
       slot_position: 4,
       item_category: "cyberware",
       cyberware_subtypes: [ "protection" ],
-      protection_type: "armor",
-      protection_option: "+1"
+      armor_option: "+1"
     )
     assert_not subdermal.equippable?
     assert_equal 2, @bram.armor
@@ -506,8 +501,7 @@ class InventoryTest < ActiveSupport::TestCase
       name: "Self ICE",
       item_category: "cyberware",
       cyberware_subtypes: [ "protection" ],
-      protection_type: "buffer",
-      protection_option: "+3"
+      buffer_option: "+3"
     )
     assert self_ice.always_equipped?
     assert self_ice.equipped?
@@ -545,8 +539,7 @@ class InventoryTest < ActiveSupport::TestCase
       name: "Kinetic Barrier",
       item_category: "cyberware",
       cyberware_subtypes: [ "protection", "weapon" ],
-      protection_type: "armor",
-      protection_option: "+1",
+      armor_option: "+1",
       die_sides: 4
     )
 
@@ -674,7 +667,8 @@ class InventoryTest < ActiveSupport::TestCase
   test "conditions cannot have protection, die, uses, description, or tags" do
     wound = @bram.add_condition!(:wound)
 
-    assert_raises(ActiveRecord::RecordInvalid) { wound.update!(protection_type: "armor", protection_option: "1") }
+    assert_raises(ActiveRecord::RecordInvalid) { wound.update!(armor_option: "1") }
+    assert_raises(ActiveRecord::RecordInvalid) { wound.update!(buffer_option: "+1") }
     assert_raises(ActiveRecord::RecordInvalid) { wound.update!(die_sides: 6) }
     assert_raises(ActiveRecord::RecordInvalid) { wound.update!(uses_max: 3) }
     assert_raises(ActiveRecord::RecordInvalid) { wound.update!(description: "Ouch") }
@@ -717,8 +711,7 @@ class InventoryTest < ActiveSupport::TestCase
       item_category: "cyberware",
       cyberware_subtypes: %w[ utility weapon protection trigger ],
       die_sides: 4,
-      protection_type: "armor",
-      protection_option: "+1",
+      armor_option: "+1",
       trigger_die_sides: 6,
       trigger_effect: "Increase to +2 Armor until your next turn."
     )
@@ -731,8 +724,7 @@ class InventoryTest < ActiveSupport::TestCase
       name: "Plate",
       slot_position: 0,
       item_category: "protection",
-      protection_type: "armor",
-      protection_option: "2",
+      armor_option: "2",
       description: "  Heavy plate armor  ",
       equipped: true
     )
@@ -744,9 +736,10 @@ class InventoryTest < ActiveSupport::TestCase
     item.update_details!(name: "Halberd", item_category: "weapon", die_sides: 10, tag_names: [ "slow" ])
     assert_equal "weapon", item.reload.item_category
     assert_not item.equipped?
-    assert_nil item.protection_type
-    assert_nil item.protection_kind
-    assert_nil item.protection_value
+    assert_nil item.armor_kind
+    assert_nil item.armor_value
+    assert_nil item.buffer_kind
+    assert_nil item.buffer_value
     assert_equal 10, item.die_sides
     assert_equal 1, @bram.armor
 
@@ -772,8 +765,7 @@ class InventoryTest < ActiveSupport::TestCase
       name: "Combat Jacket",
       slot_position: 0,
       item_category: "protection",
-      protection_type: "armor",
-      protection_option: "1",
+      armor_option: "1",
       tag_names: [ "slow" ],
       equipped: true
     )
@@ -782,8 +774,7 @@ class InventoryTest < ActiveSupport::TestCase
       name: "Self ICE",
       item_category: "cyberware",
       cyberware_subtypes: [ "protection" ],
-      protection_type: "buffer",
-      protection_option: "+1"
+      buffer_option: "+1"
     )
 
     preloaded = Character.includes(pack: { items: :item_tags }, installed_cyberware: { items: :item_tags }).find(@bram.id)
@@ -837,5 +828,67 @@ class InventoryTest < ActiveSupport::TestCase
       @bram.installed_cyberware.add_item!(name: "Implant #{i}", item_category: "cyberware", cyberware_subtypes: %w[ utility ])
     end
     assert_equal "Cyberpsychosis", @bram.status_alert
+  end
+
+  test "dual protection items and cyberware grant both armor and buffer independently with stacking and cap" do
+    netsuit = @bram.pack.add_catalog_item!("onizuka-deepdive-netsuit", slot_position: 0, equipped: true)
+    assert netsuit.armor?
+    assert netsuit.buffer?
+    assert_equal "1 Armor, 1 Buffer", netsuit.protection_label
+    assert_equal 1, @bram.armor
+    assert_equal 1, @bram.buffer
+
+    # Base protection does not stack (Assault Suit 2 > Netsuit 1); bonus stacks additively up to 3
+    @bram.pack.add_catalog_item!("helmet", slot_position: 1, equipped: true)
+    @bram.pack.add_catalog_item!("assault-suit", slot_position: 2, equipped: true)
+    @bram.pack.add_catalog_item!("kuang-mk1-cyberdeck", slot_position: 4, equipped: true)
+    assert_equal 3, @bram.armor
+    assert_equal 2, @bram.buffer
+
+    netsuit.set_equipped!(false)
+    assert_equal 3, @bram.armor
+    assert_equal 1, @bram.buffer
+
+    # Dual-protection installed cyberware contributes both and serves preloaded queries without extra SQL
+    @bram.installed_cyberware.add_item!(
+      name: "Hybrid Plating",
+      item_category: "cyberware",
+      cyberware_subtypes: [ "protection" ],
+      armor_option: "+1",
+      buffer_option: "+2"
+    )
+    preloaded = Character.includes(pack: { items: :item_tags }, installed_cyberware: { items: :item_tags }).find(@bram.id)
+    queries = []
+    subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, payload|
+      next if payload[:name] == "SCHEMA"
+
+      queries << payload[:sql]
+    end
+
+    begin
+      assert_equal 3, preloaded.armor
+      assert_equal 3, preloaded.buffer
+    ensure
+      ActiveSupport::Notifications.unsubscribe(subscriber)
+    end
+    assert_empty queries
+  end
+
+  test "dual protection validations reject invalid options and clearing both defenses" do
+    assert_raises(ActiveRecord::RecordInvalid) do
+      @bram.pack.add_item!(name: "Bad Armor", slot_position: 0, item_category: "protection", armor_option: "4")
+    end
+    assert_raises(ActiveRecord::RecordInvalid) do
+      @bram.pack.add_item!(name: "Bad Buffer", slot_position: 0, item_category: "protection", buffer_option: "+0")
+    end
+
+    netsuit = @bram.pack.add_catalog_item!("onizuka-deepdive-netsuit", slot_position: 0)
+    assert_raises(ActiveRecord::RecordInvalid) do
+      netsuit.update_details!(name: "Empty Protection", item_category: "protection", armor_option: "", buffer_option: "")
+    end
+
+    netsuit.update_details!(name: "Armor Only Netsuit", item_category: "protection", armor_option: "1", buffer_option: "")
+    assert netsuit.reload.armor?
+    assert_not netsuit.buffer?
   end
 end

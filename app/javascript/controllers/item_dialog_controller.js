@@ -25,14 +25,19 @@ export default class extends Controller {
     "dualWieldWrapper",
     "dualWieldToggle",
     "protectionPanel",
-    "protectionTypeRadio",
-    "protectionOptionInput",
-    "protectionStepperBox",
-    "protectionDisplay",
-    "protectionSublabel",
-    "protectionDecrement",
-    "protectionIncrement",
-    "protectionBonusToggle",
+    "protectionTypeCheckbox",
+    "armorPanel",
+    "armorOptionInput",
+    "armorDisplay",
+    "armorDecrement",
+    "armorIncrement",
+    "armorBonusToggle",
+    "bufferPanel",
+    "bufferOptionInput",
+    "bufferDisplay",
+    "bufferDecrement",
+    "bufferIncrement",
+    "bufferBonusToggle",
     "triggerPanel",
     "triggerDieSidesInput",
     "triggerDieDisplay",
@@ -95,7 +100,7 @@ export default class extends Controller {
     this.syncPettyState()
     this.syncCategoryPanels()
     this.syncDieStepper()
-    this.syncProtectionStepper()
+    this.syncProtectionPanels()
     this.syncTriggerStepper()
     this.syncUsesMaxStepper()
     this.syncConditionKind()
@@ -327,13 +332,31 @@ export default class extends Controller {
       this.setDieSides(item.die_sides != null ? item.die_sides : DIE_SIDES[0])
     }
 
-    if (this.hasProtectionOptionInputTarget) {
-      const ptype = item.protection_type || "armor"
-      this.protectionTypeRadioTargets.forEach((radio) => {
-        radio.checked = radio.value === ptype
+    if (this.hasArmorOptionInputTarget || this.hasBufferOptionInputTarget) {
+      const hasArmor = Boolean(item.armor_option)
+      const hasBuffer = Boolean(item.buffer_option)
+      const checkArmor = hasArmor || !hasBuffer
+
+      this.protectionTypeCheckboxTargets.forEach((checkbox) => {
+        if (checkbox.value === "armor") checkbox.checked = checkArmor
+        if (checkbox.value === "buffer") checkbox.checked = hasBuffer
       })
-      const parsed = this.parseProtectionOption(item.protection_option)
-      this.setProtection(parsed.value, parsed.bonus)
+
+      if (hasArmor) {
+        const parsed = this.parseProtectionOption(item.armor_option)
+        this.setDefense("armor", parsed.value, parsed.bonus)
+      } else if (this.hasArmorOptionInputTarget) {
+        this.armorOptionInputTarget.value = ""
+      }
+
+      if (hasBuffer) {
+        const parsed = this.parseProtectionOption(item.buffer_option)
+        this.setDefense("buffer", parsed.value, parsed.bonus)
+      } else if (this.hasBufferOptionInputTarget) {
+        this.bufferOptionInputTarget.value = ""
+      }
+
+      this.syncProtectionPanels()
     }
 
     if (this.hasTriggerDieSidesInputTarget) {
@@ -494,7 +517,7 @@ export default class extends Controller {
     const showProtection = selected === "protection" || (isCyberware && activeSubtypes.includes("protection"))
     if (this.hasProtectionPanelTarget) {
       this.togglePanel(this.protectionPanelTarget, showProtection)
-      if (showProtection) this.syncProtectionStepper()
+      if (showProtection) this.syncProtectionPanels()
     }
 
     const showTrigger = isCyberware && activeSubtypes.includes("trigger")
@@ -629,33 +652,81 @@ export default class extends Controller {
     }
   }
 
-  selectProtectionType() {
-    const { value, bonus } = this.currentProtectionState()
-    this.setProtection(value, bonus)
+  toggleProtectionType(event) {
+    const anyChecked = this.protectionTypeCheckboxTargets.some((cb) => cb.checked)
+    if (!anyChecked) {
+      if (event?.currentTarget) {
+        event.currentTarget.checked = true
+      } else {
+        const armorCheckbox = this.protectionTypeCheckboxTargets.find((cb) => cb.value === "armor")
+        if (armorCheckbox) armorCheckbox.checked = true
+      }
+    }
+    this.syncProtectionPanels()
   }
 
-  decrementProtection(event) {
+  decrementArmor(event) {
     event.preventDefault()
-    const { value, bonus } = this.currentProtectionState()
-    this.setProtection(value - 1, bonus)
+    this.adjustDefense("armor", -1)
   }
 
-  incrementProtection(event) {
+  incrementArmor(event) {
     event.preventDefault()
-    const { value, bonus } = this.currentProtectionState()
-    this.setProtection(value + 1, bonus)
+    this.adjustDefense("armor", 1)
   }
 
-  toggleProtectionBonus() {
-    const { value } = this.currentProtectionState()
-    const bonus = this.hasProtectionBonusToggleTarget ? this.protectionBonusToggleTarget.checked : false
-    this.setProtection(value, bonus)
+  toggleArmorBonus() {
+    this.toggleDefenseBonus("armor")
   }
 
-  currentProtectionType() {
-    if (!this.hasProtectionTypeRadioTarget) return "armor"
+  decrementBuffer(event) {
+    event.preventDefault()
+    this.adjustDefense("buffer", -1)
+  }
 
-    return this.protectionTypeRadioTargets.find((radio) => radio.checked)?.value || "armor"
+  incrementBuffer(event) {
+    event.preventDefault()
+    this.adjustDefense("buffer", 1)
+  }
+
+  toggleBufferBonus() {
+    this.toggleDefenseBonus("buffer")
+  }
+
+  defenseTargets(type) {
+    if (type === "buffer") {
+      return {
+        label: "Buffer",
+        hasPanel: this.hasBufferPanelTarget,
+        panel: this.hasBufferPanelTarget ? this.bufferPanelTarget : null,
+        hasOptionInput: this.hasBufferOptionInputTarget,
+        optionInput: this.hasBufferOptionInputTarget ? this.bufferOptionInputTarget : null,
+        hasDisplay: this.hasBufferDisplayTarget,
+        display: this.hasBufferDisplayTarget ? this.bufferDisplayTarget : null,
+        hasDecrement: this.hasBufferDecrementTarget,
+        decrement: this.hasBufferDecrementTarget ? this.bufferDecrementTarget : null,
+        hasIncrement: this.hasBufferIncrementTarget,
+        increment: this.hasBufferIncrementTarget ? this.bufferIncrementTarget : null,
+        hasBonusToggle: this.hasBufferBonusToggleTarget,
+        bonusToggle: this.hasBufferBonusToggleTarget ? this.bufferBonusToggleTarget : null
+      }
+    }
+
+    return {
+      label: "Armor",
+      hasPanel: this.hasArmorPanelTarget,
+      panel: this.hasArmorPanelTarget ? this.armorPanelTarget : null,
+      hasOptionInput: this.hasArmorOptionInputTarget,
+      optionInput: this.hasArmorOptionInputTarget ? this.armorOptionInputTarget : null,
+      hasDisplay: this.hasArmorDisplayTarget,
+      display: this.hasArmorDisplayTarget ? this.armorDisplayTarget : null,
+      hasDecrement: this.hasArmorDecrementTarget,
+      decrement: this.hasArmorDecrementTarget ? this.armorDecrementTarget : null,
+      hasIncrement: this.hasArmorIncrementTarget,
+      increment: this.hasArmorIncrementTarget ? this.armorIncrementTarget : null,
+      hasBonusToggle: this.hasArmorBonusToggleTarget,
+      bonusToggle: this.hasArmorBonusToggleTarget ? this.armorBonusToggleTarget : null
+    }
   }
 
   parseProtectionOption(raw) {
@@ -666,46 +737,73 @@ export default class extends Controller {
     return { value, bonus }
   }
 
-  currentProtectionState() {
-    if (!this.hasProtectionOptionInputTarget) return { value: 1, bonus: false }
+  currentDefenseState(type) {
+    const targets = this.defenseTargets(type)
+    if (!targets.hasOptionInput || !targets.optionInput.value) return { value: 1, bonus: false }
 
-    return this.parseProtectionOption(this.protectionOptionInputTarget.value)
+    return this.parseProtectionOption(targets.optionInput.value)
   }
 
-  syncProtectionStepper() {
-    if (!this.hasProtectionOptionInputTarget) return
-
-    const { value, bonus } = this.currentProtectionState()
-    this.setProtection(value, bonus)
+  adjustDefense(type, delta) {
+    const { value, bonus } = this.currentDefenseState(type)
+    this.setDefense(type, value + delta, bonus)
   }
 
-  setProtection(value, bonus) {
+  toggleDefenseBonus(type) {
+    const targets = this.defenseTargets(type)
+    const { value } = this.currentDefenseState(type)
+    const bonus = targets.hasBonusToggle ? targets.bonusToggle.checked : false
+    this.setDefense(type, value, bonus)
+  }
+
+  syncProtectionPanels() {
+    if (!this.hasProtectionPanelTarget || this.protectionPanelTarget.classList.contains("hidden")) return
+
+    let checkedTypes = this.protectionTypeCheckboxTargets.filter((cb) => cb.checked).map((cb) => cb.value)
+    if (checkedTypes.length === 0 && this.hasProtectionTypeCheckboxTarget) {
+      const armorCheckbox = this.protectionTypeCheckboxTargets.find((cb) => cb.value === "armor")
+      if (armorCheckbox) {
+        armorCheckbox.checked = true
+        checkedTypes = ["armor"]
+      }
+    }
+
+    ["armor", "buffer"].forEach((type) => {
+      const targets = this.defenseTargets(type)
+      const active = checkedTypes.includes(type)
+
+      if (targets.hasPanel) {
+        this.togglePanel(targets.panel, active)
+      }
+
+      if (active) {
+        const { value, bonus } = this.currentDefenseState(type)
+        this.setDefense(type, value, bonus)
+      } else if (targets.hasOptionInput) {
+        targets.optionInput.value = ""
+      }
+    })
+  }
+
+  setDefense(type, value, bonus) {
+    const targets = this.defenseTargets(type)
     const clamped = Math.min(3, Math.max(1, parseInt(value, 10) || 1))
     const formatted = bonus ? `+${clamped}` : String(clamped)
-    const ptype = this.currentProtectionType()
-    const typeLabel = ptype === "buffer" ? "Buffer" : "Armor"
-    const isBuffer = ptype === "buffer"
 
-    if (this.hasProtectionOptionInputTarget) {
-      this.protectionOptionInputTarget.value = formatted
+    if (targets.hasOptionInput) {
+      targets.optionInput.value = formatted
     }
-    if (this.hasProtectionBonusToggleTarget) {
-      this.protectionBonusToggleTarget.checked = Boolean(bonus)
+    if (targets.hasBonusToggle) {
+      targets.bonusToggle.checked = Boolean(bonus)
     }
-    if (this.hasProtectionDisplayTarget) {
-      this.protectionDisplayTarget.textContent = `${formatted} ${typeLabel}`
+    if (targets.hasDisplay) {
+      targets.display.textContent = `${formatted} ${targets.label}`
     }
-    if (this.hasProtectionSublabelTarget) {
-      this.protectionSublabelTarget.textContent = `${typeLabel} Value`
+    if (targets.hasDecrement) {
+      targets.decrement.disabled = clamped <= 1
     }
-    if (this.hasProtectionStepperBoxTarget) {
-      this.protectionStepperBoxTarget.dataset.protectionType = isBuffer ? "buffer" : "armor"
-    }
-    if (this.hasProtectionDecrementTarget) {
-      this.protectionDecrementTarget.disabled = clamped <= 1
-    }
-    if (this.hasProtectionIncrementTarget) {
-      this.protectionIncrementTarget.disabled = clamped >= 3
+    if (targets.hasIncrement) {
+      targets.increment.disabled = clamped >= 3
     }
   }
 

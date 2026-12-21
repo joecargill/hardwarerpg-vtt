@@ -20,7 +20,7 @@ In the *Hardware RPG* ruleset:
    - `Character#status_alert` returns the highest-priority alert (`Dead` for `BOD = 0` > `Cyberpsychosis` for `CTL = 0` > `Paralyzed` for `AGL = 0` > `Encumbered` for `Stamina = 0`), displayed in both Character and Party headers (`characters/_status_alert.html.erb`).
 
 2. **Dual Protection & Equipped State (`Item::Protectable`):**
-   - Store `protection_type` (`"armor"` / `"buffer"`), `protection_kind` (`"base"` / `"bonus"`), `protection_value` (`1..3`), and `equipped` (`boolean, default: false, null: false`) on `items`.
+   - Store independent `armor_kind`/`armor_value` (`"base"` / `"bonus"`, `1..3`), `buffer_kind`/`buffer_value` (`"base"` / `"bonus"`, `1..3`), and `equipped` (`boolean, default: false, null: false`) on `items`.
    - Non-cyberware protection items in a character's `Pack` contribute to `Character#armor` / `Character#buffer` only when `equipped: true` (toggled via `Items::EquippingsController#update` and cleared automatically if moved out of the pack or trashed).
    - Installed cyberware in `Installed Cyberware` is always equipped (`always_equipped?`, normalized to `equipped = true`), while cyberware carried in a pack or party storage never contributes.
 

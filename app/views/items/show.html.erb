@@ -63,11 +63,11 @@
         </span>
       <% end %>
 
-      <% if @item.protection? %>
-        <% is_buffer = @item.buffer? %>
+      <% @item.protection_entries.each do |entry| %>
+        <% is_buffer = entry.type == "buffer" %>
         <span class="badge badge-md font-mono <%= is_buffer ? 'badge-buffer' : 'badge-armor' %>">
           <%= is_buffer ? buffer_icon(classes: "h-3 w-3") : shield_icon(classes: "h-3 w-3") %>
-          <span><%= @item.protection_label %></span>
+          <span><%= entry.label %></span>
         </span>
       <% end %>
     </div>
