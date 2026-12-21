@@ -19,7 +19,7 @@
   petty: false
   tag_names: []
   price: null
-  description: "Military-grade cyberware visibly attached to the exterior of the spine. Always go first in combat, with priority over standard Speedware."
+  description: "Military-grade cyberware that is highly demanding of the user. Visibly attached to the exterior of the spine, making it difficult to cover without purpose-made clothing or armor. Always go first in combat, with priority over standard Speedware."
 
 - key: chrome-compressor
   name: "Chrome Compressor"
@@ -30,7 +30,7 @@
   petty: false
   tag_names: []
   price: null
-  description: "Brain-stem signal controller that reduces the neural load caused by cyberware implants. Ignore Max CTL cost of this installed cyberware, and up to three other cyberware."
+  description: "Brain-stem signal controller that is able to reduce the neural load caused by cyberware implants, allowing for heavier augmentation than usually possible. Ignore Max CTL cost of this installed cyberware, and up to three other cyberware."
 
 - key: personality-cloak
   name: "Personality Cloak"
@@ -41,4 +41,4 @@
   petty: false
   tag_names: []
   price: null
-  description: "Full-body hologram tech able to alter skin colour, facial features, voice, and all other features to look and sound identical to a target for which you have a DNA sample. Limited by physical features such as height and body proportions. Disabled upon taking damage."
+  description: "Full-body hologram tech able to alter skin colour, facial features, voice, and all other features to look and sound identical to a target for which you have a DNA sample. Limited by physical features such as height and other obvious body proportions. Disabled upon taking damage."
