@@ -32,7 +32,7 @@ Do not use `font-serif` in application views.
 
 ## 3. Monochrome Tokens & Light/Dark Theming
 
-The app defaults to the OS `prefers-color-scheme` via `<meta name="color-scheme" content="light dark">` in [application.html.erb](../../app/views/layouts/application.html.erb) and `:root { color-scheme: light dark; }` in [tokens.css](../../app/assets/tailwind/tokens.css). Users can override it (`System`, `Light`, `Dark`) in Account Settings (`edit_profile_path`), which persists `User#theme` in the database and renders the saved scheme directly in `<meta name="color-scheme">` across devices, with live preview via [theme_controller.js](../../app/javascript/controllers/theme_controller.js).
+The app defaults to the OS `prefers-color-scheme` via `<meta name="color-scheme" content="light dark">` in [application.html.erb](../../app/views/layouts/application.html.erb) and `:root { color-scheme: light dark; }` in [tokens.css](../../app/assets/tailwind/tokens.css). Users can override it (`System`, `Light`, `Dark`) in Account Settings (`edit_profile_path`), which persists `User#theme` in the database and renders the saved scheme directly in `<meta name="color-scheme">` across devices, with live preview via [theme_controller.js](../../app/javascript/controllers/theme_controller.js). Explicit `light` and `dark` choices are also mirrored into a first-party `HttpOnly` `theme` cookie (cleared for `system` and skipped for the shared demo account) via [theme_preference.rb](../../app/controllers/concerns/theme_preference.rb) so unauthenticated pages such as sign-in retain the most recently signed-in account's theme without FOUC.
 
 | Semantic Token | Light Mode | Dark Mode | Usage |
 | :--- | :--- | :--- | :--- |

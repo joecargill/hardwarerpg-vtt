@@ -1,5 +1,6 @@
 class User < ApplicationRecord
   THEMES = %w[ system light dark ].freeze
+  EXPLICIT_THEMES = %w[ light dark ].freeze
 
   has_secure_password
   has_many :sessions, dependent: :destroy
@@ -26,7 +27,7 @@ class User < ApplicationRecord
   end
 
   def color_scheme_meta_content
-    %w[ light dark ].include?(theme) ? theme : "light dark"
+    EXPLICIT_THEMES.include?(theme) ? theme : "light dark"
   end
 
   def player_characters
