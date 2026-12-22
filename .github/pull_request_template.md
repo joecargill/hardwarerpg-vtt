@@ -1,6 +1,6 @@
 ## Summary
 
-<!-- Briefly describe what this PR changes and why. Reference the item from docs/NEXT_STEPS.md if applicable (e.g., "Completes Item 1 in `docs/NEXT_STEPS.md`"). -->
+<!-- Briefly describe what this PR changes and why. Link any resolved issue(s), e.g., "Closes #13". -->
 
 ## Changes
 
@@ -21,4 +21,4 @@ Run inside the `rails-app` devcontainer (`docker compose -f .devcontainer/compos
 - [ ] Follows Design System & Tailwind v4 rules (`docs/guides/design-system.md`: semantic tokens only, no raw Tailwind color scales, no `hidden` + display utility collisions, icons in `IconHelper`)
 - [ ] Commit messages follow Conventional Commits v1.0.0 (`CONTRIBUTING.md`) using `dev@joecargill.net`
 - [ ] Relevant guides (`docs/guides/`) and/or ADRs (`docs/adrs/`) updated if architecture or behavior changed
-- [ ] Completed item checked off in `docs/NEXT_STEPS.md` (if applicable)
+- [ ] Linked related GitHub Issue(s) (e.g., `Closes #N`) if applicable
