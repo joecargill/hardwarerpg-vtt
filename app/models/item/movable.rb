@@ -118,7 +118,7 @@ module Item::Movable
         end
 
         if occupant.present?
-          swap_with!(occupant, target_container, requested_slot)
+          swap_with!(occupant, target_container, requested_slot, needed_size, effective_bulky)
         else
           place_in_open_slot!(target_container, requested_slot, needed_size, effective_bulky)
         end
@@ -131,7 +131,9 @@ module Item::Movable
         raise ActiveRecord::RecordInvalid, self
       end
 
-      update_columns(slot_position: nil) if container_id == target_container.id && !trashed?
+      original_slot = slot_position
+      cleared_slot = container_id == target_container.id && !trashed?
+      update_columns(slot_position: nil) if cleared_slot
 
       resolved_slot = if needed_size == 2
         target_container.resolve_bulky_slot!(desired_slot: requested_slot, excluding: self)
@@ -152,11 +154,12 @@ module Item::Movable
         trashed_at: nil,
         trashed_from_label: nil
       )
+    rescue ActiveRecord::RecordInvalid, ActiveRecord::StaleObjectError
+      self.slot_position = original_slot if cleared_slot
+      raise
     end
 
-    def swap_with!(occupant, target_container, requested_slot)
-      needed_size = bulky? ? 2 : 1
-
+    def swap_with!(occupant, target_container, requested_slot, needed_size, effective_bulky)
       if occupant.condition? && (container_id != target_container.id || petty? || trashed?)
         errors.add(:base, "Cannot swap with a #{occupant.condition_label} from another container")
         raise ActiveRecord::RecordInvalid, self
@@ -168,27 +171,34 @@ module Item::Movable
           raise ActiveRecord::RecordInvalid, self
         end
 
+        occupant_original_slot = occupant.slot_position
         occupant.update_columns(slot_position: nil)
-        fallback = if occupant.bulky?
-          target_container.resolve_bulky_slot!(excluding: [ self, occupant ])
-        else
-          target_container.first_available_slot(size: 1, excluding: [ self, occupant ])
-        end
-        occupant.update!(slot_position: fallback)
+        begin
+          fallback = if occupant.bulky?
+            target_container.resolve_bulky_slot!(excluding: [ self, occupant ])
+          else
+            target_container.first_available_slot(size: 1, excluding: [ self, occupant ])
+          end
+          occupant.update!(slot_position: fallback)
 
-        resolved_slot = if needed_size == 2
-          target_container.resolve_bulky_slot!(desired_slot: requested_slot, excluding: self)
-        else
-          requested_slot
-        end
+          resolved_slot = if needed_size == 2
+            target_container.resolve_bulky_slot!(desired_slot: requested_slot, excluding: self)
+          else
+            requested_slot
+          end
 
-        update!(
-          container: target_container,
-          slot_position: resolved_slot,
-          petty: false,
-          trashed_at: nil,
-          trashed_from_label: nil
-        )
+          update!(
+            container: target_container,
+            slot_position: resolved_slot,
+            petty: false,
+            bulky: effective_bulky,
+            trashed_at: nil,
+            trashed_from_label: nil
+          )
+        rescue ActiveRecord::RecordInvalid, ActiveRecord::StaleObjectError
+          occupant.slot_position = occupant_original_slot
+          raise
+        end
         return
       end
 
@@ -206,7 +216,6 @@ module Item::Movable
         raise ActiveRecord::RecordInvalid, self
       end
 
-      # Verify both containers have enough space for the incoming item sizes
       unless target_container.has_space_for?(needed_size, excluding: [ self, occupant ])
         errors.add(:base, "Not enough space in #{target_container.display_label} to swap")
         raise ActiveRecord::RecordInvalid, self
@@ -217,35 +226,41 @@ module Item::Movable
         raise ActiveRecord::RecordInvalid, self
       end
 
+      occupant_original_slot = occupant.slot_position
       # Clear both slots temporarily to prevent partial unique index collisions
       update_columns(slot_position: nil)
       occupant.update_columns(slot_position: nil)
 
-      # Place occupant into source container
-      if source_petty
-        occupant.update!(container: source_container, slot_position: nil, petty: true, bulky: false, tag_names: [])
-      else
-        occupant_slot = if occupant.bulky?
-          source_container.resolve_bulky_slot!(desired_slot: source_slot, excluding: [ self, occupant ])
+      begin
+        if source_petty
+          occupant.update!(container: source_container, slot_position: nil, petty: true, bulky: false, tag_names: [])
         else
-          source_slot
+          occupant_slot = if occupant.bulky?
+            source_container.resolve_bulky_slot!(desired_slot: source_slot, excluding: [ self, occupant ])
+          else
+            source_slot
+          end
+          occupant.update!(container: source_container, slot_position: occupant_slot, petty: false)
         end
-        occupant.update!(container: source_container, slot_position: occupant_slot, petty: false)
-      end
 
-      # Place self into target container
-      self_slot = if needed_size == 2
-        target_container.resolve_bulky_slot!(desired_slot: requested_slot, excluding: self)
-      else
-        requested_slot
-      end
+        self_slot = if needed_size == 2
+          target_container.resolve_bulky_slot!(desired_slot: requested_slot, excluding: self)
+        else
+          requested_slot
+        end
 
-      update!(
-        container: target_container,
-        slot_position: self_slot,
-        petty: false,
-        trashed_at: nil,
-        trashed_from_label: nil
-      )
+        update!(
+          container: target_container,
+          slot_position: self_slot,
+          petty: false,
+          bulky: effective_bulky,
+          trashed_at: nil,
+          trashed_from_label: nil
+        )
+      rescue ActiveRecord::RecordInvalid, ActiveRecord::StaleObjectError
+        self.slot_position = source_slot
+        occupant.slot_position = occupant_original_slot
+        raise
+      end
     end
 end
