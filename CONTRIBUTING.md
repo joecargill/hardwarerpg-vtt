@@ -47,7 +47,7 @@ Every commit in this repository **MUST** follow the [Conventional Commits v1.0.0
 Use concise, lowercase scopes matching the domain or area:
 
 - `inventory` — containers, slots, items, bulky items, petty items, conditions, trash, gold
-- `characters` — character sheet, stats, HP overrides, assignments
+- `characters` — character sheet, stats, Stamina, traits, assignments
 - `ui` — views, design system, CSS tokens, theming, and Stimulus UI controllers
 - `demo` — shared demo sandbox and scheduled reset job
 - `auth` — sessions, registrations, passwords, party invites, roles
@@ -144,5 +144,5 @@ Before committing code changes, run the full verification suite inside the `rail
 - `bin/rails test` passes with `0` failures and `0` errors.
 - `bin/rubocop` reports `0` offenses.
 - `bin/brakeman --no-pager -q` reports `0` security warnings.
-- Significant architectural changes include a new numbered ADR in `docs/adrs/NNNN-short-title.md`.
+- Significant architectural changes include a new numbered ADR in `docs/adrs/NNNN-short-title.md` (see [docs/adrs/README.md](docs/adrs/README.md) and [docs/adrs/0000-template.md](docs/adrs/0000-template.md)).
 - Commit logical, self-contained chunks rather than letting large multi-feature diffs accumulate.
