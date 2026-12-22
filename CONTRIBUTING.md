@@ -48,15 +48,20 @@ Use concise, lowercase scopes matching the domain or area:
 
 - `inventory` — containers, slots, items, bulky items, petty items, conditions, trash, gold
 - `characters` — character sheet, stats, HP overrides, assignments
+- `ui` — views, design system, CSS tokens, theming, and Stimulus UI controllers
+- `demo` — shared demo sandbox and scheduled reset job
 - `auth` — sessions, registrations, passwords, party invites, roles
 - `users` — user profiles and display names
 - `mail` — mailers, Mailpit, SMTP configuration
+- `test` — test helpers, fixtures, and system/CI test setup
+- `deps` — gem and CI action dependency updates (matches Dependabot)
 - `deploy` — Kamal configuration, `bin/kamal-docker`, production config
 - `devcontainer` — `.devcontainer/` setup and local Traefik routing
 - `agents` — `AGENTS.md` and AI/developer workflow instructions
 - `adr` — Architecture Decision Records in `docs/adrs/`
 - `seeds` — `db/seeds.rb`
 - `git` — `.githooks/` and repository git tooling
+- `repo` — repository templates and configuration (`.github/` templates, `CODEOWNERS`, `dependabot.yml`)
 - `contributing` — `CONTRIBUTING.md`
 
 ### Breaking Changes
@@ -102,6 +107,33 @@ A zero-dependency POSIX `commit-msg` hook lives in [.githooks/commit-msg](.githo
 ```sh
 git config --local core.hooksPath .githooks
 ```
+
+---
+
+## Pull Requests
+
+### PR Title Format
+
+Pull request titles **MUST** follow the same Conventional Commits v1.0.0 header format as commit messages:
+
+```text
+<type>[optional scope][!]: <description>
+```
+
+- Use a lowercase `type` from [Allowed Types](#allowed-types) and an optional lowercase `(scope)` from [Common Project Scopes](#common-project-scopes).
+- Write a short, imperative description with **no trailing period**.
+- Examples:
+  - `feat(characters): add editable traits and bonds`
+  - `fix(inventory): fix bulky cyberware swap and in-memory slot rollback`
+  - `refactor(ui): split item dialog into focused Stimulus controllers`
+  - `docs(adr): establish ADR lifecycle and rebuild baseline ADRs`
+  - `test: add basic Capybara CI smoke tests`
+
+### Workflow
+
+- Branch off `main` (direct pushes to `main` are blocked by branch protection rules).
+- Fill out [.github/pull_request_template.md](.github/pull_request_template.md) and link resolved issues with `Closes #N` when applicable.
+- Ensure all CI checks (`scan_ruby`, `scan_js`, `lint`, `test`, `system-test`) pass before merging.
 
 ---
 
