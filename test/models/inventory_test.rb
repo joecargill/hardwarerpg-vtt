@@ -891,4 +891,53 @@ class InventoryTest < ActiveSupport::TestCase
     assert netsuit.reload.armor?
     assert_not netsuit.buffer?
   end
+
+  test "swapping a bulky cyberware item into an occupied slot of a full installed cyberware container treats it as 1 slot" do
+    Container::CYBERWARE_CAPACITY.times do |slot|
+      @bram.installed_cyberware.add_item!(
+        name: "Implant #{slot}",
+        slot_position: slot,
+        item_category: "cyberware",
+        cyberware_subtypes: [ "utility" ]
+      )
+    end
+
+    bulky_implant = @bram.pack.add_item!(
+      name: "Heavy Rig",
+      slot_position: 0,
+      item_category: "cyberware",
+      cyberware_subtypes: [ "utility" ],
+      bulky: true
+    )
+    displaced = @bram.installed_cyberware.item_at(0)
+
+    bulky_implant.move_to!(target_container: @bram.installed_cyberware, slot_position: 0)
+
+    assert_equal @bram.installed_cyberware, bulky_implant.reload.container
+    assert_equal 0, bulky_implant.slot_position
+    assert_not bulky_implant.bulky?
+
+    assert_equal @bram.pack, displaced.reload.container
+    assert_equal 0, displaced.slot_position
+  end
+
+  test "failed move or swap restores in-memory slot_position after clearing slots for partial unique index" do
+    item_a = @bram.pack.add_item!(name: "Item A", slot_position: 0)
+    item_b = @bram.pack.add_item!(name: "Item B", slot_position: 1)
+
+    item_a.name = ""
+    assert_raises(ActiveRecord::RecordInvalid) do
+      item_a.move_to!(target_container: @bram.pack, slot_position: 2)
+    end
+    assert_equal 0, item_a.slot_position
+    assert_equal 0, item_a.reload.slot_position
+
+    item_a.name = ""
+    assert_raises(ActiveRecord::RecordInvalid) do
+      item_a.move_to!(target_container: @bram.pack, slot_position: 1)
+    end
+    assert_equal 0, item_a.slot_position
+    assert_equal 0, item_a.reload.slot_position
+    assert_equal 1, item_b.reload.slot_position
+  end
 end
