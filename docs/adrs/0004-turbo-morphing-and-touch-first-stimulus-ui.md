@@ -1,38 +1,35 @@
 # ADR 0004: Turbo 8 Page Refreshes with Morphing & Touch-First Stimulus UI
 
-## Status
-
-Accepted
+- **Status:** Accepted
+- **Date:** 2026-12-22
 
 ## Context
 
-The Party and Character views display multiple inventories, stats, Creds counters, and shared storage containers simultaneously. A single mutation (moving or swapping an item, equipping armor, installing cyberware, or trashing an item) can update multiple containers' slot counts and character defenses—and in a multiplayer VTT, other connected party members should see those updates in real time.
-
-At the same time, tabletop players frequently use phones and tablets alongside desktop browsers, making native HTML5 drag-and-drop unreliable on touch screens and inline slot text inputs cramped for rich item metadata.
+The Party and Character views display multiple inventories, stats, Creds counters, and shared storage containers simultaneously. A single mutation (moving or swapping an item, equipping armor, installing cyberware, or trashing an item) can update multiple containers' slot counts and character defenses—and in a multiplayer VTT, other connected party members should see those updates in real time. At the same time, tabletop players frequently use phones and tablets alongside desktop browsers, making native HTML5 drag-and-drop unreliable on touch screens.
 
 ## Decision
 
-1. **Turbo 8 Page Refreshes with Morphing + `broadcasts_refreshes`:**
-   - The application layout enables `<%= turbo_refreshes_with method: :morph, scroll: :preserve %>`.
-   - `Party` declares `broadcasts_refreshes`, and child models (`Character`, `Container`, `Item`) declare `belongs_to :party, touch: true` (plus `User#touch_parties` when display names change).
-   - Party and Character views subscribe via `<%= turbo_stream_from @party %>` so any mutation morphs the DOM in place—preserving scroll position—for all connected party members over Solid Cable.
+We chose **Turbo 8 page refreshes with morphing, touch-first Tap-to-Move, native `<dialog>` modals, and `#nobuild` Stimulus**:
 
-2. **Two-Tier Tap-to-Move (`inventory_move_controller.js`):**
-   - Replaced HTML5 drag-and-drop with a touch-first Tap-to-Move workflow and a sticky bottom move banner (`shared/_move_banner.html.erb`).
-   - Players tap an item's move handle (`.item-move-handle`) to select it, then tap any destination slot/petty area in the current container or choose another container via the Move Destination picker modal (`Items::MovesController#edit`), sending `PATCH /items/:id/move`.
+1. **Turbo 8 page refreshes with morphing + `broadcasts_refreshes`:** The layout enables `turbo_refreshes_with method: :morph, scroll: :preserve`. `Party` declares `broadcasts_refreshes` and child models declare `belongs_to :party, touch: true`, so any mutation morphs the DOM in place—preserving scroll position—for all connected party members over Solid Cable.
+2. **Two-tier Tap-to-Move (`inventory_move_controller.js`):** Replaced HTML5 drag-and-drop with a touch-first Tap-to-Move workflow and sticky bottom move banner. Players tap an item's move handle to select it, then tap a destination slot/petty area in the current container or pick another container via the Move Destination modal, with optimistic UI updates and automatic `rollback()` on failure.
+3. **View-first `<dialog>` + `<turbo-frame>` modal workflow (`item_dialog_controller.js`):** Inspecting or editing items, conditions, Creds, cyberware, containers, Trash, and party management runs inside a shared native `<dialog>` backed by `<turbo-frame>`.
+4. **Zero-build Stimulus controllers (Importmap `#nobuild`):** Focused Stimulus controllers (such as `inventory_move_controller.js`, `item_dialog_controller.js`, and `character_form_controller.js`) provide targeted client-side polish without a JS bundler.
 
-3. **View-First `<dialog>` + `<turbo-frame>` Modal Workflow (`item_dialog_controller.js`):**
-   - Clicking an item, `+` empty slot, `+` petty button, Condition, Creds, Cyberware Install/Uninstall, Container edit, Trash, or Manage/View Party opens `<dialog id="item_editor_dialog">` (`<turbo-frame id="item_editor_frame">`).
-   - Item creation and editing support `CatalogItem` autofill payloads and dynamic category-specific form controls (`Gear`, `Weapon`, `Protection`, `Consumable`, `Cyberware`, `Hack`).
+See [stack-and-frontend.md](../guides/stack-and-frontend.md) for current frontend conventions and rules.
 
-4. **Zero-Build Stimulus Controllers (Importmap `#nobuild`):**
-   - `swipe_delete_controller.js`: Touch swipe-to-trash/delete reveal on slotted items, petty items, and installed cyberware.
-   - `view_mode_controller.js`: Client-persisted (`localStorage`) Gallery vs. Compact List toggle on the Party view.
-   - `section_toggle_controller.js`: Collapsible Party Members and Shared Storage sections.
-   - `tag_overflow_controller.js`, `clipboard_controller.js`, `theme_controller.js`, `character_creator_controller.js`.
+## Alternatives Considered
+
+- **Manual Turbo Stream partial broadcasts per mutation:** Rejected because cross-container moves and equipment changes affect multiple DOM regions (slot counts, Armor/Buffer, Encumbered state), making manual stream targeting brittle.
+- **Client-side SPA framework (React/Vue) with JSON APIs:** Rejected to avoid build tooling, duplicated state management, and departing from Vanilla Rails.
+- **HTML5 / Pointer-Events drag-and-drop:** Rejected because mobile touch scrolling and cross-container drag targets are unreliable across phone/tablet viewports.
 
 ## Consequences
 
 - Zero JavaScript build step (pure Importmap + Stimulus + Tailwind v4 standalone CLI).
 - Real-time multiplayer synchronization works out of the box with Solid Cable.
 - Touch devices and desktop browsers share one consistent, predictable interaction model.
+
+## Revisit Triggers
+
+- High-frequency real-time interactions (such as live canvas token dragging or cursor presence) where full-page HTML morphing introduces noticeable latency.
