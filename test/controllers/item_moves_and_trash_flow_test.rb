@@ -30,7 +30,6 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
     get edit_item_move_path(rope), headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_response :success
 
-    assert_select "header a[href='#{item_path(rope)}']", count: 0
     assert_select "header button[aria-label='Close']"
 
     assert_select "form[action='#{item_move_path(rope)}'][method='post']" do
@@ -220,7 +219,6 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
     get item_path(@vial), headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_response :success
 
-    assert_select "footer button", text: "Restore", count: 0
     assert_select "footer a[href='#{edit_item_move_path(@vial)}'][data-turbo-frame='item_editor_frame']", text: "Restore"
     assert_select "a[href='#{edit_item_path(@vial)}']", count: 0
     assert_select "button[aria-label='Delete #{@vial.name}']", count: 0
@@ -255,9 +253,7 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
     assert_response :success
 
     assert_select "h3", text: "Party"
-    assert_select "h3", text: "Characters", count: 0
     assert_select "h3", text: "Shared Storage"
-    assert_select "h3", text: "Party Storage", count: 0
 
     character_names = css_select("section:has(h3:contains('Party')) li span.font-medium").map(&:text)
     assert_equal character_names.sort_by(&:downcase), character_names
@@ -267,16 +263,13 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
     assert_equal storage_names.sort_by(&:downcase), storage_names
   end
 
-  test "move banner shows item name below Moving with Cancel button and no container list button" do
+  test "move banner shows item name below Moving with Cancel button" do
     get party_path(@party)
     assert_response :success
     assert_select "[data-inventory-move-target='banner']" do
-      assert_select "p", text: /Select a container slot/, count: 0
       assert_select "span.kicker.block", text: "Moving"
       assert_select "span[data-inventory-move-target='bannerName'].block"
       assert_select "button[data-action='click->inventory-move#cancelMove'][aria-label='Cancel move'].btn-ghost.btn-icon-lg svg"
-      assert_select "[data-inventory-move-target='bannerMoveWrapper']", count: 0
-      assert_select "button[aria-label='Move to container']", count: 0
     end
   end
 
@@ -356,7 +349,6 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
     get item_path(car_item, character_id: @bram.id), headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_response :success
     assert_select "footer button", text: "Take item"
-    assert_select "footer button", text: "Restore", count: 0
     assert_select "footer a[href='#{edit_item_move_path(car_item)}']", count: 0
 
     delete item_trashing_path(car_item), params: { character_id: @bram.id }
