@@ -1,4 +1,34 @@
 require "test_helper"
+require "capybara/selenium/driver_specializations/chrome_driver"
+
+# Capybara 3.40.0 passes origin: "*" to CDP Storage.clearDataForOrigin during
+# ChromeDriver#reset!, which Chrome 159+ rejects as an invalid URL.
+module CapybaraChromeResetPatch
+  def reset!
+    origin = current_url_origin if @browser
+    super
+  rescue Selenium::WebDriver::Error::InvalidArgumentError => e
+    raise unless e.message.include?("* is not a valid URL")
+
+    execute_cdp("Network.clearBrowserCookies")
+    if origin
+      execute_cdp("Storage.clearDataForOrigin", origin: origin, storageTypes: storage_types_to_clear)
+    end
+  end
+
+  private
+    def current_url_origin
+      uri = URI.parse(current_url.to_s)
+      return nil unless %w[ http https ].include?(uri.scheme) && uri.host.present?
+
+      port = uri.port && ![ 80, 443 ].include?(uri.port) ? ":#{uri.port}" : ""
+      "#{uri.scheme}://#{uri.host}#{port}"
+    rescue URI::InvalidURIError, Selenium::WebDriver::Error::WebDriverError
+      nil
+    end
+end
+
+Capybara::Selenium::Driver::ChromeDriver.prepend(CapybaraChromeResetPatch)
 
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   parallelize(workers: 1)
