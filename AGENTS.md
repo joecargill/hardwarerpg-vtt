@@ -29,6 +29,7 @@ This file holds project invariants only. Before working on a task, read the rele
 4. **Real-Time via Turbo 8 Morphing:** Keep `Party` using `broadcasts_refreshes` and child models using `belongs_to :party, touch: true`. Use native browser APIs + Stimulus (with optimistic UI + rollback where appropriate).
 5. **Tailwind v4 `hidden` Rule:** Never put `hidden` on the same element as `flex`, `inline-flex`, `grid`, or `block` — wrap the flex element in a dedicated `<div class="hidden">`.
 6. **Conventional Commits v1.0.0:** Every commit message MUST follow the [Conventional Commits v1.0.0 specification](https://www.conventionalcommits.org/en/v1.0.0/#specification) (`<type>[optional scope][!]: <description>`), enforced locally by `.githooks/commit-msg` (see [CONTRIBUTING.md](CONTRIBUTING.md)).
+7. **User-Facing Brand (`Terminal`):** All user-facing UI, page titles, emails, and PWA metadata refer to the app as **Terminal** (`terminal.hardwarerpg.com`) — never leak `Hardware RPG VTT` into views or mailers (`Hardware RPG VTT` / `hardwarerpg-vtt` is strictly for engineering docs, repo, Rails module, and infrastructure).
 
 ---
 

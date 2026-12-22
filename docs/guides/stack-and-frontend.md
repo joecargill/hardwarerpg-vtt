@@ -42,3 +42,4 @@ We use `tailwindcss-rails` (standalone CLI binary — zero Node.js dependency).
 - Use **Minitest** (Rails default) — do not add RSpec or FactoryBot.
 - Write focused unit tests on rich domain models (`test/models/`) and integration tests on RESTful controllers (`test/controllers/`).
 - Build and maintain realistic fixtures in `test/fixtures/` as the domain grows.
+- **Test current behavior and enduring invariants, not the diff.** Do not add negative assertions (`assert_no_match` / `count: 0`) merely to confirm that an old brand name, previous copy, or removed UI element is gone. Reserve negative assertions for ongoing invariants where something reappearing would be a real bug (authorization boundaries, cross-view exclusions, private/hidden fields, or unintended side effects like cookies/emails).
