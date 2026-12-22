@@ -6,21 +6,9 @@ Each numbered item is **self-contained** so it can be picked up in its own fresh
 
 ---
 
-## How to Use This Plan
-
-1. Start a fresh conversation and reference the item number (e.g., *"Let's complete Item 1 in `docs/NEXT_STEPS.md`"*).
-2. Create a new branch off `main` using the item's suggested branch name.
-3. Verify git author email is `dev@joecargill.net` (`git config --local user.email`) and follow Conventional Commits v1.0.0 (`CONTRIBUTING.md`).
-4. Implement the item's tasks and run the verification suite inside the `rails-app` devcontainer:
-   - `bin/rails test` (0 failures, 0 errors)
-   - `bin/rubocop` (0 offenses)
-   - `bin/brakeman --no-pager -q` (0 security warnings)
-   - `bin/rails test:system` (when noted in the item)
-5. Mark the item `[x]` in the Master Checklist below (and optionally link the PR number), then open a Pull Request against `main` using `.github/pull_request_template.md`.
-
----
-
 ## Master Progress Checklist
+
+Mark each item `[x]` in the table below (and optionally link its PR) as it is completed in its own branch/PR.
 
 | Done | # | Item | Priority | Suggested Branch | Dependencies |
 | :---: | :---: | :--- | :--- | :--- | :--- |
