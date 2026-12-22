@@ -2,7 +2,7 @@
 
 This plan captures the follow-up bug fixes, architectural refactors, ADR/documentation alignment, and test improvements identified during the codebase review.
 
-Each numbered item is **self-contained** so it can be picked up in its own fresh conversation without loading the rest of the codebase into context first.
+Each numbered item is self-contained and scoped to be completed independently in its own branch and pull request.
 
 ---
 
