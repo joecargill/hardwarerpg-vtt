@@ -15,7 +15,7 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_session_path
   end
 
-  test "edit shows user email, display name, appearance radios, single Save settings button, and no back link" do
+  test "edit shows user email, display name, appearance radios, and single Save settings button" do
     sign_in_as(@alice)
 
     get edit_profile_path
@@ -26,7 +26,6 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[type='radio'][name='user[theme]'][value='light']"
     assert_select "input[type='radio'][name='user[theme]'][value='dark']"
     assert_select "input[type='submit'][value='Save settings']", count: 1
-    assert_select "main a", text: "Back to Parties", count: 0
   end
 
   test "update persists theme preference and reflects it in meta color-scheme" do

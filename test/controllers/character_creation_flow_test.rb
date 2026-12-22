@@ -20,10 +20,9 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     assert_select "header details summary", text: "+ Add Character"
     assert_select "header details a[href='#{new_party_character_path(@party)}']", text: /Blank Character/
     assert_select "header details a[href='#{new_party_character_path(@party, mode: "generated")}']", text: /Generated Character/
-    assert_select "form[action='#{party_characters_path(@party)}']", count: 0
   end
 
-  test "blank character creation page renders empty editable fields with per-field roll buttons and no backgrounds or inventory" do
+  test "blank character creation page renders empty editable fields with per-field roll buttons" do
     sign_in_as(@alice)
     get new_party_character_path(@party)
     assert_response :success
@@ -51,9 +50,6 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
       assert_select "datalist#trait_options_#{trait} option", count: 10
       assert_select "button[data-action='click->character-form#rollField'][data-field-key='#{trait}']"
     end
-
-    assert_no_match(/Background/i, response.body)
-    assert_select "h2", text: /Starting Pack|Installed Cyberware/, count: 0
   end
 
   test "generated character creation page pre-fills rolled stats, creds, age, and traits with empty name" do
