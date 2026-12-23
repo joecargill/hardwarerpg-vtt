@@ -56,12 +56,21 @@ class SmokeTest < ApplicationSystemTestCase
     assert_equal 0, crowbar.reload.slot_position
   end
 
-  test "character creation form rolls all fields and creates a character" do
+  test "character creation form rolls creds individually and via Roll All" do
     sign_in_as(users(:alice))
     visit new_party_character_path(parties(:iron_lanterns))
 
+    find("button[aria-label='Roll for Creds (3d6 × 20)']").click
+    creds_val = find_field("Creds").value.to_i
+    assert_includes 60..360, creds_val
+    assert_equal 0, creds_val % 20
+
     fill_in "Character Name", with: "Kira Vance"
     click_button "Roll All"
+    rolled_creds = find_field("Creds").value.to_i
+    assert_includes 60..360, rolled_creds
+    assert_equal 0, rolled_creds % 20
+
     click_button "Create Character"
 
     assert_text "Kira Vance joined The Iron Lanterns."
@@ -103,5 +112,18 @@ class SmokeTest < ApplicationSystemTestCase
     assert_text "Boundary Runner updated."
     assert_equal 18, character.reload.body_base
     assert_equal 18, character.control_base
+  end
+
+  test "edit character form omits creds field while updating profile" do
+    bram = characters(:bram)
+    sign_in_as(users(:alice))
+    visit edit_character_path(bram)
+
+    assert_no_field "Creds"
+    fill_in "Character Name", with: "Bramwell"
+    click_button "Save Changes"
+
+    assert_text "Bramwell updated."
+    assert_equal "Bramwell", bram.reload.name
   end
 end
