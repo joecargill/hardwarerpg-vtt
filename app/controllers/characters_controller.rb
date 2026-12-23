@@ -32,6 +32,7 @@ class CharactersController < ApplicationController
     @character = Current.user.accessible_characters
                         .includes(
                           :user,
+                          :character_traits,
                           party: :party_memberships,
                           pack: { items: :item_tags },
                           installed_cyberware: { items: :item_tags }
@@ -94,7 +95,7 @@ class CharactersController < ApplicationController
 
     def set_character
       @character = Current.user.accessible_characters
-                          .includes(:installed_cyberware, party: :party_memberships)
+                          .includes(:character_traits, :installed_cyberware, party: :party_memberships)
                           .find(params[:id])
     end
 
@@ -111,10 +112,17 @@ class CharactersController < ApplicationController
     end
 
     def create_character_params
-      params.require(:character).permit(*PROFILE_ATTRIBUTES, :gold)
+      params.require(:character).permit(
+        *PROFILE_ATTRIBUTES,
+        :gold,
+        character_traits_attributes: %i[ id label value position _destroy ]
+      )
     end
 
     def update_character_params
-      params.require(:character).permit(*PROFILE_ATTRIBUTES)
+      params.require(:character).permit(
+        *PROFILE_ATTRIBUTES,
+        character_traits_attributes: %i[ id label value position _destroy ]
+      )
     end
 end

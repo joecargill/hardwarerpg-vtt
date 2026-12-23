@@ -10,7 +10,17 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_140105) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_154339) do
+  create_table "character_traits", force: :cascade do |t|
+    t.integer "character_id", null: false
+    t.string "label", null: false
+    t.string "value", null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["character_id"], name: "index_character_traits_on_character_id"
+  end
+
   create_table "characters", force: :cascade do |t|
     t.integer "party_id", null: false
     t.string "name", null: false
@@ -153,6 +163,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_140105) do
     t.index ["email_address"], name: "index_users_on_email_address", unique: true
   end
 
+  add_foreign_key "character_traits", "characters"
   add_foreign_key "characters", "parties"
   add_foreign_key "characters", "users", on_delete: :nullify
   add_foreign_key "containers", "parties"

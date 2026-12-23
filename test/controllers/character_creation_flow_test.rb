@@ -395,4 +395,94 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
       assert_equal 18, @bram.control_max
     end
   end
+
+  test "creating a character with custom traits ignores blank rows and renders them on show" do
+    sign_in_as(@alice)
+
+    assert_difference -> { CharacterTrait.count }, 2 do
+      post party_characters_path(@party), params: {
+        character: {
+          name: "Nova Chen",
+          body_base: 10,
+          agility_base: 12,
+          control_base: 14,
+          stamina_max: 4,
+          gold: 100,
+          character_traits_attributes: {
+            "0" => { label: "", value: "" },
+            "1" => { label: "Origin", value: "Orbital Dock 7" },
+            "2" => { label: "Quirk", value: "Hums in zero-G" }
+          }
+        }
+      }
+    end
+
+    nova = @party.characters.find_by!(name: "Nova Chen")
+    assert_redirected_to character_path(nova)
+    follow_redirect!
+    assert_response :success
+
+    assert_select "section#traits_character_#{nova.id}" do
+      assert_select "ul li", text: /Origin.*Orbital Dock 7/
+      assert_select "ul li", text: /Quirk.*Hums in zero-G/
+    end
+  end
+
+  test "invalid character creation preserves unsaved custom trait rows and validates partial rows" do
+    sign_in_as(@alice)
+
+    assert_no_difference -> { CharacterTrait.count } do
+      post party_characters_path(@party), params: {
+        character: {
+          name: "Nova Chen",
+          body_base: 10,
+          agility_base: 12,
+          control_base: 14,
+          stamina_max: 4,
+          gold: 100,
+          character_traits_attributes: {
+            "0" => { label: "Origin", value: "Orbital Dock 7" },
+            "1" => { label: "Scar", value: "" }
+          }
+        }
+      }
+    end
+
+    assert_response :unprocessable_entity
+    assert_select "[role='alert']", text: /Character traits value can't be blank/
+    assert_select "input[value='Origin']"
+    assert_select "input[value='Orbital Dock 7']"
+    assert_select "input[value='Scar']"
+  end
+
+  test "editing character updates, adds, and removes custom traits" do
+    origin = @bram.character_traits.create!(label: "Origin", value: "Dock 4")
+    scar = @bram.character_traits.create!(label: "Scar", value: "Left cheek")
+    sign_in_as(@alice)
+
+    get edit_character_path(@bram)
+    assert_response :success
+    assert_select "h3", text: "Custom Traits"
+    assert_select "button", text: /Add Trait/
+
+    patch character_path(@bram), params: {
+      character: {
+        name: @bram.name,
+        body_base: @bram.body_base,
+        agility_base: @bram.agility_base,
+        control_base: @bram.control_base,
+        stamina_max: @bram.stamina_max,
+        gold: @bram.gold,
+        character_traits_attributes: {
+          "0" => { id: origin.id, label: "Origin", value: "Dock 9", _destroy: "0" },
+          "1" => { id: scar.id, label: scar.label, value: scar.value, _destroy: "1" },
+          "2" => { label: "Callsign", value: "Brick", _destroy: "0" }
+        }
+      }
+    }
+
+    assert_redirected_to character_path(@bram)
+    assert_equal [ [ "Origin", "Dock 9" ], [ "Callsign", "Brick" ] ],
+      @bram.character_traits.reload.pluck(:label, :value)
+  end
 end
