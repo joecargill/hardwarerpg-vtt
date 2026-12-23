@@ -1,0 +1,198 @@
+require "application_system_test_case"
+
+class ItemDialogFormsTest < ApplicationSystemTestCase
+  setup do
+    @user = users(:alice)
+    @party = parties(:iron_lanterns)
+    @bram = characters(:bram)
+  end
+
+  test "item form autofills cyberware from catalog, steps protection/trigger, and round-trips edit" do
+    sign_in_as(@user)
+    visit party_path(@party)
+
+    within("##{dom_id(@bram)}") do
+      find("a[aria-label='Add item to slot 1']").click
+    end
+
+    assert_selector "dialog#item_editor_dialog[open]"
+    within("dialog#item_editor_dialog") do
+      fill_in "Name", with: "Kinetic Barrier"
+      within("#catalog_suggestions_listbox") do
+        find("button", text: /Kinetic Barrier/i, match: :first).click
+      end
+
+      assert_selector "[data-item-form-target='armorDisplay']", text: "+1 Armor"
+      assert_selector "[data-item-form-target='triggerPanel'] [data-stepper-target='display']", text: "d4"
+
+      within("[data-item-form-target='armorPanel']") do
+        find("button[aria-label='Increase armor value']").click
+      end
+      assert_selector "[data-item-form-target='armorDisplay']", text: "+2 Armor"
+
+      find("label", text: /\ABuffer\z/).click
+      within("[data-item-form-target='bufferPanel']") do
+        find("button[aria-label='Increase buffer value']").click
+      end
+      assert_selector "[data-item-form-target='bufferDisplay']", text: "2 Buffer"
+
+      within("[data-item-form-target='triggerPanel']") do
+        find("button[aria-label='Increase trigger die size']").click
+      end
+      assert_selector "[data-item-form-target='triggerPanel'] [data-stepper-target='display']", text: "d6"
+
+      click_button "Add Item"
+    end
+
+    assert_no_selector "dialog#item_editor_dialog[open]"
+
+    item = @bram.pack.items.active.find_by!(name: "Kinetic Barrier")
+    assert_equal "+2", item.armor_option
+    assert_equal "2", item.buffer_option
+    assert_equal 6, item.trigger_die_sides
+
+    visit edit_item_path(item)
+    assert_selector "[data-item-form-target='armorDisplay']", text: "+2 Armor"
+    assert_selector "[data-item-form-target='bufferDisplay']", text: "2 Buffer"
+    assert_selector "[data-item-form-target='triggerPanel'] [data-stepper-target='display']", text: "d6"
+  end
+
+  test "item form handles category toggles, steppers, petty size, and autocomplete escape" do
+    sign_in_as(@user)
+    visit party_path(@party)
+
+    within("##{dom_id(@bram)}") do
+      find("a[aria-label='Add item to slot 1']").click
+    end
+
+    assert_selector "dialog#item_editor_dialog[open]"
+    within("dialog#item_editor_dialog") do
+      name_input = find("input[name='item[name]']")
+      name_input.fill_in with: "Kuang"
+      assert_selector "#catalog_suggestions_listbox li", minimum: 1
+      name_input.send_keys(:arrow_down)
+      name_input.send_keys(:escape)
+      assert_no_selector "#catalog_suggestions_listbox"
+      assert_selector "[data-item-dialog-content]"
+
+      find("label", text: /\AWeapon\z/).click
+      within("[data-item-form-target='diePanel']") do
+        assert_selector "[data-item-form-target='dieDisplay']", text: "d4"
+        find("button[aria-label='Increase die size']").click
+        assert_selector "[data-item-form-target='dieDisplay']", text: "d6"
+        find("label[for='item_dual_wield_toggle']").click
+        assert_selector "[data-item-form-target='dieDisplay']", text: "d6+d6"
+      end
+
+      find("label", text: /\AHack\z/).click
+      assert_no_selector "[data-item-form-target='dualWieldWrapper']"
+      assert_selector "[data-item-form-target='dieDisplay']", text: "d6"
+
+      find("label", text: /\AConsumable\z/).click
+      within("[data-item-form-target='consumablePanel']") do
+        assert_selector "[data-stepper-target='display']", text: "1"
+        find("button[aria-label='Increase max uses']").click
+        assert_selector "[data-stepper-target='display']", text: "2"
+      end
+
+      find("label", text: /\APetty\z/).click
+      assert_no_selector "[data-item-form-target='nonPettyCategoryOption']"
+      assert_no_selector "[data-item-form-target='gearTagsPanel']"
+    end
+
+    assert_selector "dialog#item_editor_dialog[open]"
+  end
+
+  test "container form autofills transport suggestions and steps capacity" do
+    sign_in_as(@user)
+    visit party_path(@party)
+
+    click_link "+ Add Container"
+    assert_selector "dialog#item_editor_dialog[open]"
+
+    within("dialog#item_editor_dialog") do
+      fill_in "Name", with: "Armored Van"
+      within("#container_suggestions_listbox") do
+        find("button", text: /Armored Van/i, match: :first).click
+      end
+
+      assert_equal "10", find_field("Slots").value
+      find("button[aria-label='Increase slots']").click
+      assert_equal "11", find_field("Slots").value
+
+      click_button "Add Container"
+    end
+
+    assert_no_selector "dialog#item_editor_dialog[open]"
+    container = @party.containers.find_by!(name: "Armored Van")
+    assert_equal 11, container.capacity
+
+    within("##{dom_id(container)}") do
+      find("a[href='#{edit_party_container_path(@party, container)}']").click
+    end
+
+    assert_selector "dialog#item_editor_dialog[open]"
+    within("dialog#item_editor_dialog") do
+      find("button[aria-label='Decrease slots']").click
+      assert_equal "10", find_field("Slots").value
+      click_button "Save Changes"
+    end
+
+    assert_no_selector "dialog#item_editor_dialog[open]"
+    assert_equal 10, container.reload.capacity
+  end
+
+  test "condition modal toggles kind, source, severity stepper, and live preview" do
+    sign_in_as(@user)
+    visit character_path(@bram)
+
+    find("a[aria-label='Add Wound or Strain']").click
+    assert_selector "dialog#item_editor_dialog[open]"
+
+    within("dialog#item_editor_dialog") do
+      assert_selector "[data-condition-form-target='previewInjury']", text: "Grazed"
+      assert_selector "[data-condition-form-target='previewTier']", text: /Superficial/i
+
+      3.times { find("button[aria-label='Increase severity']").click }
+      assert_selector "[data-stepper-target='display']", text: "4"
+      assert_selector "[data-condition-form-target='previewInjury']", text: "Lodged projectile"
+      assert_selector "[data-condition-form-target='previewTier']", text: /Serious/i
+
+      find("label", text: /\ACutting\z/).click
+      assert_selector "[data-condition-form-target='previewInjury']", text: "Heavy blood loss"
+
+      find("label", text: /\AStrain\z/).click
+      assert_no_selector "[data-condition-form-target='woundSourcePanel']"
+      assert_selector "[data-condition-form-target='strainSourcePanel']", text: "Stress"
+      assert_selector "[data-condition-form-target='previewInjury']", text: "Synaptic shock"
+
+      click_button "Add"
+    end
+
+    assert_no_selector "dialog#item_editor_dialog[open]"
+    strain = @bram.pack.items.active.strains.find_by!(condition_value: 4)
+    assert_equal "stress", strain.condition_source
+  end
+
+  test "creds modal steps gold value and saves" do
+    initial_gold = @bram.gold
+    sign_in_as(@user)
+    visit character_path(@bram)
+
+    within("#gold_character_#{@bram.id}") do
+      find("a[href='#{edit_character_gold_path(@bram)}']").click
+    end
+
+    assert_selector "dialog#item_editor_dialog[open]"
+    within("dialog#item_editor_dialog") do
+      find("button[aria-label='Increase Creds']").click
+      find("button[aria-label='Increase Creds']").click
+      find("button[aria-label='Decrease Creds']").click
+      assert_equal (initial_gold + 1).to_s, find("#gold_amount_input").value
+      click_button "Save"
+    end
+
+    assert_no_selector "dialog#item_editor_dialog[open]"
+    assert_equal initial_gold + 1, @bram.reload.gold
+  end
+end

@@ -1,3 +1,4 @@
+// Toggles gallery vs. list layout with per-key localStorage persistence.
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
@@ -5,8 +6,8 @@ export default class extends Controller {
   static values = { key: { type: String, default: "party-members-view-mode" } }
 
   connect() {
-    this.mode = this.readMode()
-    this.applyState()
+    this.mode = this.#readMode()
+    this.#applyState()
   }
 
   setGallery(event) {
@@ -14,7 +15,7 @@ export default class extends Controller {
       event.preventDefault()
       event.stopPropagation()
     }
-    this.setMode("gallery")
+    this.#setMode("gallery")
   }
 
   setList(event) {
@@ -22,16 +23,16 @@ export default class extends Controller {
       event.preventDefault()
       event.stopPropagation()
     }
-    this.setMode("list")
+    this.#setMode("list")
   }
 
-  setMode(mode) {
+  #setMode(mode) {
     this.mode = mode === "list" ? "list" : "gallery"
-    this.writeMode()
-    this.applyState()
+    this.#writeMode()
+    this.#applyState()
   }
 
-  applyState() {
+  #applyState() {
     const isList = this.mode === "list"
 
     if (this.hasGalleryTarget) {
@@ -52,23 +53,23 @@ export default class extends Controller {
     }
   }
 
-  readMode() {
+  #readMode() {
     try {
-      return localStorage.getItem(this.storageKey()) === "list" ? "list" : "gallery"
+      return localStorage.getItem(this.#storageKey()) === "list" ? "list" : "gallery"
     } catch (_) {
       return "gallery"
     }
   }
 
-  writeMode() {
+  #writeMode() {
     try {
-      localStorage.setItem(this.storageKey(), this.mode)
+      localStorage.setItem(this.#storageKey(), this.mode)
     } catch (_) {
       // Ignore storage errors in restricted browsing contexts.
     }
   }
 
-  storageKey() {
+  #storageKey() {
     return `view-mode:${this.keyValue}`
   }
 }

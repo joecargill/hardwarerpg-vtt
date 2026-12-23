@@ -45,7 +45,10 @@
   show_consumable = selected_category == "consumable"
 %>
 
-<div data-item-dialog-content class="item-form-dialog">
+<div data-item-dialog-content
+     data-controller="item-form"
+     data-action="catalog-autocomplete:select->item-form#applyCatalogItem"
+     class="item-form-dialog">
   <header class="flex shrink-0 items-start justify-between gap-3 border-b border-line px-5 pt-5 pb-3">
     <div class="min-w-0">
       <h2 class="card-title truncate text-base"><%= title %></h2>
@@ -81,8 +84,8 @@
     <% end %>
 
     <div class="relative"
-         data-item-dialog-target="catalogData"
-         data-catalog-items="<%= CatalogItem.form_payloads(cyberware_only: cyberware_only).to_json %>">
+         data-controller="catalog-autocomplete"
+         data-catalog-autocomplete-items-value="<%= CatalogItem.form_payloads(cyberware_only: cyberware_only).to_json %>">
       <%= f.label :name, class: "field-label" %>
       <%= f.text_field :name,
             required: true,
@@ -93,16 +96,16 @@
             placeholder: cyberware_only ? "e.g. Subdermal Armor, Pain Editor..." : "e.g. Kuang X.20, Combat Jacket, Medkit...",
             data: {
               autofocus: true,
-              item_dialog_target: "nameInput",
-              action: "input->item-dialog#searchCatalog keydown->item-dialog#handleCatalogKeydown blur->item-dialog#scheduleCloseCatalog"
+              catalog_autocomplete_target: "input",
+              action: "input->catalog-autocomplete#search keydown->catalog-autocomplete#keydown blur->catalog-autocomplete#scheduleClose"
             },
             class: "field-input mt-1" %>
 
-      <div data-item-dialog-target="catalogListWrapper" class="hidden">
+      <div data-catalog-autocomplete-target="listWrapper" class="hidden">
         <ul id="catalog_suggestions_listbox"
             role="listbox"
             aria-label="Catalog suggestions"
-            data-item-dialog-target="catalogList"
+            data-catalog-autocomplete-target="list"
             class="popover-panel absolute inset-x-0 top-full z-30 mt-1 max-h-64 overflow-y-auto p-0 py-1">
         </ul>
       </div>
@@ -114,14 +117,14 @@
             rows: 3,
             maxlength: 1000,
             placeholder: "Notes, rules, or special effects...",
-            data: { item_dialog_target: "descriptionInput" },
+            data: { item_form_target: "descriptionInput" },
             class: "field-input mt-1" %>
     </div>
 
     <div>
       <span class="field-label">Type</span>
       <% if cyberware_only %>
-        <%= hidden_field_tag "item[item_category]", "cyberware", data: { item_dialog_target: "fixedCategoryInput" } %>
+        <%= hidden_field_tag "item[item_category]", "cyberware", data: { item_form_target: "fixedCategoryInput" } %>
         <div class="mt-1.5">
           <span class="text-sm font-semibold text-ink">Cyberware</span>
         </div>
@@ -129,7 +132,7 @@
         <div class="mt-2 flex flex-wrap gap-2">
           <% Item::CATEGORIES.each do |category| %>
             <% petty_allowed = Item::PETTY_CATEGORIES.include?(category) %>
-            <div <%= "data-item-dialog-target=\"nonPettyCategoryOption\"".html_safe unless petty_allowed %>
+            <div <%= "data-item-form-target=\"nonPettyCategoryOption\"".html_safe unless petty_allowed %>
                  class="<%= 'hidden' if is_petty && !petty_allowed %>">
               <label class="inline-flex cursor-pointer items-center select-none">
                 <%= radio_button_tag "item[item_category]", category, selected_category == category,
@@ -137,8 +140,8 @@
                       disabled: is_petty && !petty_allowed,
                       class: "peer sr-only",
                       data: {
-                        item_dialog_target: "categoryRadio",
-                        action: "change->item-dialog#selectCategory"
+                        item_form_target: "categoryRadio",
+                        action: "change->item-form#selectCategory"
                       } %>
                 <span class="inline-flex min-h-10 sm:min-h-8 items-center rounded-inner border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink-muted transition hover:border-line-strong hover:text-ink peer-checked:border-accent peer-checked:bg-accent peer-checked:text-accent-ink peer-focus-visible:outline-2 peer-focus-visible:outline-accent">
                   <%= Item::CATEGORY_LABELS[category] %>
@@ -151,7 +154,7 @@
     </div>
 
     <%# Cyberware Subtypes Panel %>
-    <div data-item-dialog-target="cyberwareSubtypesPanel"
+    <div data-item-form-target="cyberwareSubtypesPanel"
          class="<%= 'hidden' unless selected_category == 'cyberware' %>">
       <span class="field-label">Cyberware Subtypes</span>
       <%= hidden_field_tag "item[cyberware_subtypes][]", "" %>
@@ -162,8 +165,8 @@
                   id: "item_cyberware_subtype_#{subtype}",
                   disabled: selected_category != "cyberware",
                   data: {
-                    item_dialog_target: "cyberwareSubtypeCheckbox",
-                    action: "change->item-dialog#selectCyberwareSubtype"
+                    item_form_target: "cyberwareSubtypeCheckbox",
+                    action: "change->item-form#selectCyberwareSubtype"
                   },
                   class: "peer sr-only" %>
             <span class="inline-flex min-h-10 sm:min-h-8 items-center rounded-inner border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink-muted transition hover:border-line-strong hover:text-ink peer-checked:border-accent peer-checked:bg-accent peer-checked:text-accent-ink peer-focus-visible:outline-2 peer-focus-visible:outline-accent">
@@ -178,41 +181,49 @@
     <% initial_die_sides = Item::DIE_SIDES.include?(item.die_sides) ? item.die_sides : Item::DIE_SIDES.first %>
     <% initial_dual_wield = show_dual_wield && item.dual_wield? %>
     <% initial_die_label = initial_dual_wield ? "d#{initial_die_sides}+d#{initial_die_sides}" : "d#{initial_die_sides}" %>
-    <div data-item-dialog-target="diePanel"
+    <div data-item-form-target="diePanel"
          class="space-y-3 <%= 'hidden' unless show_die %>">
-      <%= f.hidden_field :die_sides,
-            value: initial_die_sides,
-            disabled: !show_die,
-            data: { item_dialog_target: "dieSidesInput" } %>
+      <div data-controller="stepper"
+           data-stepper-steps-value="<%= Item::DIE_SIDES.to_json %>"
+           data-action="stepper:change->item-form#syncDieDisplay">
+        <%= f.hidden_field :die_sides,
+              value: initial_die_sides,
+              disabled: !show_die,
+              data: {
+                stepper_target: "input",
+                item_form_target: "dieSidesInput",
+                action: "change->stepper#sync"
+              } %>
 
-      <div class="flex items-center justify-between gap-4 py-2">
-        <button type="button"
-                data-item-dialog-target="dieDecrement"
-                data-action="click->item-dialog#decrementDie"
-                <%= "disabled" if initial_die_sides <= Item::DIE_SIDES.first %>
-                title="Decrease die size"
-                aria-label="Decrease die size"
-                class="btn btn-secondary btn-stepper-lg">
-          −
-        </button>
+        <div class="flex items-center justify-between gap-4 py-2">
+          <button type="button"
+                  data-stepper-target="decrement"
+                  data-action="click->stepper#decrement"
+                  <%= "disabled" if initial_die_sides <= Item::DIE_SIDES.first %>
+                  title="Decrease die size"
+                  aria-label="Decrease die size"
+                  class="btn btn-secondary btn-stepper-lg">
+            −
+          </button>
 
-        <div class="select-none text-center">
-          <span data-item-dialog-target="dieDisplay" class="font-mono text-2xl font-bold text-weapon-ink"><%= initial_die_label %></span>
-          <span class="mt-0.5 block font-mono text-[11px] uppercase tracking-wider text-ink-muted">Die</span>
+          <div class="select-none text-center">
+            <span data-item-form-target="dieDisplay" class="font-mono text-2xl font-bold text-weapon-ink"><%= initial_die_label %></span>
+            <span class="mt-0.5 block font-mono text-[11px] uppercase tracking-wider text-ink-muted">Die</span>
+          </div>
+
+          <button type="button"
+                  data-stepper-target="increment"
+                  data-action="click->stepper#increment"
+                  <%= "disabled" if initial_die_sides >= Item::DIE_SIDES.last %>
+                  title="Increase die size"
+                  aria-label="Increase die size"
+                  class="btn btn-secondary btn-stepper-lg">
+            +
+          </button>
         </div>
-
-        <button type="button"
-                data-item-dialog-target="dieIncrement"
-                data-action="click->item-dialog#incrementDie"
-                <%= "disabled" if initial_die_sides >= Item::DIE_SIDES.last %>
-                title="Increase die size"
-                aria-label="Increase die size"
-                class="btn btn-secondary btn-stepper-lg">
-          +
-        </button>
       </div>
 
-      <div data-item-dialog-target="dualWieldWrapper" class="<%= 'hidden' unless show_dual_wield %>">
+      <div data-item-form-target="dualWieldWrapper" class="<%= 'hidden' unless show_dual_wield %>">
         <label for="item_dual_wield_toggle"
                class="flex min-h-12 cursor-pointer items-center gap-3 rounded-inner border border-line bg-surface-well px-3.5 py-2.5 transition hover:border-line-strong">
           <%= f.check_box :dual_wield,
@@ -220,8 +231,8 @@
                 checked: initial_dual_wield,
                 disabled: !show_dual_wield,
                 data: {
-                  item_dialog_target: "dualWieldToggle",
-                  action: "change->item-dialog#toggleDualWield"
+                  item_form_target: "dualWieldToggle",
+                  action: "change->item-form#toggleDualWield"
                 },
                 class: "h-5 w-5 shrink-0 cursor-pointer rounded-inner" %>
           <span class="min-w-0">
@@ -247,16 +258,16 @@
       initial_buffer_option = has_buffer ? (initial_buffer_bonus ? "+#{initial_buffer_value}" : initial_buffer_value.to_s) : ""
       initial_buffer_display = "#{initial_buffer_bonus ? "+#{initial_buffer_value}" : initial_buffer_value} Buffer"
     %>
-    <div data-item-dialog-target="protectionPanel"
+    <div data-item-form-target="protectionPanel"
          class="space-y-3 <%= 'hidden' unless show_protection %>">
       <%= hidden_field_tag "item[armor_option]",
             initial_armor_option,
             disabled: !show_protection,
-            data: { item_dialog_target: "armorOptionInput" } %>
+            data: { item_form_target: "armorOptionInput" } %>
       <%= hidden_field_tag "item[buffer_option]",
             initial_buffer_option,
             disabled: !show_protection,
-            data: { item_dialog_target: "bufferOptionInput" } %>
+            data: { item_form_target: "bufferOptionInput" } %>
 
       <div class="grid grid-cols-2 gap-2">
         <% [
@@ -268,8 +279,8 @@
                   id: "item_protection_#{ptype}_toggle",
                   disabled: !show_protection,
                   data: {
-                    item_dialog_target: "protectionTypeCheckbox",
-                    action: "change->item-dialog#toggleProtectionType"
+                    item_form_target: "protectionTypeCheckbox",
+                    action: "change->item-form#toggleProtectionType"
                   },
                   class: "peer sr-only" %>
             <span class="flex min-h-10 items-center justify-center rounded-inner border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink-muted transition hover:border-line-strong hover:text-ink peer-checked:border-accent peer-checked:bg-accent peer-checked:text-accent-ink peer-focus-visible:outline-2 peer-focus-visible:outline-accent">
@@ -280,36 +291,48 @@
       </div>
 
       <%# Armor Controls %>
-      <div data-item-dialog-target="armorPanel"
+      <div data-item-form-target="armorPanel"
            class="<%= 'hidden' unless has_armor %>">
         <div class="space-y-3">
-          <div data-protection-type="armor"
-               class="protection-stepper-box flex items-center justify-between gap-4 py-2">
-            <button type="button"
-                    data-item-dialog-target="armorDecrement"
-                    data-action="click->item-dialog#decrementArmor"
-                    <%= "disabled" if !show_protection || !has_armor || initial_armor_value <= Item::Protectable::PROTECTION_VALUE_RANGE.min %>
-                    title="Decrease armor value"
-                    aria-label="Decrease armor value"
-                    class="btn btn-stepper-lg protection-stepper-btn">
-              −
-            </button>
+          <div data-controller="stepper"
+               data-stepper-min-value="<%= Item::Protectable::PROTECTION_VALUE_RANGE.min %>"
+               data-stepper-max-value="<%= Item::Protectable::PROTECTION_VALUE_RANGE.max %>"
+               data-action="stepper:change->item-form#syncArmor">
+            <input type="hidden"
+                   value="<%= initial_armor_value %>"
+                   <%= "disabled" unless show_protection && has_armor %>
+                   data-stepper-target="input"
+                   data-item-form-target="armorValueInput"
+                   data-action="change->stepper#sync">
 
-            <div class="select-none text-center">
-              <span data-item-dialog-target="armorDisplay"
-                    class="font-mono text-2xl font-bold"><%= initial_armor_display %></span>
-              <span class="mt-0.5 block font-mono text-[11px] uppercase tracking-wider text-ink-muted">Armor Value</span>
+            <div data-protection-type="armor"
+                 class="protection-stepper-box flex items-center justify-between gap-4 py-2">
+              <button type="button"
+                      data-stepper-target="decrement"
+                      data-action="click->stepper#decrement"
+                      <%= "disabled" if initial_armor_value <= Item::Protectable::PROTECTION_VALUE_RANGE.min %>
+                      title="Decrease armor value"
+                      aria-label="Decrease armor value"
+                      class="btn btn-stepper-lg protection-stepper-btn">
+                −
+              </button>
+
+              <div class="select-none text-center">
+                <span data-item-form-target="armorDisplay"
+                      class="font-mono text-2xl font-bold"><%= initial_armor_display %></span>
+                <span class="mt-0.5 block font-mono text-[11px] uppercase tracking-wider text-ink-muted">Armor Value</span>
+              </div>
+
+              <button type="button"
+                      data-stepper-target="increment"
+                      data-action="click->stepper#increment"
+                      <%= "disabled" if initial_armor_value >= Item::Protectable::PROTECTION_VALUE_RANGE.max %>
+                      title="Increase armor value"
+                      aria-label="Increase armor value"
+                      class="btn btn-stepper-lg protection-stepper-btn">
+                +
+              </button>
             </div>
-
-            <button type="button"
-                    data-item-dialog-target="armorIncrement"
-                    data-action="click->item-dialog#incrementArmor"
-                    <%= "disabled" if !show_protection || !has_armor || initial_armor_value >= Item::Protectable::PROTECTION_VALUE_RANGE.max %>
-                    title="Increase armor value"
-                    aria-label="Increase armor value"
-                    class="btn btn-stepper-lg protection-stepper-btn">
-              +
-            </button>
           </div>
 
           <label for="item_armor_bonus_toggle"
@@ -318,8 +341,8 @@
                    id="item_armor_bonus_toggle"
                    <%= "checked" if initial_armor_bonus %>
                    <%= "disabled" unless show_protection && has_armor %>
-                   data-item-dialog-target="armorBonusToggle"
-                   data-action="change->item-dialog#toggleArmorBonus"
+                   data-item-form-target="armorBonusToggle"
+                   data-action="change->item-form#syncArmor"
                    class="h-5 w-5 shrink-0 cursor-pointer rounded-inner">
             <span class="min-w-0">
               <span class="block text-xs font-semibold text-ink">Bonus armor when held or worn</span>
@@ -329,36 +352,48 @@
       </div>
 
       <%# Buffer Controls %>
-      <div data-item-dialog-target="bufferPanel"
+      <div data-item-form-target="bufferPanel"
            class="<%= 'hidden' unless has_buffer %>">
         <div class="space-y-3">
-          <div data-protection-type="buffer"
-               class="protection-stepper-box flex items-center justify-between gap-4 py-2">
-            <button type="button"
-                    data-item-dialog-target="bufferDecrement"
-                    data-action="click->item-dialog#decrementBuffer"
-                    <%= "disabled" if !show_protection || !has_buffer || initial_buffer_value <= Item::Protectable::PROTECTION_VALUE_RANGE.min %>
-                    title="Decrease buffer value"
-                    aria-label="Decrease buffer value"
-                    class="btn btn-stepper-lg protection-stepper-btn">
-              −
-            </button>
+          <div data-controller="stepper"
+               data-stepper-min-value="<%= Item::Protectable::PROTECTION_VALUE_RANGE.min %>"
+               data-stepper-max-value="<%= Item::Protectable::PROTECTION_VALUE_RANGE.max %>"
+               data-action="stepper:change->item-form#syncBuffer">
+            <input type="hidden"
+                   value="<%= initial_buffer_value %>"
+                   <%= "disabled" unless show_protection && has_buffer %>
+                   data-stepper-target="input"
+                   data-item-form-target="bufferValueInput"
+                   data-action="change->stepper#sync">
 
-            <div class="select-none text-center">
-              <span data-item-dialog-target="bufferDisplay"
-                    class="font-mono text-2xl font-bold"><%= initial_buffer_display %></span>
-              <span class="mt-0.5 block font-mono text-[11px] uppercase tracking-wider text-ink-muted">Buffer Value</span>
+            <div data-protection-type="buffer"
+                 class="protection-stepper-box flex items-center justify-between gap-4 py-2">
+              <button type="button"
+                      data-stepper-target="decrement"
+                      data-action="click->stepper#decrement"
+                      <%= "disabled" if initial_buffer_value <= Item::Protectable::PROTECTION_VALUE_RANGE.min %>
+                      title="Decrease buffer value"
+                      aria-label="Decrease buffer value"
+                      class="btn btn-stepper-lg protection-stepper-btn">
+                −
+              </button>
+
+              <div class="select-none text-center">
+                <span data-item-form-target="bufferDisplay"
+                      class="font-mono text-2xl font-bold"><%= initial_buffer_display %></span>
+                <span class="mt-0.5 block font-mono text-[11px] uppercase tracking-wider text-ink-muted">Buffer Value</span>
+              </div>
+
+              <button type="button"
+                      data-stepper-target="increment"
+                      data-action="click->stepper#increment"
+                      <%= "disabled" if initial_buffer_value >= Item::Protectable::PROTECTION_VALUE_RANGE.max %>
+                      title="Increase buffer value"
+                      aria-label="Increase buffer value"
+                      class="btn btn-stepper-lg protection-stepper-btn">
+                +
+              </button>
             </div>
-
-            <button type="button"
-                    data-item-dialog-target="bufferIncrement"
-                    data-action="click->item-dialog#incrementBuffer"
-                    <%= "disabled" if !show_protection || !has_buffer || initial_buffer_value >= Item::Protectable::PROTECTION_VALUE_RANGE.max %>
-                    title="Increase buffer value"
-                    aria-label="Increase buffer value"
-                    class="btn btn-stepper-lg protection-stepper-btn">
-              +
-            </button>
           </div>
 
           <label for="item_buffer_bonus_toggle"
@@ -367,8 +402,8 @@
                    id="item_buffer_bonus_toggle"
                    <%= "checked" if initial_buffer_bonus %>
                    <%= "disabled" unless show_protection && has_buffer %>
-                   data-item-dialog-target="bufferBonusToggle"
-                   data-action="change->item-dialog#toggleBufferBonus"
+                   data-item-form-target="bufferBonusToggle"
+                   data-action="change->item-form#syncBuffer"
                    class="h-5 w-5 shrink-0 cursor-pointer rounded-inner">
             <span class="min-w-0">
               <span class="block text-xs font-semibold text-ink">Bonus buffer when held or worn</span>
@@ -380,38 +415,46 @@
 
     <%# Trigger Panel (Cyberware Trigger) %>
     <% initial_trigger_die_sides = Item::DIE_SIDES.include?(item.trigger_die_sides) ? item.trigger_die_sides : Item::DIE_SIDES.first %>
-    <div data-item-dialog-target="triggerPanel"
+    <div data-item-form-target="triggerPanel"
          class="space-y-3 <%= 'hidden' unless show_trigger %>">
-      <%= f.hidden_field :trigger_die_sides,
-            value: initial_trigger_die_sides,
-            disabled: !show_trigger,
-            data: { item_dialog_target: "triggerDieSidesInput" } %>
+      <div data-controller="stepper"
+           data-stepper-steps-value="<%= Item::DIE_SIDES.to_json %>"
+           data-stepper-prefix-value="d">
+        <%= f.hidden_field :trigger_die_sides,
+              value: initial_trigger_die_sides,
+              disabled: !show_trigger,
+              data: {
+                stepper_target: "input",
+                item_form_target: "triggerDieSidesInput",
+                action: "change->stepper#sync"
+              } %>
 
-      <div class="flex items-center justify-between gap-4 py-2">
-        <button type="button"
-                data-item-dialog-target="triggerDieDecrement"
-                data-action="click->item-dialog#decrementTriggerDie"
-                <%= "disabled" if initial_trigger_die_sides <= Item::DIE_SIDES.first %>
-                title="Decrease trigger die size"
-                aria-label="Decrease trigger die size"
-                class="btn btn-secondary btn-stepper-lg">
-          −
-        </button>
+        <div class="flex items-center justify-between gap-4 py-2">
+          <button type="button"
+                  data-stepper-target="decrement"
+                  data-action="click->stepper#decrement"
+                  <%= "disabled" if initial_trigger_die_sides <= Item::DIE_SIDES.first %>
+                  title="Decrease trigger die size"
+                  aria-label="Decrease trigger die size"
+                  class="btn btn-secondary btn-stepper-lg">
+            −
+          </button>
 
-        <div class="select-none text-center">
-          <span data-item-dialog-target="triggerDieDisplay" class="font-mono text-2xl font-bold text-trigger-ink">d<%= initial_trigger_die_sides %></span>
-          <span class="mt-0.5 block font-mono text-[11px] uppercase tracking-wider text-ink-muted">Trigger Die</span>
+          <div class="select-none text-center">
+            <span data-stepper-target="display" class="font-mono text-2xl font-bold text-trigger-ink">d<%= initial_trigger_die_sides %></span>
+            <span class="mt-0.5 block font-mono text-[11px] uppercase tracking-wider text-ink-muted">Trigger Die</span>
+          </div>
+
+          <button type="button"
+                  data-stepper-target="increment"
+                  data-action="click->stepper#increment"
+                  <%= "disabled" if initial_trigger_die_sides >= Item::DIE_SIDES.last %>
+                  title="Increase trigger die size"
+                  aria-label="Increase trigger die size"
+                  class="btn btn-secondary btn-stepper-lg">
+            +
+          </button>
         </div>
-
-        <button type="button"
-                data-item-dialog-target="triggerDieIncrement"
-                data-action="click->item-dialog#incrementTriggerDie"
-                <%= "disabled" if initial_trigger_die_sides >= Item::DIE_SIDES.last %>
-                title="Increase trigger die size"
-                aria-label="Increase trigger die size"
-                class="btn btn-secondary btn-stepper-lg">
-          +
-        </button>
       </div>
 
       <div>
@@ -421,45 +464,53 @@
               maxlength: 1000,
               disabled: !show_trigger,
               placeholder: "What happens when triggered...",
-              data: { item_dialog_target: "triggerEffectInput" },
+              data: { item_form_target: "triggerEffectInput" },
               class: "field-input mt-1" %>
       </div>
     </div>
 
     <%# Consumable Panel (Uses) %>
     <% initial_uses_max = item.uses_max || 1 %>
-    <div data-item-dialog-target="consumablePanel"
+    <div data-item-form-target="consumablePanel"
          class="<%= 'hidden' unless show_consumable %>">
-      <%= f.hidden_field :uses_max,
-            value: initial_uses_max,
-            disabled: !show_consumable,
-            data: { item_dialog_target: "usesMaxInput" } %>
+      <div data-controller="stepper"
+           data-stepper-min-value="1"
+           data-stepper-max-value="999">
+        <%= f.hidden_field :uses_max,
+              value: initial_uses_max,
+              disabled: !show_consumable,
+              data: {
+                stepper_target: "input",
+                item_form_target: "usesMaxInput",
+                action: "change->stepper#sync"
+              } %>
 
-      <div class="flex items-center justify-between gap-4 py-2">
-        <button type="button"
-                data-item-dialog-target="usesMaxDecrement"
-                data-action="click->item-dialog#decrementUsesMax"
-                <%= "disabled" if initial_uses_max <= 1 %>
-                title="Decrease max uses"
-                aria-label="Decrease max uses"
-                class="btn btn-secondary btn-stepper-lg">
-          −
-        </button>
+        <div class="flex items-center justify-between gap-4 py-2">
+          <button type="button"
+                  data-stepper-target="decrement"
+                  data-action="click->stepper#decrement"
+                  <%= "disabled" if initial_uses_max <= 1 %>
+                  title="Decrease max uses"
+                  aria-label="Decrease max uses"
+                  class="btn btn-secondary btn-stepper-lg">
+            −
+          </button>
 
-        <div class="select-none text-center">
-          <span data-item-dialog-target="usesMaxDisplay" class="font-mono text-2xl font-bold text-ink"><%= initial_uses_max %></span>
-          <span class="mt-0.5 block font-mono text-[11px] uppercase tracking-wider text-ink-muted">Max Uses</span>
+          <div class="select-none text-center">
+            <span data-stepper-target="display" class="font-mono text-2xl font-bold text-ink"><%= initial_uses_max %></span>
+            <span class="mt-0.5 block font-mono text-[11px] uppercase tracking-wider text-ink-muted">Max Uses</span>
+          </div>
+
+          <button type="button"
+                  data-stepper-target="increment"
+                  data-action="click->stepper#increment"
+                  <%= "disabled" if initial_uses_max >= 999 %>
+                  title="Increase max uses"
+                  aria-label="Increase max uses"
+                  class="btn btn-secondary btn-stepper-lg">
+            +
+          </button>
         </div>
-
-        <button type="button"
-                data-item-dialog-target="usesMaxIncrement"
-                data-action="click->item-dialog#incrementUsesMax"
-                <%= "disabled" if initial_uses_max >= 999 %>
-                title="Increase max uses"
-                aria-label="Increase max uses"
-                class="btn btn-secondary btn-stepper-lg">
-          +
-        </button>
       </div>
     </div>
 
@@ -469,10 +520,10 @@
         <span class="field-label">Size</span>
         <%= f.hidden_field :bulky,
               value: selected_size == "bulky" ? "1" : "0",
-              data: { item_dialog_target: "bulkyInput" } %>
+              data: { item_form_target: "bulkyInput" } %>
         <%= f.hidden_field :petty,
               value: selected_size == "petty" ? "1" : "0",
-              data: { item_dialog_target: "pettyInput" } %>
+              data: { item_form_target: "pettyInput" } %>
 
         <div class="mt-2 flex flex-wrap gap-2">
           <% [
@@ -485,8 +536,8 @@
                     id: "item_size_#{value}",
                     class: "peer sr-only",
                     data: {
-                      item_dialog_target: "sizeRadio",
-                      action: "change->item-dialog#selectSize"
+                      item_form_target: "sizeRadio",
+                      action: "change->item-form#selectSize"
                     } %>
               <span class="inline-flex min-h-10 sm:min-h-8 items-center rounded-inner border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink-muted transition hover:border-line-strong hover:text-ink peer-checked:border-accent peer-checked:bg-accent peer-checked:text-accent-ink peer-focus-visible:outline-2 peer-focus-visible:outline-accent">
                 <%= label %>
@@ -498,7 +549,7 @@
     <% end %>
 
     <%= hidden_field_tag "item[tag_names][]", "" %>
-    <div data-item-dialog-target="gearTagsPanel" class="<%= 'hidden' if is_petty %>">
+    <div data-item-form-target="gearTagsPanel" class="<%= 'hidden' if is_petty %>">
       <span class="field-label">Tags</span>
       <div class="mt-2 flex flex-wrap gap-2">
         <% Item::Taggable::TAGS.each do |tag| %>
@@ -506,7 +557,7 @@
             <%= check_box_tag "item[tag_names][]", tag, item.tag_names.include?(tag),
                   id: "item_tag_#{tag}",
                   disabled: is_petty,
-                  data: { item_dialog_target: "tagCheckbox" },
+                  data: { item_form_target: "tagCheckbox" },
                   class: "peer sr-only" %>
             <span class="inline-flex min-h-10 sm:min-h-8 items-center rounded-inner border border-line bg-surface px-3 py-1.5 text-xs font-medium italic text-ink-muted transition hover:border-line-strong hover:text-ink peer-checked:border-accent peer-checked:bg-accent peer-checked:text-accent-ink peer-focus-visible:outline-2 peer-focus-visible:outline-accent">
               <%= item.tag_label(tag) %>
