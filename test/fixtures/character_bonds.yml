@@ -1,0 +1,9 @@
+vex_debt:
+  character: vex
+  description: Owes Fixer Rook three thousand creds.
+  position: 0
+
+vex_sibling:
+  character: vex
+  description: Searching for their missing sister in Sector 4.
+  position: 1

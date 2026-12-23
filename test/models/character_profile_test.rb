@@ -52,14 +52,15 @@ class CharacterProfileTest < ActiveSupport::TestCase
     assert_equal 3, bram.control
   end
 
-  test "trait_list_items and bond_list_items format age, traits, and multi-line bonds" do
+  test "trait_list_items and bond_list_items format age, traits, and ordered bonds" do
     bram = characters(:bram)
     bram.update!(
       age: 31,
       physique: "Athletic",
-      virtue: "Honorable",
-      bond: "Owes Fixer Rook.\n\nProtects Lyra."
+      virtue: "Honorable"
     )
+    bram.character_bonds.create!(description: "  Protects Lyra.  ", position: 1)
+    bram.character_bonds.create!(description: "  Owes Fixer Rook.  ", position: 0)
 
     assert_equal [
       [ "Age", "31", true ],
@@ -207,5 +208,31 @@ class CharacterProfileTest < ActiveSupport::TestCase
     end
     assert_equal 0, bram.character_traits.count
     assert_operator party.reload.updated_at, :>, party_updated_before_destroy
+  end
+
+  test "character_bonds validate description, touch character and party, and reject blank nested rows" do
+    bram = characters(:bram)
+    party = bram.party
+    original_party_updated_at = party.updated_at
+
+    travel 1.minute do
+      bram.update!(
+        character_bonds_attributes: [
+          { description: "   " },
+          { description: "  Debtor to Syndicate  ", position: 0 }
+        ]
+      )
+    end
+
+    assert_equal [ "Debtor to Syndicate" ], bram.character_bonds.reload.map(&:description)
+    assert_operator party.reload.updated_at, :>, original_party_updated_at
+
+    too_long = bram.character_bonds.build(description: "a" * 301)
+    assert_not too_long.valid?
+    assert_includes too_long.errors[:description], "is too long (maximum is 300 characters)"
+
+    blank = bram.character_bonds.build(description: "   ")
+    assert_not blank.valid?
+    assert_includes blank.errors[:description], "can't be blank"
   end
 end
