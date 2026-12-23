@@ -218,7 +218,7 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1", text: "Edit Character"
     assert_select "button[data-action='click->character-form#rollAll']", count: 0
-    assert_select "p", text: /1 installed cyberware reduces Max CTL by 1/
+    assert_select "p", text: /reduces Max CTL/, count: 0
 
     patch character_path(@bram), params: {
       character: {

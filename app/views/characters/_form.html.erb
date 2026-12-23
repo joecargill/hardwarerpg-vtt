@@ -115,11 +115,6 @@
                 <span>Roll</span>
               </button>
             </div>
-            <% if spec[:attr] == :control_base && character.persisted? && character.installed_cyberware_count > 0 %>
-              <p class="mt-1 text-xs text-ink-muted">
-                <%= character.installed_cyberware_count %> installed cyberware reduces Max CTL by <%= character.installed_cyberware_count %>.
-              </p>
-            <% end %>
           </div>
         <% end %>
       </div>
