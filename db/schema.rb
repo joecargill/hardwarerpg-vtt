@@ -10,7 +10,17 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_154339) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_155000) do
+  create_table "character_bonds", force: :cascade do |t|
+    t.integer "character_id", null: false
+    t.string "description", null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["character_id", "position"], name: "index_character_bonds_on_character_id_and_position"
+    t.index ["character_id"], name: "index_character_bonds_on_character_id"
+  end
+
   create_table "character_traits", force: :cascade do |t|
     t.integer "character_id", null: false
     t.string "label", null: false
@@ -48,7 +58,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_154339) do
     t.string "clothing"
     t.string "virtue"
     t.string "vice"
-    t.text "bond"
     t.index ["party_id"], name: "index_characters_on_party_id"
     t.index ["user_id"], name: "index_characters_on_user_id"
   end
@@ -163,6 +172,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_154339) do
     t.index ["email_address"], name: "index_users_on_email_address", unique: true
   end
 
+  add_foreign_key "character_bonds", "characters"
   add_foreign_key "character_traits", "characters"
   add_foreign_key "characters", "parties"
   add_foreign_key "characters", "users", on_delete: :nullify
