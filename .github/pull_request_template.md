@@ -1,12 +1,14 @@
 ## Summary
 
-<!-- Briefly describe what this PR changes and why. -->
+<!-- 1–2 sentences on the goal and motivation behind this PR (the "why", not a list of edits). -->
 
 ### Related Issues
 
 <!-- Link any related or resolved issue(s), e.g., "Closes #13" (repeat the keyword for multiple issues, e.g., "Closes #13, Closes #14"). Remove this section if not applicable. -->
 
 ## Changes
+
+<!-- Concise bullet points of the key changes (remove this section if the Summary already covers a tiny PR). -->
 
 - 
 
