@@ -12,4 +12,4 @@
 
 ## Verification
 
-<!-- Document any manual UI testing steps, screenshots, or special verification performed for these changes (do not repeat standard CI workflow results). Keep this heading and write "N/A" if no manual or special verification is needed. -->
+<!-- Succinct manual verification steps for checking the new or changed behavior in the app (assume familiarity with accessing the app; do not repeat standard CI workflow results). Keep this heading and write "N/A" if there is no user-facing or manually verifiable change. -->
