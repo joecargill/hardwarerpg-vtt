@@ -111,8 +111,8 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame#item_editor_frame" do
       assert_select "form[action='#{character_gold_path(@bram)}'][method='post']" do
         assert_select "input[type='number'][name='gold'][value='#{@bram.gold}']"
-        assert_select "button[type='button'][data-action='click->item-dialog#decrementNumber']"
-        assert_select "button[type='button'][data-action='click->item-dialog#incrementNumber']"
+        assert_select "button[type='button'][data-action='click->stepper#decrement']"
+        assert_select "button[type='button'][data-action='click->stepper#increment']"
         assert_select "button[type='button']", text: "Cancel"
         assert_select "input[type='submit'][value='Save']"
       end
@@ -196,8 +196,8 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "turbo-frame#item_editor_frame" do
       assert_select "h2", text: "New Container"
-      assert_select "[data-catalog-items]" do |elements|
-        suggestions = JSON.parse(elements.first["data-catalog-items"]).map { |entry| entry["name"] }
+      assert_select "[data-catalog-autocomplete-items-value]" do |elements|
+        suggestions = JSON.parse(elements.first["data-catalog-autocomplete-items-value"]).map { |entry| entry["name"] }
         assert_includes suggestions, "Motorcycle"
         assert_includes suggestions, "Armored Van"
         assert_includes suggestions, "Attack Helicopter"
@@ -208,8 +208,8 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
       assert_select "input[name='container[name]'][role='combobox'][aria-controls='container_suggestions_listbox'][required]"
       assert_select ".flex.items-center.justify-between.gap-3 span", text: "Slots", count: 0
       assert_select "input[type='number'][name='container[capacity]']"
-      assert_select "button[type='button'][data-action='click->item-dialog#decrementNumber']"
-      assert_select "button[type='button'][data-action='click->item-dialog#incrementNumber']"
+      assert_select "button[type='button'][data-action='click->stepper#decrement']"
+      assert_select "button[type='button'][data-action='click->stepper#increment']"
       assert_select "footer.grid.grid-cols-2:not(.sm\\:flex)" do
         assert_select "button.w-full", text: "Cancel"
         assert_select "input[type='submit'][value='Add Container'].w-full"
@@ -357,14 +357,14 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
       assert_select "input[type='radio'][name='kind'][value='wound'][checked]"
       assert_select "span.peer-checked\\:hover\\:text-accent-ink", minimum: 5
       assert_select "input[type='submit'][value='Add']"
-      assert_select "[data-condition-tables]" do |elements|
-        tables = JSON.parse(elements.first["data-condition-tables"])
+      assert_select "[data-condition-form-tables-value]" do |elements|
+        tables = JSON.parse(elements.first["data-condition-form-tables-value"])
         assert tables.key?("wound")
         assert tables.key?("strain")
       end
-      assert_select "[data-item-dialog-target='woundSourcePanel']:not(.hidden) input[type='radio'][name='condition_source']:not([disabled])", count: 3
-      assert_select "[data-item-dialog-target='strainSourcePanel'].hidden input[name='condition_source'][disabled]"
-      assert_select "[data-item-dialog-target='conditionPreviewEffect']"
+      assert_select "[data-condition-form-target='woundSourcePanel']:not(.hidden) input[type='radio'][name='condition_source']:not([disabled])", count: 3
+      assert_select "[data-condition-form-target='strainSourcePanel'].hidden input[name='condition_source'][disabled]"
+      assert_select "[data-condition-form-target='previewEffect']"
     end
 
     get new_character_condition_path(@bram, kind: "strain"), headers: { "Turbo-Frame" => "item_editor_frame" }
@@ -373,8 +373,8 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
       assert_select "h2", text: "Add Condition"
       assert_select "input[type='radio'][name='kind'][value='strain'][checked]"
       assert_select "input[type='submit'][value='Add']"
-      assert_select "[data-item-dialog-target='woundSourcePanel'].hidden input[type='radio'][name='condition_source'][disabled]", count: 3
-      assert_select "[data-item-dialog-target='strainSourcePanel']:not(.hidden)" do
+      assert_select "[data-condition-form-target='woundSourcePanel'].hidden input[type='radio'][name='condition_source'][disabled]", count: 3
+      assert_select "[data-condition-form-target='strainSourcePanel']:not(.hidden)" do
         assert_select "input[type='radio'][name='condition_source'][value='stress'][checked]:not([disabled])"
         assert_select "span", text: "Stress"
       end
@@ -551,8 +551,8 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     get new_container_item_path(@bram.pack), params: { slot_position: 3, name: "Carbine" }
     assert_response :success
     assert_select "turbo-frame#item_editor_frame"
-    assert_select "[data-catalog-items]" do |elements|
-      payload = JSON.parse(elements.first["data-catalog-items"])
+    assert_select "[data-catalog-autocomplete-items-value]" do |elements|
+      payload = JSON.parse(elements.first["data-catalog-autocomplete-items-value"])
       keys = payload.map { |entry| entry["key"] }
       assert_includes keys, "kuang-x20-assault-rifle"
       assert_includes keys, "medkit"
@@ -567,16 +567,16 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_select "input[type='checkbox'][name='protection_types[]'][value='armor'][checked]"
     assert_select "input[type='checkbox'][name='protection_types[]'][value='buffer']:not([checked])"
     assert_select "input[type='hidden'][name='item[die_sides]'][value='4']"
-    assert_select "input#item_dual_wield_toggle[type='checkbox'][data-action='change->item-dialog#toggleDualWield']"
+    assert_select "input#item_dual_wield_toggle[type='checkbox'][data-action='change->item-form#toggleDualWield']"
     assert_select "label[for='item_dual_wield_toggle']", text: /Dual wield/
     assert_select "input[type='hidden'][name='item[armor_option]'][value='1']"
     assert_select "input[type='hidden'][name='item[buffer_option]'][value='']"
-    assert_select "input#item_armor_bonus_toggle[type='checkbox'][data-action='change->item-dialog#toggleArmorBonus']"
-    assert_select "input#item_buffer_bonus_toggle[type='checkbox'][data-action='change->item-dialog#toggleBufferBonus']"
+    assert_select "input#item_armor_bonus_toggle[type='checkbox'][data-action='change->item-form#syncArmor']"
+    assert_select "input#item_buffer_bonus_toggle[type='checkbox'][data-action='change->item-form#syncBuffer']"
     assert_select "input[type='hidden'][name='item[uses_max]'][value='1']"
 
     assert_select "span", text: "Type"
-    assert_select "textarea[name='item[description]'][data-item-dialog-target='descriptionInput']"
+    assert_select "textarea[name='item[description]'][data-item-form-target='descriptionInput']"
     assert_select "span", text: "Size"
     assert_select "input[type='radio'][name='item_size']", count: 3
     assert_select "input#item_size_standard[type='radio'][value='standard'][checked]"
@@ -586,15 +586,15 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     get new_container_item_path(@bram.pack), params: { petty: "1", name: "Charm" }
     assert_response :success
     assert_select "input[name='item[name]'][value='Charm']"
-    assert_select "textarea[name='item[description]'][data-item-dialog-target='descriptionInput']"
+    assert_select "textarea[name='item[description]'][data-item-form-target='descriptionInput']"
     assert_select "input#item_size_petty[type='radio'][value='petty'][checked]"
     assert_select "input[type='hidden'][name='item[petty]'][value='1']"
-    assert_select "[data-item-dialog-target='gearTagsPanel'].hidden"
-    assert_select "[data-item-dialog-target='nonPettyCategoryOption'].hidden", count: 4
+    assert_select "[data-item-form-target='gearTagsPanel'].hidden"
+    assert_select "[data-item-form-target='nonPettyCategoryOption'].hidden", count: 4
 
     get new_container_item_path(@bram.installed_cyberware)
     assert_response :success
-    assert_select "textarea[name='item[description]'][data-item-dialog-target='descriptionInput']"
+    assert_select "textarea[name='item[description]'][data-item-form-target='descriptionInput']"
 
     # Creating from a slot with petty=true places in Petty; removing petty moves to slot
     post container_items_path(@bram.pack), params: {
@@ -607,7 +607,7 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
 
     get edit_item_path(lighter)
     assert_response :success
-    assert_select "textarea[name='item[description]'][data-item-dialog-target='descriptionInput']", text: "Windproof flame."
+    assert_select "textarea[name='item[description]'][data-item-form-target='descriptionInput']", text: "Windproof flame."
 
     patch item_path(lighter), params: { item: { name: "Pocket Lighter", description: "Updated flame note.", petty: "0", item_category: "gear" } }
     assert_redirected_to party_path(@party)
@@ -904,7 +904,7 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     get edit_item_path(smgs), headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_response :success
     assert_select "input#item_dual_wield_toggle[checked]"
-    assert_select "[data-item-dialog-target='dieDisplay']", text: "d6+d6"
+    assert_select "[data-item-form-target='dieDisplay']", text: "d6+d6"
 
     patch item_path(smgs), params: {
       item: {

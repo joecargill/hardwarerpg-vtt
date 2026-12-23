@@ -17,9 +17,12 @@
     </header>
 
     <%= form_with url: url, method: :patch, class: "space-y-5" do |f| %>
-      <div class="flex items-center justify-between gap-3 py-2">
+      <div data-controller="stepper"
+           data-stepper-min-value="0"
+           class="flex items-center justify-between gap-3 py-2">
         <button type="button"
-                data-action="click->item-dialog#decrementNumber"
+                data-stepper-target="decrement"
+                data-action="click->stepper#decrement"
                 title="Decrease <%= label %>"
                 aria-label="Decrease <%= label %>"
                 class="btn btn-cyberware btn-stepper-lg shrink-0">
@@ -35,12 +38,16 @@
                 step: 1,
                 inputmode: "numeric",
                 required: true,
-                data: { item_dialog_target: "numberInput" },
+                data: {
+                  stepper_target: "input",
+                  action: "input->stepper#sync change->stepper#sync"
+                },
                 class: "field-input field-number-seamless h-14 text-center font-mono text-2xl font-bold text-cyberware-ink" %>
         </div>
 
         <button type="button"
-                data-action="click->item-dialog#incrementNumber"
+                data-stepper-target="increment"
+                data-action="click->stepper#increment"
                 title="Increase <%= label %>"
                 aria-label="Increase <%= label %>"
                 class="btn btn-cyberware btn-stepper-lg shrink-0">

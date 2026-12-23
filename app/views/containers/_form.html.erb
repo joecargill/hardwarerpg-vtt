@@ -1,5 +1,8 @@
 <%# locals: (party:, container:) %>
-<div data-item-dialog-content class="space-y-5 p-5">
+<div data-item-dialog-content
+     data-controller="container-form"
+     data-action="catalog-autocomplete:select->container-form#applySuggestion"
+     class="space-y-5 p-5">
   <header class="flex items-start justify-between gap-3 border-b border-line pb-3">
     <div class="min-w-0">
       <h2 class="card-title truncate text-base">
@@ -29,12 +32,12 @@
     <% end %>
 
     <% if container.new_record? %>
-      <%= f.hidden_field :kind, data: { item_dialog_target: "containerKindInput" } %>
+      <%= f.hidden_field :kind, data: { container_form_target: "kindInput" } %>
     <% end %>
 
     <div class="relative"
-         data-item-dialog-target="catalogData"
-         data-catalog-items="<%= Container.suggestion_payloads.to_json %>">
+         data-controller="catalog-autocomplete"
+         data-catalog-autocomplete-items-value="<%= Container.suggestion_payloads.to_json %>">
       <%= f.label :name, class: "field-label" %>
       <%= f.text_field :name,
             required: true,
@@ -44,25 +47,29 @@
             placeholder: "e.g. Car, Van, Safehouse Locker...",
             data: {
               autofocus: true,
-              item_dialog_target: "nameInput",
-              action: "input->item-dialog#searchCatalog keydown->item-dialog#handleCatalogKeydown blur->item-dialog#scheduleCloseCatalog"
+              catalog_autocomplete_target: "input",
+              action: "input->catalog-autocomplete#search keydown->catalog-autocomplete#keydown blur->catalog-autocomplete#scheduleClose"
             },
             class: "field-input mt-1" %>
 
-      <div data-item-dialog-target="catalogListWrapper" class="hidden">
+      <div data-catalog-autocomplete-target="listWrapper" class="hidden">
         <ul id="container_suggestions_listbox"
             role="listbox"
             aria-label="Transport suggestions"
-            data-item-dialog-target="catalogList"
+            data-catalog-autocomplete-target="list"
             class="popover-panel absolute inset-x-0 top-full z-30 mt-1 max-h-64 overflow-y-auto p-0 py-1">
         </ul>
       </div>
     </div>
 
-    <div class="py-2">
+    <div data-controller="stepper"
+         data-stepper-min-value="1"
+         data-stepper-max-value="100"
+         class="py-2">
       <div class="flex items-center justify-between gap-3">
         <button type="button"
-                data-action="click->item-dialog#decrementNumber"
+                data-stepper-target="decrement"
+                data-action="click->stepper#decrement"
                 title="Decrease slots"
                 aria-label="Decrease slots"
                 class="btn btn-secondary btn-stepper-lg shrink-0">
@@ -79,12 +86,17 @@
                 step: 1,
                 inputmode: "numeric",
                 required: true,
-                data: { item_dialog_target: "numberInput" },
+                data: {
+                  stepper_target: "input",
+                  container_form_target: "capacityInput",
+                  action: "input->stepper#sync change->stepper#sync"
+                },
                 class: "field-input h-14 text-center font-mono text-2xl font-bold" %>
         </div>
 
         <button type="button"
-                data-action="click->item-dialog#incrementNumber"
+                data-stepper-target="increment"
+                data-action="click->stepper#increment"
                 title="Increase slots"
                 aria-label="Increase slots"
                 class="btn btn-secondary btn-stepper-lg shrink-0">
