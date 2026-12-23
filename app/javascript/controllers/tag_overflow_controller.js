@@ -1,3 +1,4 @@
+// Collapses overflowing item tag badges into a +N summary chip on resize, font load, and Turbo morph.
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
@@ -7,16 +8,16 @@ export default class extends Controller {
     this.connected = true
     this.rafId = null
 
-    this.boundScheduleLayout = () => this.scheduleLayout()
+    this.boundScheduleLayout = () => this.#scheduleLayout()
     this.resizeObserver = new ResizeObserver(this.boundScheduleLayout)
     this.resizeObserver.observe(this.element)
 
     document.addEventListener("turbo:morph", this.boundScheduleLayout)
     document.fonts?.ready?.then(() => {
-      if (this.connected) this.scheduleLayout()
+      if (this.connected) this.#scheduleLayout()
     })
 
-    this.layout()
+    this.#layout()
   }
 
   disconnect() {
@@ -36,23 +37,23 @@ export default class extends Controller {
   }
 
   tagTargetConnected() {
-    this.scheduleLayout()
+    this.#scheduleLayout()
   }
 
   tagTargetDisconnected() {
-    this.scheduleLayout()
+    this.#scheduleLayout()
   }
 
-  scheduleLayout() {
+  #scheduleLayout() {
     if (!this.connected || this.rafId !== null) return
 
     this.rafId = requestAnimationFrame(() => {
       this.rafId = null
-      this.layout()
+      this.#layout()
     })
   }
 
-  layout() {
+  #layout() {
     if (!this.connected || !this.hasMoreTarget) return
 
     const availableWidth = this.element.clientWidth

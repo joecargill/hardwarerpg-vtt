@@ -1,3 +1,4 @@
+// Collapsible page section with per-key sessionStorage persistence.
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
@@ -5,8 +6,8 @@ export default class extends Controller {
   static values = { key: String }
 
   connect() {
-    this.collapsed = this.readState()
-    this.applyState()
+    this.collapsed = this.#readState()
+    this.#applyState()
   }
 
   toggle(event) {
@@ -14,11 +15,11 @@ export default class extends Controller {
     event.stopPropagation()
 
     this.collapsed = !this.collapsed
-    this.writeState()
-    this.applyState()
+    this.#writeState()
+    this.#applyState()
   }
 
-  applyState() {
+  #applyState() {
     if (this.hasContentTarget) {
       this.contentTarget.classList.toggle("hidden", this.collapsed)
     }
@@ -30,29 +31,29 @@ export default class extends Controller {
     }
   }
 
-  readState() {
+  #readState() {
     if (!this.hasKeyValue) return false
     try {
-      return sessionStorage.getItem(this.storageKey()) === "collapsed"
+      return sessionStorage.getItem(this.#storageKey()) === "collapsed"
     } catch (_) {
       return false
     }
   }
 
-  writeState() {
+  #writeState() {
     if (!this.hasKeyValue) return
     try {
       if (this.collapsed) {
-        sessionStorage.setItem(this.storageKey(), "collapsed")
+        sessionStorage.setItem(this.#storageKey(), "collapsed")
       } else {
-        sessionStorage.removeItem(this.storageKey())
+        sessionStorage.removeItem(this.#storageKey())
       }
     } catch (_) {
       // Ignore storage errors in restricted browsing contexts.
     }
   }
 
-  storageKey() {
+  #storageKey() {
     return `section-toggle:${this.keyValue}`
   }
 }

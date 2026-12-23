@@ -14,21 +14,21 @@ export default class extends Controller {
       if (navigator.clipboard && window.isSecureContext) {
         await navigator.clipboard.writeText(text)
       } else {
-        this.fallbackCopy()
+        this.#fallbackCopy()
       }
-      this.showCopied()
+      this.#showCopied()
     } catch {
-      this.fallbackCopy()
-      this.showCopied()
+      this.#fallbackCopy()
+      this.#showCopied()
     }
   }
 
-  fallbackCopy() {
+  #fallbackCopy() {
     this.sourceTarget.select()
     document.execCommand("copy")
   }
 
-  showCopied() {
+  #showCopied() {
     const button = this.buttonTarget
     const originalText = button.dataset.originalText || button.textContent
     button.dataset.originalText = originalText

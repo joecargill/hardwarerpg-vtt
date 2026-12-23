@@ -1,3 +1,4 @@
+// Dice-rolling controls for character creation (3d6 attributes, 1d6 stamina, creds, age, traits).
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
@@ -10,12 +11,12 @@ export default class extends Controller {
     const input = this.fieldTargets.find((el) => el.dataset.fieldKey === fieldKey)
     if (!input) return
 
-    const value = this.generateValue(fieldKey, rollKind)
+    const value = this.#generateValue(fieldKey, rollKind)
     if (value == null) return
 
     input.value = String(value)
     input.dispatchEvent(new Event("input", { bubbles: true }))
-    this.announce(`Rolled ${fieldLabel || fieldKey}: ${value}`)
+    this.#announce(`Rolled ${fieldLabel || fieldKey}: ${value}`)
   }
 
   rollAll(event) {
@@ -25,46 +26,47 @@ export default class extends Controller {
       const { fieldKey, rollKind } = input.dataset
       if (!rollKind) return
 
-      const value = this.generateValue(fieldKey, rollKind)
+      const value = this.#generateValue(fieldKey, rollKind)
       if (value == null) return
 
       input.value = String(value)
       input.dispatchEvent(new Event("input", { bubbles: true }))
     })
 
-    this.announce("Rolled all attributes, stamina, creds, age, and traits.")
+    this.#announce("Rolled all attributes, stamina, creds, age, and traits.")
   }
 
-  generateValue(fieldKey, rollKind) {
+  #generateValue(fieldKey, rollKind) {
     switch (rollKind) {
       case "3d6":
-        return this.rollDice(3, 6)
+        return this.#rollDice(3, 6)
       case "1d6":
-        return this.rollDie(6)
+        return this.#rollDie(6)
       case "creds":
-        return this.rollDice(3, 6) * 20
+        return this.#rollDice(3, 6) * 20
       case "age":
-        return this.rollDice(2, 20) + 10
+        return this.#rollDice(2, 20) + 10
       case "trait": {
         const table = this.traitTablesValue?.[fieldKey]
         if (!Array.isArray(table) || table.length === 0) return null
-        return table[this.rollDie(table.length) - 1]
+        return table[this.#rollDie(table.length) - 1]
       }
       default:
         return null
     }
   }
 
-  rollDice(count, sides) {
+  #rollDice(count, sides) {
     let total = 0
     for (let i = 0; i < count; i++) {
-      total += this.rollDie(sides)
+      total += this.#rollDie(sides)
     }
     return total
   }
 
-  rollDie(sides) {
+  #rollDie(sides) {
     if (window.crypto && typeof window.crypto.getRandomValues === "function") {
+      // Rejection sampling avoids modulo bias across non-power-of-two die sizes.
       const limit = Math.floor(0x100000000 / sides) * sides
       const buffer = new Uint32Array(1)
       let value = 0
@@ -78,7 +80,7 @@ export default class extends Controller {
     return Math.floor(Math.random() * sides) + 1
   }
 
-  announce(message) {
+  #announce(message) {
     if (this.hasAnnouncementTarget) {
       this.announcementTarget.textContent = message
     }

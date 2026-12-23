@@ -1,3 +1,5 @@
+// Two-tier tap-to-move item reorganization with optimistic UI updates and rollback.
+// Listens on window: item-dialog:move ({ itemId })
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
@@ -11,9 +13,9 @@ export default class extends Controller {
     this.selectedIsCondition = false
     this.selectedIsCyberware = false
 
-    this.boundHandleTargetTap = this.handleTargetTap.bind(this)
-    this.boundHandleKeydown = this.handleKeydown.bind(this)
-    this.boundHandleStartMove = this.handleStartMove.bind(this)
+    this.boundHandleTargetTap = (event) => this.#handleTargetTap(event)
+    this.boundHandleKeydown = (event) => this.#handleKeydown(event)
+    this.boundHandleStartMove = (event) => this.#handleStartMove(event)
 
     document.addEventListener("keydown", this.boundHandleKeydown)
     window.addEventListener("item-dialog:move", this.boundHandleStartMove)
@@ -45,7 +47,7 @@ export default class extends Controller {
     event.preventDefault()
     event.stopPropagation()
 
-    this.openItemDialog(url)
+    this.#openItemDialog(url)
   }
 
   startMoveFromHandle(event) {
@@ -61,10 +63,41 @@ export default class extends Controller {
       this.cancelMove()
     }
 
-    this.selectForMove(itemEl)
+    this.#selectForMove(itemEl)
   }
 
-  handleStartMove(event) {
+  cancelMove(event) {
+    if (event) {
+      event.preventDefault()
+      event.stopPropagation()
+    }
+
+    if (this.selectedEl) {
+      delete this.selectedEl.dataset.moveSelected
+    }
+    if (this.selectedZoneEl) {
+      delete this.selectedZoneEl.dataset.moveSelectedZone
+    }
+    if (this.selectedSourceContainerEl) {
+      delete this.selectedSourceContainerEl.dataset.moveSourceContainer
+    }
+    this.selectedItemId = null
+    this.selectedEl = null
+    this.selectedZoneEl = null
+    this.selectedSourceContainerEl = null
+    this.selectedIsCondition = false
+    this.selectedIsCyberware = false
+    delete this.element.dataset.moving
+    delete this.element.dataset.movingCondition
+    delete this.element.dataset.movingCyberware
+    document.removeEventListener("click", this.boundHandleTargetTap, true)
+
+    if (this.hasBannerTarget) {
+      this.bannerTarget.classList.add("hidden")
+    }
+  }
+
+  #handleStartMove(event) {
     const itemId = event.detail?.itemId
     if (!itemId) return
 
@@ -74,11 +107,11 @@ export default class extends Controller {
 
     const itemEl = this.element.querySelector(`[data-item-id="${CSS.escape(String(itemId))}"]`)
     if (itemEl) {
-      this.selectForMove(itemEl)
+      this.#selectForMove(itemEl)
     }
   }
 
-  openItemDialog(url) {
+  #openItemDialog(url) {
     const frame = document.getElementById("item_editor_frame")
     if (url && frame) {
       frame.removeAttribute("src")
@@ -86,7 +119,7 @@ export default class extends Controller {
     }
   }
 
-  selectForMove(itemEl) {
+  #selectForMove(itemEl) {
     const itemId = itemEl.dataset.itemId
     if (!itemId) return
 
@@ -122,44 +155,13 @@ export default class extends Controller {
     }
   }
 
-  cancelMove(event) {
-    if (event) {
-      event.preventDefault()
-      event.stopPropagation()
-    }
-
-    if (this.selectedEl) {
-      delete this.selectedEl.dataset.moveSelected
-    }
-    if (this.selectedZoneEl) {
-      delete this.selectedZoneEl.dataset.moveSelectedZone
-    }
-    if (this.selectedSourceContainerEl) {
-      delete this.selectedSourceContainerEl.dataset.moveSourceContainer
-    }
-    this.selectedItemId = null
-    this.selectedEl = null
-    this.selectedZoneEl = null
-    this.selectedSourceContainerEl = null
-    this.selectedIsCondition = false
-    this.selectedIsCyberware = false
-    delete this.element.dataset.moving
-    delete this.element.dataset.movingCondition
-    delete this.element.dataset.movingCyberware
-    document.removeEventListener("click", this.boundHandleTargetTap, true)
-
-    if (this.hasBannerTarget) {
-      this.bannerTarget.classList.add("hidden")
-    }
-  }
-
-  handleKeydown(event) {
+  #handleKeydown(event) {
     if (event.key === "Escape" && this.selectedItemId) {
       this.cancelMove()
     }
   }
 
-  handleTargetTap(event) {
+  #handleTargetTap(event) {
     if (!this.selectedItemId) return
 
     // Let the Move / Cancel buttons on the banner work normally
@@ -196,7 +198,7 @@ export default class extends Controller {
           const itemId = this.selectedItemId
           const itemEl = this.selectedEl
           this.cancelMove()
-          this.performMove(itemId, itemEl, pettyZone, "petty")
+          this.#performMove(itemId, itemEl, pettyZone, "petty")
           return
         }
 
@@ -208,7 +210,7 @@ export default class extends Controller {
           const itemId = this.selectedItemId
           const itemEl = this.selectedEl
           this.cancelMove()
-          this.performMove(itemId, itemEl, slotZone, "slot")
+          this.#performMove(itemId, itemEl, slotZone, "slot")
           return
         }
       }
@@ -255,10 +257,10 @@ export default class extends Controller {
     }
 
     this.cancelMove()
-    this.performMove(itemId, itemEl, target, dropKind)
+    this.#performMove(itemId, itemEl, target, dropKind)
   }
 
-  async performMove(itemId, itemEl, target, dropKind) {
+  async #performMove(itemId, itemEl, target, dropKind) {
     const csrfToken = document.querySelector("meta[name='csrf-token']")?.content
 
     let url
@@ -300,7 +302,7 @@ export default class extends Controller {
       return
     }
 
-    const rollback = this.applyOptimisticUpdate(itemEl, target, dropKind)
+    const rollback = this.#applyOptimisticUpdate(itemEl, target, dropKind)
 
     try {
       const response = await fetch(url, {
@@ -318,16 +320,16 @@ export default class extends Controller {
       } else {
         rollback()
         const data = await response.json().catch(() => ({}))
-        this.showToast(data.error || "Could not move item.")
+        this.#showToast(data.error || "Could not move item.")
       }
     } catch (err) {
       rollback()
-      this.showToast("Network error — item returned to its previous slot.")
+      this.#showToast("Network error — item returned to its previous slot.")
       console.error("Failed to move item:", err)
     }
   }
 
-  applyOptimisticUpdate(itemEl, target, dropKind) {
+  #applyOptimisticUpdate(itemEl, target, dropKind) {
     if (!itemEl) return () => {}
 
     const sourceSlot = itemEl.closest("[data-drop-kind='slot']")
@@ -412,7 +414,7 @@ export default class extends Controller {
     return () => {}
   }
 
-  showToast(message) {
+  #showToast(message) {
     const toast = document.createElement("div")
     toast.className = "toast-danger"
     toast.textContent = message

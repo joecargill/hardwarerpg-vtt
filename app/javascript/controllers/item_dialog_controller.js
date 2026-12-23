@@ -1,3 +1,5 @@
+// Thin modal <dialog> shell hosting <turbo-frame id="item_editor_frame">.
+// Dispatches: item-dialog:move ({ itemId, itemName, itemMoveUrl })
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
@@ -51,9 +53,11 @@ export default class extends Controller {
     if (event.target?.dataset?.keepDialogOpen !== "true") {
       this.close()
     }
+    // Morph-refresh the underlying sheet so changes reflect immediately.
     window.Turbo.visit(window.location.href, { action: "replace" })
   }
 
+  // Track pointerdown target so dragging out of the dialog onto the backdrop does not close it.
   recordPointerDown(event) {
     this.pointerDownOnBackdrop = event.target === this.element
   }

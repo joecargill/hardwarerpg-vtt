@@ -1,3 +1,5 @@
+// Reusable combobox search and keyboard navigation for catalog items and transport presets.
+// Dispatches: catalog-autocomplete:select ({ item })
 import { Controller } from "@hotwired/stimulus"
 
 const MAX_SUGGESTIONS = 12
@@ -12,20 +14,20 @@ export default class extends Controller {
     this.filteredItems = []
     this.activeIndex = -1
     this.closeTimer = null
-    this.close()
+    this.#close()
   }
 
   disconnect() {
-    this.clearCloseTimer()
+    this.#clearCloseTimer()
   }
 
   search() {
-    this.clearCloseTimer()
+    this.#clearCloseTimer()
     if (!this.hasInputTarget || !this.hasListTarget || !this.hasListWrapperTarget) return
 
     const query = this.inputTarget.value.trim().toLowerCase()
     if (query === "") {
-      this.close()
+      this.#close()
       return
     }
 
@@ -40,29 +42,65 @@ export default class extends Controller {
       return words.every((word) => haystack.includes(word))
     })
 
-    matches.sort((a, b) => this.rankMatch(a, query) - this.rankMatch(b, query))
+    matches.sort((a, b) => this.#rankMatch(a, query) - this.#rankMatch(b, query))
     this.filteredItems = matches.slice(0, MAX_SUGGESTIONS)
 
     if (this.filteredItems.length === 0) {
-      this.close()
+      this.#close()
       return
     }
 
     this.activeIndex = -1
-    this.renderSuggestions()
+    this.#renderSuggestions()
     this.listWrapperTarget.classList.remove("hidden")
     this.inputTarget.setAttribute("aria-expanded", "true")
     this.inputTarget.removeAttribute("aria-activedescendant")
   }
 
-  rankMatch(item, query) {
+  keydown(event) {
+    if (event.isComposing) return
+    if (!this.hasListWrapperTarget || this.listWrapperTarget.classList.contains("hidden")) return
+    if (this.filteredItems.length === 0) return
+
+    if (event.key === "ArrowDown") {
+      event.preventDefault()
+      const nextIndex = (this.activeIndex + 1) % this.filteredItems.length
+      this.#setActiveIndex(nextIndex)
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault()
+      const prevIndex = this.activeIndex <= 0
+        ? this.filteredItems.length - 1
+        : this.activeIndex - 1
+      this.#setActiveIndex(prevIndex)
+    } else if (event.key === "Enter" && this.activeIndex >= 0) {
+      event.preventDefault()
+      const selected = this.filteredItems[this.activeIndex]
+      if (selected) {
+        this.#select(selected)
+      }
+    } else if (event.key === "Escape") {
+      event.preventDefault()
+      // Stop propagation so Escape dismisses suggestions without closing the parent <dialog>.
+      event.stopPropagation()
+      this.#close()
+    }
+  }
+
+  scheduleClose() {
+    this.#clearCloseTimer()
+    this.closeTimer = setTimeout(() => {
+      this.#close()
+    }, 150)
+  }
+
+  #rankMatch(item, query) {
     const name = (item.name || "").toLowerCase()
     if (name.startsWith(query)) return 0
     if (name.includes(query)) return 1
     return 2
   }
 
-  renderSuggestions() {
+  #renderSuggestions() {
     const fragment = document.createDocumentFragment()
 
     this.filteredItems.forEach((item, index) => {
@@ -97,13 +135,14 @@ export default class extends Controller {
         button.appendChild(traitsSpan)
       }
 
+      // Prevent input blur from closing the list before the option click fires.
       button.addEventListener("pointerdown", (event) => {
         event.preventDefault()
-        this.clearCloseTimer()
+        this.#clearCloseTimer()
       })
       button.addEventListener("click", (event) => {
         event.preventDefault()
-        this.select(item)
+        this.#select(item)
       })
 
       li.appendChild(button)
@@ -113,35 +152,7 @@ export default class extends Controller {
     this.listTarget.replaceChildren(fragment)
   }
 
-  keydown(event) {
-    if (event.isComposing) return
-    if (!this.hasListWrapperTarget || this.listWrapperTarget.classList.contains("hidden")) return
-    if (this.filteredItems.length === 0) return
-
-    if (event.key === "ArrowDown") {
-      event.preventDefault()
-      const nextIndex = (this.activeIndex + 1) % this.filteredItems.length
-      this.setActiveIndex(nextIndex)
-    } else if (event.key === "ArrowUp") {
-      event.preventDefault()
-      const prevIndex = this.activeIndex <= 0
-        ? this.filteredItems.length - 1
-        : this.activeIndex - 1
-      this.setActiveIndex(prevIndex)
-    } else if (event.key === "Enter" && this.activeIndex >= 0) {
-      event.preventDefault()
-      const selected = this.filteredItems[this.activeIndex]
-      if (selected) {
-        this.select(selected)
-      }
-    } else if (event.key === "Escape") {
-      event.preventDefault()
-      event.stopPropagation()
-      this.close()
-    }
-  }
-
-  setActiveIndex(index) {
+  #setActiveIndex(index) {
     this.activeIndex = index
     const options = Array.from(this.listTarget.querySelectorAll("[role='option']"))
 
@@ -159,31 +170,24 @@ export default class extends Controller {
     })
   }
 
-  select(item) {
-    this.clearCloseTimer()
+  #select(item) {
+    this.#clearCloseTimer()
     if (this.hasInputTarget) {
       this.inputTarget.value = item.name || ""
     }
-    this.close()
+    this.#close()
     this.dispatch("select", { detail: { item } })
   }
 
-  scheduleClose() {
-    this.clearCloseTimer()
-    this.closeTimer = setTimeout(() => {
-      this.close()
-    }, 150)
-  }
-
-  clearCloseTimer() {
+  #clearCloseTimer() {
     if (this.closeTimer) {
       clearTimeout(this.closeTimer)
       this.closeTimer = null
     }
   }
 
-  close() {
-    this.clearCloseTimer()
+  #close() {
+    this.#clearCloseTimer()
     this.filteredItems = []
     this.activeIndex = -1
 

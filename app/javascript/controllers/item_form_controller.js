@@ -1,3 +1,5 @@
+// Coordinates item category, size/petty, cyberware subtype, dual-wield, and protection form state.
+// Listens for: catalog-autocomplete:select -> applyCatalogItem, stepper:change -> syncDieDisplay / syncArmor / syncBuffer
 import { Controller } from "@hotwired/stimulus"
 
 const DIE_SIDES = [4, 6, 8, 10, 12]
@@ -40,7 +42,7 @@ export default class extends Controller {
   ]
 
   connect() {
-    this.syncPettyState()
+    this.#syncPettyState()
   }
 
   applyCatalogItem(event) {
@@ -68,14 +70,14 @@ export default class extends Controller {
       checkbox.checked = subtypes.includes(checkbox.value)
     })
 
-    this.syncCategoryPanels()
+    this.#syncCategoryPanels()
 
     if (this.hasDualWieldToggleTarget) {
       this.dualWieldToggleTarget.checked = Boolean(item.dual_wield)
     }
 
     if (this.hasDieSidesInputTarget) {
-      this.setStepperInput(this.dieSidesInputTarget, item.die_sides != null ? item.die_sides : DIE_SIDES[0])
+      this.#setStepperInput(this.dieSidesInputTarget, item.die_sides != null ? item.die_sides : DIE_SIDES[0])
       this.syncDieDisplay()
     }
 
@@ -90,24 +92,24 @@ export default class extends Controller {
       })
 
       if (hasArmor) {
-        const parsed = this.parseProtectionOption(item.armor_option)
-        this.applyDefense("armor", parsed.value, parsed.bonus)
+        const parsed = this.#parseProtectionOption(item.armor_option)
+        this.#applyDefense("armor", parsed.value, parsed.bonus)
       } else if (this.hasArmorOptionInputTarget) {
         this.armorOptionInputTarget.value = ""
       }
 
       if (hasBuffer) {
-        const parsed = this.parseProtectionOption(item.buffer_option)
-        this.applyDefense("buffer", parsed.value, parsed.bonus)
+        const parsed = this.#parseProtectionOption(item.buffer_option)
+        this.#applyDefense("buffer", parsed.value, parsed.bonus)
       } else if (this.hasBufferOptionInputTarget) {
         this.bufferOptionInputTarget.value = ""
       }
 
-      this.syncProtectionPanels()
+      this.#syncProtectionPanels()
     }
 
     if (this.hasTriggerDieSidesInputTarget) {
-      this.setStepperInput(
+      this.#setStepperInput(
         this.triggerDieSidesInputTarget,
         item.trigger_die_sides != null ? item.trigger_die_sides : DIE_SIDES[0]
       )
@@ -118,7 +120,7 @@ export default class extends Controller {
     }
 
     if (this.hasUsesMaxInputTarget) {
-      this.setStepperInput(this.usesMaxInputTarget, item.uses_max != null ? item.uses_max : 1)
+      this.#setStepperInput(this.usesMaxInputTarget, item.uses_max != null ? item.uses_max : 1)
     }
 
     const itemSize = item.petty ? "petty" : (item.bulky ? "bulky" : "standard")
@@ -137,22 +139,68 @@ export default class extends Controller {
   }
 
   selectCategory() {
-    this.syncCategoryPanels()
+    this.#syncCategoryPanels()
   }
 
-  selectedSize() {
+  selectSize() {
+    this.#syncPettyState()
+  }
+
+  selectCyberwareSubtype() {
+    const anyChecked = this.cyberwareSubtypeCheckboxTargets.some((cb) => cb.checked)
+    if (!anyChecked && this.hasCyberwareSubtypeCheckboxTarget) {
+      const utility = this.cyberwareSubtypeCheckboxTargets.find((cb) => cb.value === "utility")
+      if (utility) utility.checked = true
+    }
+    this.#syncCategoryPanels()
+  }
+
+  toggleDualWield() {
+    this.syncDieDisplay()
+  }
+
+  syncDieDisplay() {
+    if (!this.hasDieSidesInputTarget) return
+
+    const parsed = parseInt(this.dieSidesInputTarget.value, 10)
+    const valid = DIE_SIDES.includes(parsed) ? parsed : DIE_SIDES[0]
+    const label = this.#dualWieldActive() ? `d${valid}+d${valid}` : `d${valid}`
+
+    if (this.hasDieDisplayTarget) {
+      this.dieDisplayTarget.textContent = label
+    }
+  }
+
+  toggleProtectionType(event) {
+    const anyChecked = this.protectionTypeCheckboxTargets.some((cb) => cb.checked)
+    if (!anyChecked) {
+      if (event?.currentTarget) {
+        event.currentTarget.checked = true
+      } else {
+        const armorCheckbox = this.protectionTypeCheckboxTargets.find((cb) => cb.value === "armor")
+        if (armorCheckbox) armorCheckbox.checked = true
+      }
+    }
+    this.#syncProtectionPanels()
+  }
+
+  syncArmor() {
+    this.#syncDefense("armor")
+  }
+
+  syncBuffer() {
+    this.#syncDefense("buffer")
+  }
+
+  #selectedSize() {
     if (!this.hasSizeRadioTarget) return "standard"
 
     return this.sizeRadioTargets.find((radio) => radio.checked)?.value || "standard"
   }
 
-  selectSize() {
-    this.syncPettyState()
-  }
-
-  syncPettyState() {
+  #syncPettyState() {
     const size = this.hasSizeRadioTarget
-      ? this.selectedSize()
+      ? this.#selectedSize()
       : (this.hasPettyInputTarget && this.pettyInputTarget.value === "1" ? "petty" : "standard")
     const isPetty = size === "petty"
 
@@ -171,7 +219,7 @@ export default class extends Controller {
     })
 
     if (isPetty && this.hasCategoryRadioTarget) {
-      const current = this.selectedCategory()
+      const current = this.#selectedCategory()
       if (current !== "gear" && current !== "consumable") {
         const gearRadio = this.categoryRadioTargets.find((radio) => radio.value === "gear")
         if (gearRadio) gearRadio.checked = true
@@ -179,7 +227,7 @@ export default class extends Controller {
     }
 
     if (this.hasGearTagsPanelTarget) {
-      this.togglePanel(this.gearTagsPanelTarget, !isPetty)
+      this.#togglePanel(this.gearTagsPanelTarget, !isPetty)
       if (isPetty) {
         this.tagCheckboxTargets.forEach((checkbox) => {
           checkbox.checked = false
@@ -187,19 +235,10 @@ export default class extends Controller {
       }
     }
 
-    this.syncCategoryPanels()
+    this.#syncCategoryPanels()
   }
 
-  selectCyberwareSubtype() {
-    const anyChecked = this.cyberwareSubtypeCheckboxTargets.some((cb) => cb.checked)
-    if (!anyChecked && this.hasCyberwareSubtypeCheckboxTarget) {
-      const utility = this.cyberwareSubtypeCheckboxTargets.find((cb) => cb.value === "utility")
-      if (utility) utility.checked = true
-    }
-    this.syncCategoryPanels()
-  }
-
-  selectedCategory() {
+  #selectedCategory() {
     if (this.hasFixedCategoryInputTarget) {
       return this.fixedCategoryInputTarget.value || "cyberware"
     }
@@ -208,8 +247,8 @@ export default class extends Controller {
     return this.categoryRadioTargets.find((radio) => radio.checked)?.value || "gear"
   }
 
-  syncCategoryPanels() {
-    const selected = this.selectedCategory()
+  #syncCategoryPanels() {
+    const selected = this.#selectedCategory()
     if (!selected) return
 
     const isCyberware = selected === "cyberware"
@@ -218,41 +257,38 @@ export default class extends Controller {
       : []
 
     if (this.hasCyberwareSubtypesPanelTarget) {
-      this.togglePanel(this.cyberwareSubtypesPanelTarget, isCyberware)
+      this.#togglePanel(this.cyberwareSubtypesPanelTarget, isCyberware)
     }
 
     const showDie = selected === "weapon" || selected === "hack" || (isCyberware && activeSubtypes.includes("weapon"))
     const showDualWield = showDie && selected !== "hack"
     if (this.hasDiePanelTarget) {
-      this.togglePanel(this.diePanelTarget, showDie)
+      // Toggle diePanel before dualWieldWrapper so Hack disables dual-wield without hiding the die.
+      this.#togglePanel(this.diePanelTarget, showDie)
       if (this.hasDualWieldWrapperTarget) {
-        this.togglePanel(this.dualWieldWrapperTarget, showDualWield)
+        this.#togglePanel(this.dualWieldWrapperTarget, showDualWield)
       }
       if (showDie) this.syncDieDisplay()
     }
 
     const showProtection = selected === "protection" || (isCyberware && activeSubtypes.includes("protection"))
     if (this.hasProtectionPanelTarget) {
-      this.togglePanel(this.protectionPanelTarget, showProtection)
-      if (showProtection) this.syncProtectionPanels()
+      this.#togglePanel(this.protectionPanelTarget, showProtection)
+      if (showProtection) this.#syncProtectionPanels()
     }
 
     const showTrigger = isCyberware && activeSubtypes.includes("trigger")
     if (this.hasTriggerPanelTarget) {
-      this.togglePanel(this.triggerPanelTarget, showTrigger)
+      this.#togglePanel(this.triggerPanelTarget, showTrigger)
     }
 
     const showConsumable = selected === "consumable"
     if (this.hasConsumablePanelTarget) {
-      this.togglePanel(this.consumablePanelTarget, showConsumable)
+      this.#togglePanel(this.consumablePanelTarget, showConsumable)
     }
   }
 
-  toggleDualWield() {
-    this.syncDieDisplay()
-  }
-
-  dualWieldActive() {
+  #dualWieldActive() {
     if (!this.hasDualWieldToggleTarget) return false
     if (this.dualWieldToggleTarget.disabled) return false
     if (this.hasDualWieldWrapperTarget && this.dualWieldWrapperTarget.classList.contains("hidden")) return false
@@ -260,40 +296,7 @@ export default class extends Controller {
     return this.dualWieldToggleTarget.checked
   }
 
-  syncDieDisplay() {
-    if (!this.hasDieSidesInputTarget) return
-
-    const parsed = parseInt(this.dieSidesInputTarget.value, 10)
-    const valid = DIE_SIDES.includes(parsed) ? parsed : DIE_SIDES[0]
-    const label = this.dualWieldActive() ? `d${valid}+d${valid}` : `d${valid}`
-
-    if (this.hasDieDisplayTarget) {
-      this.dieDisplayTarget.textContent = label
-    }
-  }
-
-  toggleProtectionType(event) {
-    const anyChecked = this.protectionTypeCheckboxTargets.some((cb) => cb.checked)
-    if (!anyChecked) {
-      if (event?.currentTarget) {
-        event.currentTarget.checked = true
-      } else {
-        const armorCheckbox = this.protectionTypeCheckboxTargets.find((cb) => cb.value === "armor")
-        if (armorCheckbox) armorCheckbox.checked = true
-      }
-    }
-    this.syncProtectionPanels()
-  }
-
-  syncArmor() {
-    this.syncDefense("armor")
-  }
-
-  syncBuffer() {
-    this.syncDefense("buffer")
-  }
-
-  syncProtectionPanels() {
+  #syncProtectionPanels() {
     if (!this.hasProtectionPanelTarget || this.protectionPanelTarget.classList.contains("hidden")) return
 
     let checkedTypes = this.protectionTypeCheckboxTargets.filter((cb) => cb.checked).map((cb) => cb.value)
@@ -306,33 +309,34 @@ export default class extends Controller {
     }
 
     ["armor", "buffer"].forEach((type) => {
-      const targets = this.defenseTargets(type)
+      const targets = this.#defenseTargets(type)
       const active = checkedTypes.includes(type)
 
       if (targets.hasPanel) {
-        this.togglePanel(targets.panel, active)
+        this.#togglePanel(targets.panel, active)
       }
 
       if (active) {
         const raw = targets.hasOptionInput ? targets.optionInput.value : ""
-        const { value, bonus } = raw ? this.parseProtectionOption(raw) : { value: 1, bonus: false }
-        this.applyDefense(type, value, bonus)
+        const { value, bonus } = raw ? this.#parseProtectionOption(raw) : { value: 1, bonus: false }
+        this.#applyDefense(type, value, bonus)
       } else if (targets.hasOptionInput) {
+        // Clear rather than disable optionInput so Rails clears removed Armor/Buffer on edit.
         targets.optionInput.value = ""
       }
     })
   }
 
-  syncDefense(type) {
-    const targets = this.defenseTargets(type)
+  #syncDefense(type) {
+    const targets = this.#defenseTargets(type)
     const rawValue = targets.hasValueInput ? targets.valueInput.value : "1"
     const value = Math.min(3, Math.max(1, parseInt(rawValue, 10) || 1))
     const bonus = targets.hasBonusToggle ? targets.bonusToggle.checked : false
-    this.applyDefense(type, value, bonus)
+    this.#applyDefense(type, value, bonus)
   }
 
-  applyDefense(type, value, bonus) {
-    const targets = this.defenseTargets(type)
+  #applyDefense(type, value, bonus) {
+    const targets = this.#defenseTargets(type)
     const clamped = Math.min(3, Math.max(1, parseInt(value, 10) || 1))
     const formatted = bonus ? `+${clamped}` : String(clamped)
 
@@ -340,7 +344,7 @@ export default class extends Controller {
       targets.optionInput.value = formatted
     }
     if (targets.hasValueInput) {
-      this.setStepperInput(targets.valueInput, clamped)
+      this.#setStepperInput(targets.valueInput, clamped)
     }
     if (targets.hasBonusToggle) {
       targets.bonusToggle.checked = Boolean(bonus)
@@ -350,7 +354,7 @@ export default class extends Controller {
     }
   }
 
-  defenseTargets(type) {
+  #defenseTargets(type) {
     if (type === "buffer") {
       return {
         label: "Buffer",
@@ -382,7 +386,7 @@ export default class extends Controller {
     }
   }
 
-  parseProtectionOption(raw) {
+  #parseProtectionOption(raw) {
     const str = String(raw || "").trim()
     const bonus = str.startsWith("+")
     const num = parseInt(str.replace("+", ""), 10)
@@ -390,12 +394,13 @@ export default class extends Controller {
     return { value, bonus }
   }
 
-  setStepperInput(input, value) {
+  #setStepperInput(input, value) {
     input.value = String(value)
+    // Trigger stepper#sync so display and bounds update without re-emitting stepper:change.
     input.dispatchEvent(new Event("change"))
   }
 
-  togglePanel(panel, active) {
+  #togglePanel(panel, active) {
     panel.classList.toggle("hidden", !active)
     panel.querySelectorAll("input, select, textarea").forEach((el) => {
       el.disabled = !active

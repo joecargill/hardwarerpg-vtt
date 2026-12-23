@@ -1,3 +1,5 @@
+// Wound/Strain kind toggle, source toggle, and live injury/tier/effect preview.
+// Listens for: stepper:change -> syncPreview
 import { Controller } from "@hotwired/stimulus"
 
 const CONDITION_MIN = 1
@@ -20,59 +22,23 @@ export default class extends Controller {
   }
 
   connect() {
-    this.syncKind()
+    this.#syncKind()
   }
 
   selectKind() {
-    this.syncKind()
+    this.#syncKind()
   }
 
   selectSource() {
     this.syncPreview()
   }
 
-  selectedKind() {
-    if (!this.hasKindRadioTarget) return "wound"
-
-    return this.kindRadioTargets.find((radio) => radio.checked)?.value || "wound"
-  }
-
-  syncKind() {
-    if (!this.hasKindRadioTarget) return
-
-    const kind = this.selectedKind()
-    const isStrain = kind === "strain"
-
-    if (this.hasWoundSourcePanelTarget) {
-      this.togglePanel(this.woundSourcePanelTarget, !isStrain)
-    }
-    if (this.hasStrainSourcePanelTarget) {
-      this.togglePanel(this.strainSourcePanelTarget, isStrain)
-    }
-    if (!isStrain && this.hasSourceRadioTarget) {
-      const anyChecked = this.sourceRadioTargets.some((radio) => radio.checked)
-      if (!anyChecked) {
-        const gunshot = this.sourceRadioTargets.find((radio) => radio.value === "gunshot")
-        if (gunshot) gunshot.checked = true
-      }
-    }
-
-    this.syncPreview()
-  }
-
-  currentSeverity() {
-    if (!this.hasSeverityInputTarget) return CONDITION_MIN
-
-    const parsed = parseInt(this.severityInputTarget.value, 10)
-    return Number.isNaN(parsed) ? CONDITION_MIN : Math.min(CONDITION_MAX, Math.max(CONDITION_MIN, parsed))
-  }
-
   syncPreview() {
-    const kind = this.selectedKind()
+    const kind = this.#selectedKind()
     const table = Array.isArray(this.tablesValue?.[kind]) ? this.tablesValue[kind] : []
     if (table.length === 0) return
 
-    const severity = this.currentSeverity()
+    const severity = this.#currentSeverity()
     const source = kind === "strain"
       ? "stress"
       : (this.hasSourceRadioTarget
@@ -94,7 +60,43 @@ export default class extends Controller {
     }
   }
 
-  togglePanel(panel, active) {
+  #selectedKind() {
+    if (!this.hasKindRadioTarget) return "wound"
+
+    return this.kindRadioTargets.find((radio) => radio.checked)?.value || "wound"
+  }
+
+  #syncKind() {
+    if (!this.hasKindRadioTarget) return
+
+    const kind = this.#selectedKind()
+    const isStrain = kind === "strain"
+
+    if (this.hasWoundSourcePanelTarget) {
+      this.#togglePanel(this.woundSourcePanelTarget, !isStrain)
+    }
+    if (this.hasStrainSourcePanelTarget) {
+      this.#togglePanel(this.strainSourcePanelTarget, isStrain)
+    }
+    if (!isStrain && this.hasSourceRadioTarget) {
+      const anyChecked = this.sourceRadioTargets.some((radio) => radio.checked)
+      if (!anyChecked) {
+        const gunshot = this.sourceRadioTargets.find((radio) => radio.value === "gunshot")
+        if (gunshot) gunshot.checked = true
+      }
+    }
+
+    this.syncPreview()
+  }
+
+  #currentSeverity() {
+    if (!this.hasSeverityInputTarget) return CONDITION_MIN
+
+    const parsed = parseInt(this.severityInputTarget.value, 10)
+    return Number.isNaN(parsed) ? CONDITION_MIN : Math.min(CONDITION_MAX, Math.max(CONDITION_MIN, parsed))
+  }
+
+  #togglePanel(panel, active) {
     panel.classList.toggle("hidden", !active)
     panel.querySelectorAll("input, select, textarea").forEach((el) => {
       el.disabled = !active
