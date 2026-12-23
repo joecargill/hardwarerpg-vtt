@@ -1053,4 +1053,38 @@ class InventoryTest < ActiveSupport::TestCase
     installed.move_to!(target_container: @bram.installed_cyberware)
     assert_equal @bram.installed_cyberware, installed.reload.container
   end
+
+  test "install_cyberware! installs multiple items atomically and rolls back when exceeding Max CTL or capacity" do
+    @bram.update!(control_base: 2, control_max: 2, control: 2)
+    implant_a = @bram.pack.add_item!(name: "Implant A", slot_position: 0, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
+    implant_b = @bram.pack.add_item!(name: "Implant B", slot_position: 1, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
+    implant_c = @car.add_item!(name: "Implant C", slot_position: 0, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
+
+    exceed_ctl_error = assert_raises(ActiveRecord::RecordInvalid) do
+      @bram.install_cyberware!([ implant_a, implant_b, implant_c ])
+    end
+    assert_equal [ "Can install at most 2 more cyberware before Max CTL reaches 0" ], exceed_ctl_error.record.errors.full_messages
+    assert_equal @bram.pack, implant_a.reload.container
+    assert_equal @bram.pack, implant_b.reload.container
+    assert_equal @car, implant_c.reload.container
+
+    @bram.install_cyberware!([ implant_a, implant_c ])
+    assert_equal @bram.installed_cyberware, implant_a.reload.container
+    assert_equal @bram.installed_cyberware, implant_c.reload.container
+    assert_equal 0, @bram.max_stat("control")
+
+    # Exceeding hidden 30-slot ceiling rolls back the entire batch
+    @bram.update!(control_base: Container::CYBERWARE_CAPACITY + 2, control_max: Container::CYBERWARE_CAPACITY + 2, control: Container::CYBERWARE_CAPACITY + 2)
+    27.times do |i|
+      @bram.installed_cyberware.add_item!(name: "Filler #{i}", item_category: "cyberware", cyberware_subtypes: %w[ utility ])
+    end
+    implant_d = @car.add_item!(name: "Implant D", slot_position: 1, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
+
+    capacity_error = assert_raises(ActiveRecord::RecordInvalid) do
+      @bram.install_cyberware!([ implant_b, implant_d ])
+    end
+    assert_equal [ "Could not install cyberware" ], capacity_error.record.errors.full_messages
+    assert_equal @bram.pack, implant_b.reload.container
+    assert_equal @car, implant_d.reload.container
+  end
 end

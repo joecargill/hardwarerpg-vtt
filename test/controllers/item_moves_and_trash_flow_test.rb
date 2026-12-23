@@ -93,6 +93,8 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
     assert_select "header p", text: "#{@bram.name} · 0 installed"
     assert_no_match(/\/\d+\s+installed/, response.body)
     assert_select "form[action='#{character_cyberware_installation_path(@bram)}']" do
+      assert_select "input[type='checkbox'][name='item_ids[]']", count: 2
+      assert_select "input[type='submit'][disabled]"
       assert_select "##{ActionView::RecordIdentifier.dom_id(own_implant, :install_option)}"
       assert_select "##{ActionView::RecordIdentifier.dom_id(shared_implant, :install_option)}"
       assert_select "##{ActionView::RecordIdentifier.dom_id(other_implant, :install_option)}", count: 0
@@ -124,6 +126,49 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
     post character_cyberware_installation_path(@bram), params: { item_id: own_implant.id }
     assert_redirected_to character_path(@bram)
     assert_equal @bram.installed_cyberware, own_implant.reload.container
+  end
+
+  test "installing multiple cyberware items via modal works atomically and validates selection and Max CTL" do
+    @bram.update!(control_base: 2, control_max: 2, control: 2)
+    own_implant = @bram.pack.add_item!(name: "Optic Implant", slot_position: 0, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
+    shared_implant = @car.add_item!(name: "Subdermal Armor", slot_position: 0, item_category: "cyberware", cyberware_subtypes: %w[ protection ], armor_option: "+1")
+    extra_implant = @bram.pack.add_item!(name: "Pain Editor", slot_position: 1, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
+    other_implant = characters(:lyra).pack.add_item!(name: "Lyra Reflexes", slot_position: 0, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
+
+    # Empty submission is rejected
+    post character_cyberware_installation_path(@bram),
+         params: { item_ids: [] },
+         headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :unprocessable_entity
+    assert_select "[role='alert']", text: "Please select at least one cyberware item to install."
+
+    # Batch exceeding remaining Max CTL rolls back all items
+    post character_cyberware_installation_path(@bram),
+         params: { item_ids: [ own_implant.id, shared_implant.id, extra_implant.id ] },
+         headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :unprocessable_entity
+    assert_select "[role='alert']", text: "Can install at most 2 more cyberware before Max CTL reaches 0"
+    assert_equal @bram.pack, own_implant.reload.container
+    assert_equal @car, shared_implant.reload.container
+    assert_equal @bram.pack, extra_implant.reload.container
+
+    # Batch containing an inaccessible item rolls back all items
+    post character_cyberware_installation_path(@bram),
+         params: { item_ids: [ own_implant.id, other_implant.id ] },
+         headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :unprocessable_entity
+    assert_select "[role='alert']", text: "One or more selected cyberware items are no longer available."
+    assert_equal @bram.pack, own_implant.reload.container
+    assert_equal characters(:lyra).pack, other_implant.reload.container
+
+    # Valid multi-select batch installs all selected items at once
+    post character_cyberware_installation_path(@bram),
+         params: { item_ids: [ own_implant.id, shared_implant.id ] }
+    assert_redirected_to character_path(@bram)
+    assert_equal @bram.installed_cyberware, own_implant.reload.container
+    assert_equal @bram.installed_cyberware, shared_implant.reload.container
+    assert_equal @bram.pack, extra_implant.reload.container
+    assert_equal 0, @bram.reload.max_stat("control")
   end
 
   test "move-mode cyberware drop into installed cyberware is restricted to owner or GM from own pack" do
