@@ -254,16 +254,30 @@
     </section>
 
     <%# Bonds %>
-    <section class="panel space-y-3 p-5">
-      <div class="flex items-baseline justify-between gap-2">
-        <%= f.label :bond, "Bonds", class: "field-label" %>
-        <span class="font-mono text-[10px] uppercase tracking-wider text-ink-subtle">optional</span>
+    <section class="panel space-y-4 p-5" data-controller="nested-fields">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="section-title">Bonds</h2>
+          <p class="mt-0.5 text-xs text-ink-muted">Optional ties, debts, or obligations.</p>
+        </div>
+        <button type="button"
+                data-action="click->nested-fields#add"
+                class="btn btn-secondary btn-sm shrink-0">
+          <span>+ Add Bond</span>
+        </button>
       </div>
-      <%= f.text_area :bond,
-            rows: 2,
-            maxlength: 500,
-            placeholder: "Optional bonds, ties, or obligations (one per line)...",
-            class: "field-input" %>
+
+      <div data-nested-fields-target="container" class="space-y-2.5">
+        <%= f.fields_for :character_bonds do |bond_fields| %>
+          <%= render "characters/bond_fields", f: bond_fields %>
+        <% end %>
+      </div>
+
+      <template data-nested-fields-target="template">
+        <%= f.fields_for :character_bonds, CharacterBond.new, child_index: "NEW_RECORD" do |bond_fields| %>
+          <%= render "characters/bond_fields", f: bond_fields %>
+        <% end %>
+      </template>
     </section>
 
     <div class="flex flex-wrap items-center justify-end gap-3">
