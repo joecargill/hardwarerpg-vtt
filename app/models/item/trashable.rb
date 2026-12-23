@@ -30,12 +30,17 @@ module Item::Trashable
     end
 
     needed_size = bulky? ? 2 : 1
-    target_container = if container.present? && container.accepts_item?(self) && container.has_space_for?(needed_size) && (!restrict_to_manageable || container.manageable_by?(for_user))
+    can_restore_to = ->(c) do
+      c.accepts_item?(self) &&
+        !c.cyberware_control_exhausted?(excluding: self) &&
+        c.has_space_for?(needed_size) &&
+        (!restrict_to_manageable || c.manageable_by?(for_user))
+    end
+
+    target_container = if container.present? && can_restore_to.call(container)
       container
     else
-      party.all_containers.order(:id).detect do |c|
-        c.accepts_item?(self) && c.has_space_for?(needed_size) && (!restrict_to_manageable || c.manageable_by?(for_user))
-      end
+      party.all_containers.order(:id).detect(&can_restore_to)
     end
 
     if target_container.nil?

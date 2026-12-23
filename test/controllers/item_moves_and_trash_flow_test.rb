@@ -153,6 +153,7 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
   end
 
   test "installing cyberware beyond internal capacity fails without exposing limit, slots, or capacity" do
+    @bram.update!(control_base: Container::CYBERWARE_CAPACITY + 1, control_max: Container::CYBERWARE_CAPACITY + 1, control: Container::CYBERWARE_CAPACITY + 1)
     Container::CYBERWARE_CAPACITY.times do |slot|
       @bram.installed_cyberware.add_item!(
         name: "Implant #{slot}",
@@ -193,6 +194,46 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
     assert_select "[role='alert']", text: "Could not install cyberware"
     assert_no_match(/\b(30|slots?|full|space)\b/i, css_select("[role='alert']").text)
+  end
+
+  test "cannot install cyberware via modal, move, or direct creation when Max CTL is 0" do
+    @bram.control_max.times do |slot|
+      @bram.installed_cyberware.add_item!(
+        name: "Implant #{slot}",
+        item_category: "cyberware",
+        cyberware_subtypes: %w[ utility ]
+      )
+    end
+    extra_implant = @bram.pack.add_item!(
+      name: "Extra Implant",
+      slot_position: 0,
+      item_category: "cyberware",
+      cyberware_subtypes: %w[ utility ]
+    )
+
+    get new_character_cyberware_installation_path(@bram),
+        headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :success
+    assert_select "[role='alert']", text: "Cannot install cyberware when Max CTL is 0."
+    assert_select "input[type='submit'][disabled]"
+
+    post character_cyberware_installation_path(@bram),
+         params: { item_id: extra_implant.id },
+         headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :unprocessable_entity
+    assert_select "[role='alert']", text: "Cannot install cyberware when Max CTL is 0"
+
+    patch item_move_path(extra_implant),
+          params: { container_id: @bram.installed_cyberware.id },
+          as: :json
+    assert_response :unprocessable_entity
+    assert_equal "Cannot install cyberware when Max CTL is 0", response.parsed_body["error"]
+
+    post container_items_path(@bram.installed_cyberware),
+         params: { item: { name: "Direct Implant", item_category: "cyberware", cyberware_subtypes: %w[ utility ] } },
+         headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :unprocessable_entity
+    assert_select "[role='alert']", text: /Cannot install cyberware when Max CTL is 0/
   end
 
   test "uninstalling cyberware replaces move button, lists only owner pack and shared storage, and enforces permissions" do

@@ -87,6 +87,10 @@ module Character::Stats
     end
   end
 
+  def can_install_cyberware?
+    max_stat("control") > 0
+  end
+
   def effective_stamina
     inventory_full? ? 0 : stamina
   end

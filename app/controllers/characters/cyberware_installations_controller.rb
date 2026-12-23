@@ -26,7 +26,7 @@ class Characters::CyberwareInstallationsController < ApplicationController
   private
     def set_character
       @character = Current.user.accessible_characters
-                          .includes(:party, :pack, :installed_cyberware)
+                          .includes(:party, pack: :items, installed_cyberware: :items)
                           .find(params[:character_id])
     end
 

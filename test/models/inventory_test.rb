@@ -894,6 +894,7 @@ class InventoryTest < ActiveSupport::TestCase
   end
 
   test "swapping a bulky cyberware item into an occupied slot of a full installed cyberware container treats it as 1 slot" do
+    @bram.update!(control_base: Container::CYBERWARE_CAPACITY, control_max: Container::CYBERWARE_CAPACITY, control: Container::CYBERWARE_CAPACITY)
     Container::CYBERWARE_CAPACITY.times do |slot|
       @bram.installed_cyberware.add_item!(
         name: "Implant #{slot}",
@@ -943,6 +944,7 @@ class InventoryTest < ActiveSupport::TestCase
   end
 
   test "installed cyberware allows up to 30 items and never exposes internal capacity in validation errors" do
+    @bram.update!(control_base: Container::CYBERWARE_CAPACITY + 1, control_max: Container::CYBERWARE_CAPACITY + 1, control: Container::CYBERWARE_CAPACITY + 1)
     30.times do |slot|
       @bram.installed_cyberware.add_item!(
         name: "Implant #{slot}",
@@ -987,5 +989,68 @@ class InventoryTest < ActiveSupport::TestCase
       pack_implant.move_to!(target_container: @bram.installed_cyberware, slot_position: 30)
     end
     assert_equal [ "Could not install cyberware" ], slot_move_error.record.errors.full_messages
+  end
+
+  test "cannot install cyberware once Max CTL is 0 while editing, repositioning, and uninstalling remain allowed" do
+    assert @bram.can_install_cyberware?
+
+    @bram.control_max.times do |slot|
+      @bram.installed_cyberware.add_item!(
+        name: "Implant #{slot}",
+        slot_position: slot,
+        item_category: "cyberware",
+        cyberware_subtypes: [ "utility" ]
+      )
+    end
+
+    assert_equal 0, @bram.max_stat("control")
+    assert_not @bram.can_install_cyberware?
+
+    add_error = assert_raises(ActiveRecord::RecordInvalid) do
+      @bram.installed_cyberware.add_item!(
+        name: "Overflow Implant",
+        item_category: "cyberware",
+        cyberware_subtypes: [ "utility" ]
+      )
+    end
+    assert_equal [ "Cannot install cyberware when Max CTL is 0" ], add_error.record.errors.full_messages
+
+    pack_implant = @bram.pack.add_item!(
+      name: "Pack Implant",
+      slot_position: 0,
+      item_category: "cyberware",
+      cyberware_subtypes: [ "utility" ]
+    )
+    move_error = assert_raises(ActiveRecord::RecordInvalid) do
+      pack_implant.move_to!(target_container: @bram.installed_cyberware)
+    end
+    assert_equal [ "Cannot install cyberware when Max CTL is 0" ], move_error.record.errors.full_messages
+
+    installed = @bram.installed_cyberware.item_at(0)
+    installed.update_details!(name: "Updated Implant", item_category: "cyberware", cyberware_subtypes: [ "utility" ])
+    assert_equal "Updated Implant", installed.reload.name
+
+    installed.move_to!(target_container: @bram.installed_cyberware, slot_position: 15)
+    assert_equal 15, installed.reload.slot_position
+
+    installed.trash!
+    assert_equal 1, @bram.max_stat("control")
+    assert @bram.can_install_cyberware?
+
+    # Fill the freed CTL slot, then restoring the trashed implant falls back out of Installed Cyberware
+    pack_implant.move_to!(target_container: @bram.installed_cyberware)
+    assert_equal 0, @bram.max_stat("control")
+
+    installed.restore!(for_user: users(:alice))
+    assert installed.reload.active?
+    assert_not_equal @bram.installed_cyberware, installed.container
+    assert installed.container.manageable_by?(users(:alice))
+
+    # Uninstalling frees Max CTL and allows installing another implant
+    pack_implant.move_to!(target_container: @bram.pack)
+    assert @bram.can_install_cyberware?
+
+    installed.move_to!(target_container: @bram.installed_cyberware)
+    assert_equal @bram.installed_cyberware, installed.reload.container
   end
 end

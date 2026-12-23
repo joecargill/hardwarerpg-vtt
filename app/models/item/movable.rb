@@ -126,6 +126,11 @@ module Item::Movable
     end
 
     def place_in_open_slot!(target_container, requested_slot, needed_size, effective_bulky)
+      if target_container.character_cyberware? && (container_id != target_container.id || trashed?) && target_container.cyberware_control_exhausted?(excluding: self)
+        errors.add(:base, "Cannot install cyberware when Max CTL is 0")
+        raise ActiveRecord::RecordInvalid, self
+      end
+
       unless target_container.has_space_for?(needed_size, excluding: self)
         add_container_space_error(target_container, "Not enough space in #{target_container.display_label}")
         raise ActiveRecord::RecordInvalid, self
@@ -166,6 +171,11 @@ module Item::Movable
       end
 
       if trashed?
+        if target_container.character_cyberware? && target_container.cyberware_control_exhausted?(excluding: self)
+          errors.add(:base, "Cannot install cyberware when Max CTL is 0")
+          raise ActiveRecord::RecordInvalid, self
+        end
+
         unless target_container.has_space_for?(needed_size)
           add_container_space_error(target_container, "That slot is occupied and #{target_container.display_label} does not have enough space")
           raise ActiveRecord::RecordInvalid, self

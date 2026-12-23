@@ -51,6 +51,7 @@ class Item < ApplicationRecord
   validate :petty_cannot_be_bulky
   validate :petty_category_must_be_gear_or_consumable
   validate :only_cyberware_in_cyberware_container
+  validate :cyberware_install_requires_positive_max_control
   validate :condition_cannot_have_trigger
   validate :valid_item_category_and_exclusivity
   validate :active_slotted_item_has_position
@@ -402,6 +403,19 @@ class Item < ApplicationRecord
       return unless container&.character_cyberware? && !cyberware?
 
       errors.add(:base, "Only Cyberware items can be placed in Installed Cyberware")
+    end
+
+    def cyberware_install_requires_positive_max_control
+      return unless active? && container&.character_cyberware?
+      return unless entering_cyberware_container?
+
+      if container.cyberware_control_exhausted?(excluding: self)
+        errors.add(:base, "Cannot install cyberware when Max CTL is 0")
+      end
+    end
+
+    def entering_cyberware_container?
+      new_record? || container_id_was != container_id || trashed_at_was.present?
     end
 
     def condition_cannot_have_trigger

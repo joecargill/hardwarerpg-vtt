@@ -17,12 +17,15 @@
       </button>
     </header>
 
+    <% can_install = @character.can_install_cyberware? %>
     <% if flash.now[:alert].present? %>
       <p role="alert" class="alert-danger font-medium"><%= flash.now[:alert] %></p>
+    <% elsif !can_install %>
+      <p role="alert" class="alert-danger font-medium">Cannot install cyberware when Max CTL is 0.</p>
     <% end %>
 
     <%= form_with url: character_cyberware_installation_path(@character), method: :post, class: "space-y-4" do %>
-      <% if @sources.any? %>
+      <% if can_install && @sources.any? %>
         <div class="max-h-[55vh] space-y-4 overflow-y-auto pr-1">
           <% @sources.each do |source_label, items| %>
             <section>
@@ -47,7 +50,7 @@
             </section>
           <% end %>
         </div>
-      <% else %>
+      <% elsif can_install %>
         <p class="py-6 text-center text-xs text-ink-muted">
           No cyberware available in <%= @character.name %>'s Pack or Shared Storage.
         </p>
@@ -60,7 +63,7 @@
           Cancel
         </button>
         <%= submit_tag "Install",
-              disabled: @sources.empty?,
+              disabled: !can_install || @sources.empty?,
               class: "btn btn-primary btn-md w-full min-h-12" %>
       </footer>
     <% end %>

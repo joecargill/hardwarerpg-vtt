@@ -70,6 +70,15 @@ class Container < ApplicationRecord
     character_cyberware? ? item.cyberware? : true
   end
 
+  def cyberware_control_exhausted?(excluding: nil)
+    return false unless character_cyberware?
+
+    scope = items.active
+    excluded_ids = Array(excluding).compact.map(&:id).compact
+    scope = scope.where.not(id: excluded_ids) if excluded_ids.any?
+    scope.count >= owner.control_max
+  end
+
   def manageable_by?(other_user)
     return false if other_user.nil?
     return party.member?(other_user) if party_storage?
@@ -250,6 +259,12 @@ class Container < ApplicationRecord
     end
 
     transaction do
+      if character_cyberware? && resolved_category == "cyberware" && cyberware_control_exhausted?
+        invalid_item = items.build(**item_attributes)
+        invalid_item.errors.add(:base, "Cannot install cyberware when Max CTL is 0")
+        raise ActiveRecord::RecordInvalid, invalid_item
+      end
+
       resolved_slot = if is_petty
         nil
       elsif is_bulky
