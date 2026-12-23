@@ -129,7 +129,7 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
   end
 
   test "installing multiple cyberware items via modal works atomically and validates selection and Max CTL" do
-    @bram.update!(control_base: 2, control_max: 2, control: 2)
+    @bram.update!(control_max: 2, control: 2)
     own_implant = @bram.pack.add_item!(name: "Optic Implant", slot_position: 0, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
     shared_implant = @car.add_item!(name: "Subdermal Armor", slot_position: 0, item_category: "cyberware", cyberware_subtypes: %w[ protection ], armor_option: "+1")
     extra_implant = @bram.pack.add_item!(name: "Pain Editor", slot_position: 1, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
@@ -198,7 +198,7 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
   end
 
   test "installing cyberware beyond internal capacity fails without exposing limit, slots, or capacity" do
-    @bram.update!(control_base: Container::CYBERWARE_CAPACITY + 1, control_max: Container::CYBERWARE_CAPACITY + 1, control: Container::CYBERWARE_CAPACITY + 1)
+    @bram.update!(control_max: Container::CYBERWARE_CAPACITY + 1, control: Container::CYBERWARE_CAPACITY + 1)
     Container::CYBERWARE_CAPACITY.times do |slot|
       @bram.installed_cyberware.add_item!(
         name: "Implant #{slot}",

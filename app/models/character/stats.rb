@@ -3,6 +3,9 @@ module Character::Stats
 
   MAX_ARMOR = 3
   MAX_BUFFER = 3
+  MIN_BASE_ATTRIBUTE = 3
+  MAX_BASE_ATTRIBUTE = 18
+  BASE_ATTRIBUTE_RANGE = (MIN_BASE_ATTRIBUTE..MAX_BASE_ATTRIBUTE)
 
   ATTRIBUTES = %w[ body agility control ].freeze
   STATS = %w[ body agility control stamina ].freeze
@@ -15,7 +18,11 @@ module Character::Stats
 
   included do
     ATTRIBUTES.each do |stat|
-      validates :"#{stat}_base", numericality: { only_integer: true, greater_than_or_equal_to: 1 }
+      validates :"#{stat}_base", numericality: {
+        only_integer: true,
+        greater_than_or_equal_to: MIN_BASE_ATTRIBUTE,
+        less_than_or_equal_to: MAX_BASE_ATTRIBUTE
+      }
     end
 
     STATS.each do |stat|
@@ -168,7 +175,7 @@ module Character::Stats
         base_key = :"#{stat}_base"
         next unless attrs.key?(base_key)
 
-        if valid_positive_integer_attribute?(base_key)
+        if valid_base_attribute_integer?(base_key)
           new_base = public_send(base_key)
           self[:"#{stat}_max"] = new_base
 
@@ -180,8 +187,8 @@ module Character::Stats
           end
         elsif new_record?
           # Keep *_max and current valid so only *_base reports a validation error.
-          self[:"#{stat}_max"] = 1
-          self[stat] = 1
+          self[:"#{stat}_max"] = MIN_BASE_ATTRIBUTE
+          self[stat] = MIN_BASE_ATTRIBUTE
         else
           restore_attribute!(:"#{stat}_max")
           restore_attribute!(stat)
@@ -205,13 +212,23 @@ module Character::Stats
       end
     end
 
-    def valid_positive_integer_attribute?(attr_name)
-      raw = public_send(:"#{attr_name}_before_type_cast")
-      return false if raw.blank?
+    def valid_base_attribute_integer?(attr_name)
+      value = parse_integer_attribute(attr_name)
+      value.present? && BASE_ATTRIBUTE_RANGE.include?(value)
+    end
 
-      Integer(raw.to_s.strip, 10) >= 1
+    def valid_positive_integer_attribute?(attr_name)
+      value = parse_integer_attribute(attr_name)
+      value.present? && value >= 1
+    end
+
+    def parse_integer_attribute(attr_name)
+      raw = public_send(:"#{attr_name}_before_type_cast")
+      return nil if raw.blank?
+
+      Integer(raw.to_s.strip, 10)
     rescue ArgumentError
-      false
+      nil
     end
 
     def validate_stat_name!(stat)

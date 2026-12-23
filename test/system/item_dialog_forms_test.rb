@@ -197,7 +197,7 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
   end
 
   test "install cyberware modal supports multi-select up to remaining Max CTL" do
-    @bram.update!(control_base: 2, control_max: 2, control: 2)
+    @bram.update!(control_max: 2, control: 2)
     implant_a = @bram.pack.add_item!(name: "Optic Implant", slot_position: 0, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
     implant_b = @bram.pack.add_item!(name: "Pain Editor", slot_position: 1, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
     implant_c = containers(:car).add_item!(name: "Subdermal Armor", slot_position: 0, item_category: "cyberware", cyberware_subtypes: %w[ protection ], armor_option: "+1")
