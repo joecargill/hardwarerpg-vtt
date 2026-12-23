@@ -1,6 +1,6 @@
 class Container < ApplicationRecord
   CHARACTER_PACK_CAPACITY = 10
-  CYBERWARE_CAPACITY = 20
+  CYBERWARE_CAPACITY = 30
 
   PRESETS = {
     "motorcycle" => { name: "Motorcycle", capacity: 2 },
@@ -266,7 +266,8 @@ class Container < ApplicationRecord
         slot = first_available_slot
         if slot.nil?
           invalid_item = items.build(**item_attributes)
-          invalid_item.errors.add(:base, "#{display_label} is full")
+          message = character_cyberware? ? "Could not install cyberware" : "#{display_label} is full"
+          invalid_item.errors.add(:base, message)
           raise ActiveRecord::RecordInvalid, invalid_item
         end
         slot

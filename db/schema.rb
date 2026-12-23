@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_14_160800) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_140105) do
   create_table "characters", force: :cascade do |t|
     t.integer "party_id", null: false
     t.string "name", null: false

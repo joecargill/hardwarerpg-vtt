@@ -10,7 +10,7 @@ bram_cyberware:
   party: iron_lanterns
   owner: bram (Character)
   name: Installed Cyberware
-  capacity: 20
+  capacity: 30
   kind: cyberware
   position: 1
 
@@ -26,7 +26,7 @@ lyra_cyberware:
   party: iron_lanterns
   owner: lyra (Character)
   name: Installed Cyberware
-  capacity: 20
+  capacity: 30
   kind: cyberware
   position: 1
 
@@ -42,7 +42,7 @@ pip_cyberware:
   party: iron_lanterns
   owner: pip (Character)
   name: Installed Cyberware
-  capacity: 20
+  capacity: 30
   kind: cyberware
   position: 1
 
@@ -58,7 +58,7 @@ vex_cyberware:
   party: rust_syndicate
   owner: vex (Character)
   name: Installed Cyberware
-  capacity: 20
+  capacity: 30
   kind: cyberware
   position: 1
 

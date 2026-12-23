@@ -90,6 +90,8 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
     # Owner can view install modal and install from own pack or shared storage
     get new_character_cyberware_installation_path(@bram), headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_response :success
+    assert_select "header p", text: "#{@bram.name} · 0 installed"
+    assert_no_match(/\/\d+\s+installed/, response.body)
     assert_select "form[action='#{character_cyberware_installation_path(@bram)}']" do
       assert_select "##{ActionView::RecordIdentifier.dom_id(own_implant, :install_option)}"
       assert_select "##{ActionView::RecordIdentifier.dom_id(shared_implant, :install_option)}"
@@ -99,6 +101,11 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
     post character_cyberware_installation_path(@bram), params: { item_id: shared_implant.id }
     assert_redirected_to character_path(@bram)
     assert_equal @bram.installed_cyberware, shared_implant.reload.container
+
+    get new_character_cyberware_installation_path(@bram), headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :success
+    assert_select "header p", text: "#{@bram.name} · 1 installed"
+    assert_no_match(/\/\d+\s+installed/, response.body)
 
     # Another player cannot install into Bram's cyberware
     sign_in_as(users(:bob))
@@ -143,6 +150,49 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
     patch item_move_path(own_implant), params: { container_id: @bram.installed_cyberware.id }, as: :json
     assert_response :success
     assert_equal @bram.installed_cyberware, own_implant.reload.container
+  end
+
+  test "installing cyberware beyond internal capacity fails without exposing limit, slots, or capacity" do
+    Container::CYBERWARE_CAPACITY.times do |slot|
+      @bram.installed_cyberware.add_item!(
+        name: "Implant #{slot}",
+        item_category: "cyberware",
+        cyberware_subtypes: %w[ utility ]
+      )
+    end
+    extra_implant = @bram.pack.add_item!(
+      name: "Extra Implant",
+      slot_position: 0,
+      item_category: "cyberware",
+      cyberware_subtypes: %w[ utility ]
+    )
+
+    post character_cyberware_installation_path(@bram),
+         params: { item_id: extra_implant.id },
+         headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :unprocessable_entity
+    assert_select "[role='alert']", text: "Could not install cyberware"
+    assert_no_match(/\b(30|slots?|full|space)\b/i, css_select("[role='alert']").text)
+
+    patch item_move_path(extra_implant),
+          params: { container_id: @bram.installed_cyberware.id },
+          as: :json
+    assert_response :unprocessable_entity
+    assert_equal "Could not install cyberware", response.parsed_body["error"]
+
+    post container_items_path(@bram.installed_cyberware),
+         params: { item: { name: "Direct Implant", item_category: "cyberware", cyberware_subtypes: %w[ utility ] } },
+         headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :unprocessable_entity
+    assert_select "[role='alert']", text: "Could not install cyberware"
+    assert_no_match(/\b(30|slots?|full|space)\b/i, css_select("[role='alert']").text)
+
+    post container_items_path(@bram.installed_cyberware),
+         params: { item: { name: "Out of Range Implant", slot_position: Container::CYBERWARE_CAPACITY, item_category: "cyberware", cyberware_subtypes: %w[ utility ] } },
+         headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :unprocessable_entity
+    assert_select "[role='alert']", text: "Could not install cyberware"
+    assert_no_match(/\b(30|slots?|full|space)\b/i, css_select("[role='alert']").text)
   end
 
   test "uninstalling cyberware replaces move button, lists only owner pack and shared storage, and enforces permissions" do

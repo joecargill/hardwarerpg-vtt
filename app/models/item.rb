@@ -362,7 +362,11 @@ class Item < ApplicationRecord
       return if slot_position.nil? || container.nil?
 
       if slot_position.negative? || (slot_position + slot_size) > container.capacity
-        errors.add(:slot_position, "does not fit within #{container.display_label} (#{container.capacity} slots)")
+        if container.character_cyberware?
+          errors.add(:base, "Could not install cyberware")
+        else
+          errors.add(:slot_position, "does not fit within #{container.display_label} (#{container.capacity} slots)")
+        end
       end
     end
 

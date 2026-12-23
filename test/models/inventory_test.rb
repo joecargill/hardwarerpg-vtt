@@ -18,6 +18,7 @@ class InventoryTest < ActiveSupport::TestCase
     assert_equal 10, torin.slots.size
     assert torin.pack.character_pack?
     assert torin.installed_cyberware.character_cyberware?
+    assert_equal 30, torin.installed_cyberware.capacity
     assert_equal "Installed Cyberware", torin.installed_cyberware.name
   end
 
@@ -939,5 +940,52 @@ class InventoryTest < ActiveSupport::TestCase
     assert_equal 0, item_a.slot_position
     assert_equal 0, item_a.reload.slot_position
     assert_equal 1, item_b.reload.slot_position
+  end
+
+  test "installed cyberware allows up to 30 items and never exposes internal capacity in validation errors" do
+    30.times do |slot|
+      @bram.installed_cyberware.add_item!(
+        name: "Implant #{slot}",
+        item_category: "cyberware",
+        cyberware_subtypes: [ "utility" ]
+      )
+    end
+    assert_equal 30, @bram.installed_cyberware_count
+
+    add_error = assert_raises(ActiveRecord::RecordInvalid) do
+      @bram.installed_cyberware.add_item!(
+        name: "Overflow Implant",
+        item_category: "cyberware",
+        cyberware_subtypes: [ "utility" ]
+      )
+    end
+    assert_equal [ "Could not install cyberware" ], add_error.record.errors.full_messages
+
+    out_of_range_error = assert_raises(ActiveRecord::RecordInvalid) do
+      @bram.installed_cyberware.add_item!(
+        name: "Out of Range Implant",
+        slot_position: 30,
+        item_category: "cyberware",
+        cyberware_subtypes: [ "utility" ]
+      )
+    end
+    assert_equal [ "Could not install cyberware" ], out_of_range_error.record.errors.full_messages
+
+    pack_implant = @bram.pack.add_item!(
+      name: "Pack Implant",
+      slot_position: 0,
+      item_category: "cyberware",
+      cyberware_subtypes: [ "utility" ]
+    )
+    move_error = assert_raises(ActiveRecord::RecordInvalid) do
+      pack_implant.move_to!(target_container: @bram.installed_cyberware)
+    end
+    assert_equal [ "Could not install cyberware" ], move_error.record.errors.full_messages
+
+    pack_implant.errors.clear
+    slot_move_error = assert_raises(ActiveRecord::RecordInvalid) do
+      pack_implant.move_to!(target_container: @bram.installed_cyberware, slot_position: 30)
+    end
+    assert_equal [ "Could not install cyberware" ], slot_move_error.record.errors.full_messages
   end
 end

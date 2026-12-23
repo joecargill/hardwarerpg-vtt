@@ -32,7 +32,7 @@ Quick reference for the core domain models and rules in **Hardware RPG VTT**. Se
   - `belongs_to :party, touch: true` and optional `belongs_to :user`.
   - Automatically creates two owned containers via `after_create :create_default_containers!`:
     - `has_one :pack` (`kind: "pack"`, `capacity: 10`)
-    - `has_one :installed_cyberware` (`kind: "cyberware"`, `capacity: 20`)
+    - `has_one :installed_cyberware` (`kind: "cyberware"`, internal `capacity: 30` — never displayed or exposed to players)
   - Supports free-to-carry **petty items** (`petty: true`, `slot_position: nil`, `bulky: false`; mutually exclusive with Bulky, restricted to `gear` and `consumable`, no other tags), top-down pack-movable **Wound** and **Strain** conditions (`add_condition!` / `update_condition!` / `remove_condition!`, values `1..12`), and player adoption/unassignment (`adopt_by!`, `unassign!`).
   - `effective_stamina` returns `0` when all 10 pack slots are full (`inventory_full?`) and restores the underlying `stamina` once a slot is freed.
   - `status_alert` (`Character::Stats#status_alert`) returns the highest-priority condition alert (`Dead` for `BOD = 0` > `Cyberpsychosis` for `CTL = 0` > `Paralyzed` for `AGL = 0` > `Encumbered` for full 10/10 inventory > `Exposed` for `Stamina = 0`).
