@@ -195,4 +195,43 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
     assert_no_selector "dialog#item_editor_dialog[open]"
     assert_equal initial_gold + 1, @bram.reload.gold
   end
+
+  test "install cyberware modal supports multi-select up to remaining Max CTL" do
+    @bram.update!(control_base: 2, control_max: 2, control: 2)
+    implant_a = @bram.pack.add_item!(name: "Optic Implant", slot_position: 0, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
+    implant_b = @bram.pack.add_item!(name: "Pain Editor", slot_position: 1, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
+    implant_c = containers(:car).add_item!(name: "Subdermal Armor", slot_position: 0, item_category: "cyberware", cyberware_subtypes: %w[ protection ], armor_option: "+1")
+
+    sign_in_as(@user)
+    visit character_path(@bram)
+
+    find("a[aria-label='Install cyberware']").click
+    assert_selector "dialog#item_editor_dialog[open]"
+
+    within("dialog#item_editor_dialog") do
+      assert_selector "input[type='submit'][disabled]"
+
+      find("label", text: "Optic Implant").click
+      assert_selector "input[type='submit']:not([disabled])[value='Install']"
+      assert_selector "[data-cyberware-install-target='selectionSummary']", text: "Installing 1 cyberware (Max CTL → 1)"
+
+      find("label", text: "Pain Editor").click
+      assert_selector "input[type='submit']:not([disabled])[value='Install']"
+      assert_selector "[data-cyberware-install-target='selectionSummary']", text: "Installing 2 cyberware (Max CTL → 0)"
+      assert_selector "input#install_cyberware_item_#{implant_c.id}[disabled]", visible: :all
+
+      find("label", text: "Optic Implant").click
+      assert_selector "input[type='submit']:not([disabled])[value='Install']"
+      assert_selector "input#install_cyberware_item_#{implant_c.id}:not([disabled])", visible: :all
+
+      find("label", text: "Subdermal Armor").click
+      assert_selector "input[type='submit']:not([disabled])[value='Install']"
+      find("input[type='submit']").click
+    end
+
+    assert_no_selector "dialog#item_editor_dialog[open]"
+    assert_equal @bram.installed_cyberware, implant_b.reload.container
+    assert_equal @bram.installed_cyberware, implant_c.reload.container
+    assert_equal @bram.pack, implant_a.reload.container
+  end
 end

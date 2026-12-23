@@ -105,7 +105,7 @@ module Item::Movable
       requested_slot = slot_position.present? ? slot_position.to_i : nil
 
       if requested_slot.present? && (requested_slot.negative? || requested_slot >= target_container.capacity)
-        errors.add(:slot_position, "is not available in #{target_container.display_label}")
+        add_container_space_error(target_container, "is not available in #{target_container.display_label}", attribute: :slot_position)
         raise ActiveRecord::RecordInvalid, self
       end
 
@@ -126,8 +126,13 @@ module Item::Movable
     end
 
     def place_in_open_slot!(target_container, requested_slot, needed_size, effective_bulky)
+      if target_container.character_cyberware? && (container_id != target_container.id || trashed?) && target_container.cyberware_control_exhausted?(excluding: self)
+        errors.add(:base, "Cannot install cyberware when Max CTL is 0")
+        raise ActiveRecord::RecordInvalid, self
+      end
+
       unless target_container.has_space_for?(needed_size, excluding: self)
-        errors.add(:base, "Not enough space in #{target_container.display_label}")
+        add_container_space_error(target_container, "Not enough space in #{target_container.display_label}")
         raise ActiveRecord::RecordInvalid, self
       end
 
@@ -142,7 +147,7 @@ module Item::Movable
       end
 
       if resolved_slot.nil?
-        errors.add(:slot_position, "is not available in #{target_container.display_label}")
+        add_container_space_error(target_container, "is not available in #{target_container.display_label}", attribute: :slot_position)
         raise ActiveRecord::RecordInvalid, self
       end
 
@@ -166,8 +171,13 @@ module Item::Movable
       end
 
       if trashed?
+        if target_container.character_cyberware? && target_container.cyberware_control_exhausted?(excluding: self)
+          errors.add(:base, "Cannot install cyberware when Max CTL is 0")
+          raise ActiveRecord::RecordInvalid, self
+        end
+
         unless target_container.has_space_for?(needed_size)
-          errors.add(:base, "That slot is occupied and #{target_container.display_label} does not have enough space")
+          add_container_space_error(target_container, "That slot is occupied and #{target_container.display_label} does not have enough space")
           raise ActiveRecord::RecordInvalid, self
         end
 
@@ -217,12 +227,12 @@ module Item::Movable
       end
 
       unless target_container.has_space_for?(needed_size, excluding: [ self, occupant ])
-        errors.add(:base, "Not enough space in #{target_container.display_label} to swap")
+        add_container_space_error(target_container, "Not enough space in #{target_container.display_label} to swap")
         raise ActiveRecord::RecordInvalid, self
       end
 
       unless source_petty || source_container.has_space_for?(occupant.slot_size, excluding: [ self, occupant ])
-        errors.add(:base, "Not enough space in #{source_container.display_label} to swap with a bulky item")
+        add_container_space_error(source_container, "Not enough space in #{source_container.display_label} to swap with a bulky item")
         raise ActiveRecord::RecordInvalid, self
       end
 
@@ -261,6 +271,14 @@ module Item::Movable
         self.slot_position = source_slot
         occupant.slot_position = occupant_original_slot
         raise
+      end
+    end
+
+    def add_container_space_error(container, message, attribute: :base)
+      if container.character_cyberware?
+        errors.add(:base, "Could not install cyberware")
+      else
+        errors.add(attribute, message)
       end
     end
 end

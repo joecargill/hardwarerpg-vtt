@@ -50,6 +50,30 @@ class Character < ApplicationRecord
     sources
   end
 
+  def install_cyberware!(items)
+    items = Array(items)
+    return if items.empty?
+
+    remaining_ctl = max_stat("control")
+    if remaining_ctl <= 0
+      invalid = items.first
+      invalid.errors.add(:base, "Cannot install cyberware when Max CTL is 0")
+      raise ActiveRecord::RecordInvalid, invalid
+    end
+
+    if items.size > remaining_ctl
+      invalid = items.first
+      invalid.errors.add(:base, "Can install at most #{remaining_ctl} more cyberware before Max CTL reaches 0")
+      raise ActiveRecord::RecordInvalid, invalid
+    end
+
+    Item.transaction do
+      items.each do |item|
+        item.move_to!(target_container: installed_cyberware)
+      end
+    end
+  end
+
   def adopt_by!(adopting_user)
     with_lock do
       if user_id.present?

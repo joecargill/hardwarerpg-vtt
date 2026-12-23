@@ -8,10 +8,10 @@
 
 ## Changes
 
-<!-- Concise bullet points of the key changes (remove this section if the Summary already covers a tiny PR). -->
+<!-- Concise bullet points of key changes (remove if Summary covers a tiny PR). Use `###` subheadings to separate genuinely distinct areas rather than mixing unrelated changes in one list. -->
 
 - 
 
 ## Verification
 
-<!-- Succinct manual verification steps for checking the new or changed behavior in the app (assume familiarity with accessing the app; do not repeat standard CI workflow results). Keep this heading and write "N/A" if there is no user-facing or manually verifiable change. -->
+<!-- Succinct manual verification steps (assume familiarity with accessing the app; omit CI results). Give each distinct flow its own `###` subheading and numbered list, or write "N/A" if not manually verifiable. -->

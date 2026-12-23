@@ -1,10 +1,13 @@
 <%= turbo_frame_tag "item_editor_frame" do %>
-  <div data-item-dialog-content class="space-y-4 p-5">
+  <div data-item-dialog-content
+       data-controller="cyberware-install"
+       data-cyberware-install-max-selectable-value="<%= @character.max_stat("control") %>"
+       class="space-y-4 p-5">
     <header class="flex items-start justify-between gap-3 border-b border-line pb-3">
       <div class="min-w-0">
         <h2 class="card-title truncate text-base">Install Cyberware</h2>
         <p class="mt-0.5 text-xs text-ink-muted">
-          <%= @character.name %> · <%= @character.installed_cyberware.occupied_slot_count %>/<%= @character.installed_cyberware.capacity %> installed
+          <%= @character.name %> · <%= @character.installed_cyberware_count %> installed
         </p>
       </div>
 
@@ -17,12 +20,16 @@
       </button>
     </header>
 
+    <% can_install = @character.can_install_cyberware? %>
+    <% selected_ids = Array(@selected_item_ids) %>
     <% if flash.now[:alert].present? %>
       <p role="alert" class="alert-danger font-medium"><%= flash.now[:alert] %></p>
+    <% elsif !can_install %>
+      <p role="alert" class="alert-danger font-medium">Cannot install cyberware when Max CTL is 0.</p>
     <% end %>
 
     <%= form_with url: character_cyberware_installation_path(@character), method: :post, class: "space-y-4" do %>
-      <% if @sources.any? %>
+      <% if can_install && @sources.any? %>
         <div class="max-h-[55vh] space-y-4 overflow-y-auto pr-1">
           <% @sources.each do |source_label, items| %>
             <section>
@@ -31,8 +38,14 @@
                 <% items.each do |item| %>
                   <li id="<%= dom_id(item, :install_option) %>">
                     <label class="block cursor-pointer select-none">
-                      <%= radio_button_tag :item_id, item.id, false, required: true, class: "peer sr-only" %>
-                      <span class="flex min-h-12 w-full items-center justify-between gap-3 rounded-inner border border-line bg-surface-well px-4 py-2.5 text-left text-sm text-ink transition hover:border-line-strong peer-checked:border-accent peer-checked:bg-accent peer-checked:text-accent-ink peer-focus-visible:outline-2 peer-focus-visible:outline-accent">
+                      <%= check_box_tag "item_ids[]", item.id, selected_ids.include?(item.id),
+                            id: "install_cyberware_item_#{item.id}",
+                            data: {
+                              cyberware_install_target: "checkbox",
+                              action: "change->cyberware-install#sync"
+                            },
+                            class: "peer sr-only" %>
+                      <span class="flex min-h-12 w-full items-center justify-between gap-3 rounded-inner border border-line bg-surface-well px-4 py-2.5 text-left text-sm text-ink transition hover:border-line-strong peer-checked:border-accent peer-checked:bg-accent peer-checked:text-accent-ink peer-focus-visible:outline-2 peer-focus-visible:outline-accent peer-disabled:cursor-not-allowed peer-disabled:opacity-45 peer-disabled:hover:border-line">
                         <span class="min-w-0 truncate font-medium"><%= item.name %></span>
                         <% if item.protection? || item.has_die? || item.has_trigger? %>
                           <span class="flex shrink-0 items-center gap-1">
@@ -47,10 +60,16 @@
             </section>
           <% end %>
         </div>
-      <% else %>
+      <% elsif can_install %>
         <p class="py-6 text-center text-xs text-ink-muted">
           No cyberware available in <%= @character.name %>'s Pack or Shared Storage.
         </p>
+      <% end %>
+
+      <% if can_install && @sources.any? %>
+        <p data-cyberware-install-target="selectionSummary"
+           aria-live="polite"
+           class="min-h-4 font-mono text-xs text-ink-muted"></p>
       <% end %>
 
       <footer class="grid grid-cols-2 gap-3 border-t border-line pt-4">
@@ -60,7 +79,8 @@
           Cancel
         </button>
         <%= submit_tag "Install",
-              disabled: @sources.empty?,
+              disabled: !can_install || @sources.empty? || selected_ids.empty?,
+              data: { cyberware_install_target: "submit" },
               class: "btn btn-primary btn-md w-full min-h-12" %>
       </footer>
     <% end %>

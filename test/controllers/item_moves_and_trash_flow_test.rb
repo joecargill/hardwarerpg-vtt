@@ -90,7 +90,11 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
     # Owner can view install modal and install from own pack or shared storage
     get new_character_cyberware_installation_path(@bram), headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_response :success
+    assert_select "header p", text: "#{@bram.name} · 0 installed"
+    assert_no_match(/\/\d+\s+installed/, response.body)
     assert_select "form[action='#{character_cyberware_installation_path(@bram)}']" do
+      assert_select "input[type='checkbox'][name='item_ids[]']", count: 2
+      assert_select "input[type='submit'][disabled]"
       assert_select "##{ActionView::RecordIdentifier.dom_id(own_implant, :install_option)}"
       assert_select "##{ActionView::RecordIdentifier.dom_id(shared_implant, :install_option)}"
       assert_select "##{ActionView::RecordIdentifier.dom_id(other_implant, :install_option)}", count: 0
@@ -99,6 +103,11 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
     post character_cyberware_installation_path(@bram), params: { item_id: shared_implant.id }
     assert_redirected_to character_path(@bram)
     assert_equal @bram.installed_cyberware, shared_implant.reload.container
+
+    get new_character_cyberware_installation_path(@bram), headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :success
+    assert_select "header p", text: "#{@bram.name} · 1 installed"
+    assert_no_match(/\/\d+\s+installed/, response.body)
 
     # Another player cannot install into Bram's cyberware
     sign_in_as(users(:bob))
@@ -117,6 +126,49 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
     post character_cyberware_installation_path(@bram), params: { item_id: own_implant.id }
     assert_redirected_to character_path(@bram)
     assert_equal @bram.installed_cyberware, own_implant.reload.container
+  end
+
+  test "installing multiple cyberware items via modal works atomically and validates selection and Max CTL" do
+    @bram.update!(control_base: 2, control_max: 2, control: 2)
+    own_implant = @bram.pack.add_item!(name: "Optic Implant", slot_position: 0, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
+    shared_implant = @car.add_item!(name: "Subdermal Armor", slot_position: 0, item_category: "cyberware", cyberware_subtypes: %w[ protection ], armor_option: "+1")
+    extra_implant = @bram.pack.add_item!(name: "Pain Editor", slot_position: 1, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
+    other_implant = characters(:lyra).pack.add_item!(name: "Lyra Reflexes", slot_position: 0, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
+
+    # Empty submission is rejected
+    post character_cyberware_installation_path(@bram),
+         params: { item_ids: [] },
+         headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :unprocessable_entity
+    assert_select "[role='alert']", text: "Please select at least one cyberware item to install."
+
+    # Batch exceeding remaining Max CTL rolls back all items
+    post character_cyberware_installation_path(@bram),
+         params: { item_ids: [ own_implant.id, shared_implant.id, extra_implant.id ] },
+         headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :unprocessable_entity
+    assert_select "[role='alert']", text: "Can install at most 2 more cyberware before Max CTL reaches 0"
+    assert_equal @bram.pack, own_implant.reload.container
+    assert_equal @car, shared_implant.reload.container
+    assert_equal @bram.pack, extra_implant.reload.container
+
+    # Batch containing an inaccessible item rolls back all items
+    post character_cyberware_installation_path(@bram),
+         params: { item_ids: [ own_implant.id, other_implant.id ] },
+         headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :unprocessable_entity
+    assert_select "[role='alert']", text: "One or more selected cyberware items are no longer available."
+    assert_equal @bram.pack, own_implant.reload.container
+    assert_equal characters(:lyra).pack, other_implant.reload.container
+
+    # Valid multi-select batch installs all selected items at once
+    post character_cyberware_installation_path(@bram),
+         params: { item_ids: [ own_implant.id, shared_implant.id ] }
+    assert_redirected_to character_path(@bram)
+    assert_equal @bram.installed_cyberware, own_implant.reload.container
+    assert_equal @bram.installed_cyberware, shared_implant.reload.container
+    assert_equal @bram.pack, extra_implant.reload.container
+    assert_equal 0, @bram.reload.max_stat("control")
   end
 
   test "move-mode cyberware drop into installed cyberware is restricted to owner or GM from own pack" do
@@ -143,6 +195,90 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
     patch item_move_path(own_implant), params: { container_id: @bram.installed_cyberware.id }, as: :json
     assert_response :success
     assert_equal @bram.installed_cyberware, own_implant.reload.container
+  end
+
+  test "installing cyberware beyond internal capacity fails without exposing limit, slots, or capacity" do
+    @bram.update!(control_base: Container::CYBERWARE_CAPACITY + 1, control_max: Container::CYBERWARE_CAPACITY + 1, control: Container::CYBERWARE_CAPACITY + 1)
+    Container::CYBERWARE_CAPACITY.times do |slot|
+      @bram.installed_cyberware.add_item!(
+        name: "Implant #{slot}",
+        item_category: "cyberware",
+        cyberware_subtypes: %w[ utility ]
+      )
+    end
+    extra_implant = @bram.pack.add_item!(
+      name: "Extra Implant",
+      slot_position: 0,
+      item_category: "cyberware",
+      cyberware_subtypes: %w[ utility ]
+    )
+
+    post character_cyberware_installation_path(@bram),
+         params: { item_id: extra_implant.id },
+         headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :unprocessable_entity
+    assert_select "[role='alert']", text: "Could not install cyberware"
+    assert_no_match(/\b(30|slots?|full|space)\b/i, css_select("[role='alert']").text)
+
+    patch item_move_path(extra_implant),
+          params: { container_id: @bram.installed_cyberware.id },
+          as: :json
+    assert_response :unprocessable_entity
+    assert_equal "Could not install cyberware", response.parsed_body["error"]
+
+    post container_items_path(@bram.installed_cyberware),
+         params: { item: { name: "Direct Implant", item_category: "cyberware", cyberware_subtypes: %w[ utility ] } },
+         headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :unprocessable_entity
+    assert_select "[role='alert']", text: "Could not install cyberware"
+    assert_no_match(/\b(30|slots?|full|space)\b/i, css_select("[role='alert']").text)
+
+    post container_items_path(@bram.installed_cyberware),
+         params: { item: { name: "Out of Range Implant", slot_position: Container::CYBERWARE_CAPACITY, item_category: "cyberware", cyberware_subtypes: %w[ utility ] } },
+         headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :unprocessable_entity
+    assert_select "[role='alert']", text: "Could not install cyberware"
+    assert_no_match(/\b(30|slots?|full|space)\b/i, css_select("[role='alert']").text)
+  end
+
+  test "cannot install cyberware via modal, move, or direct creation when Max CTL is 0" do
+    @bram.control_max.times do |slot|
+      @bram.installed_cyberware.add_item!(
+        name: "Implant #{slot}",
+        item_category: "cyberware",
+        cyberware_subtypes: %w[ utility ]
+      )
+    end
+    extra_implant = @bram.pack.add_item!(
+      name: "Extra Implant",
+      slot_position: 0,
+      item_category: "cyberware",
+      cyberware_subtypes: %w[ utility ]
+    )
+
+    get new_character_cyberware_installation_path(@bram),
+        headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :success
+    assert_select "[role='alert']", text: "Cannot install cyberware when Max CTL is 0."
+    assert_select "input[type='submit'][disabled]"
+
+    post character_cyberware_installation_path(@bram),
+         params: { item_id: extra_implant.id },
+         headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :unprocessable_entity
+    assert_select "[role='alert']", text: "Cannot install cyberware when Max CTL is 0"
+
+    patch item_move_path(extra_implant),
+          params: { container_id: @bram.installed_cyberware.id },
+          as: :json
+    assert_response :unprocessable_entity
+    assert_equal "Cannot install cyberware when Max CTL is 0", response.parsed_body["error"]
+
+    post container_items_path(@bram.installed_cyberware),
+         params: { item: { name: "Direct Implant", item_category: "cyberware", cyberware_subtypes: %w[ utility ] } },
+         headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :unprocessable_entity
+    assert_select "[role='alert']", text: /Cannot install cyberware when Max CTL is 0/
   end
 
   test "uninstalling cyberware replaces move button, lists only owner pack and shared storage, and enforces permissions" do

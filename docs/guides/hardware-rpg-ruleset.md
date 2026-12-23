@@ -57,6 +57,7 @@ This guide captures ruleset mechanics from `../hardwarerpg` that are essential f
   - Installed cyberware does **not** occupy Pack inventory slots.
   - Only `cyberware` items can be placed in `Installed Cyberware` (enforced on create, move, swap, and trash restore).
   - **Every active item in `Installed Cyberware` reduces the character's Max CTL by 1** (clamped to `>= 0`).
+  - Characters cannot install additional cyberware once their Max CTL reaches `0`.
 
 ---
 

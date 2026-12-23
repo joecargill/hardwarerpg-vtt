@@ -1,6 +1,6 @@
 class Container < ApplicationRecord
   CHARACTER_PACK_CAPACITY = 10
-  CYBERWARE_CAPACITY = 20
+  CYBERWARE_CAPACITY = 30
 
   PRESETS = {
     "motorcycle" => { name: "Motorcycle", capacity: 2 },
@@ -68,6 +68,15 @@ class Container < ApplicationRecord
 
   def accepts_item?(item)
     character_cyberware? ? item.cyberware? : true
+  end
+
+  def cyberware_control_exhausted?(excluding: nil)
+    return false unless character_cyberware?
+
+    scope = items.active
+    excluded_ids = Array(excluding).compact.map(&:id).compact
+    scope = scope.where.not(id: excluded_ids) if excluded_ids.any?
+    scope.count >= owner.control_max
   end
 
   def manageable_by?(other_user)
@@ -250,6 +259,12 @@ class Container < ApplicationRecord
     end
 
     transaction do
+      if character_cyberware? && resolved_category == "cyberware" && cyberware_control_exhausted?
+        invalid_item = items.build(**item_attributes)
+        invalid_item.errors.add(:base, "Cannot install cyberware when Max CTL is 0")
+        raise ActiveRecord::RecordInvalid, invalid_item
+      end
+
       resolved_slot = if is_petty
         nil
       elsif is_bulky
@@ -266,7 +281,8 @@ class Container < ApplicationRecord
         slot = first_available_slot
         if slot.nil?
           invalid_item = items.build(**item_attributes)
-          invalid_item.errors.add(:base, "#{display_label} is full")
+          message = character_cyberware? ? "Could not install cyberware" : "#{display_label} is full"
+          invalid_item.errors.add(:base, message)
           raise ActiveRecord::RecordInvalid, invalid_item
         end
         slot
