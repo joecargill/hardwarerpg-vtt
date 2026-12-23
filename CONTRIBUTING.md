@@ -61,7 +61,7 @@ Use concise, lowercase scopes matching the domain or area:
 - `adr` — Architecture Decision Records in `docs/adrs/`
 - `seeds` — `db/seeds.rb`
 - `git` — `.githooks/` and repository git tooling
-- `repo` — repository templates and configuration (`.github/` templates, `CODEOWNERS`, `dependabot.yml`)
+- `repo` — repository templates and configuration (`.github/` templates, `dependabot.yml`)
 - `contributing` — `CONTRIBUTING.md`
 
 ### Breaking Changes
