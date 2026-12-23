@@ -1,6 +1,10 @@
 ## Summary
 
-<!-- Briefly describe what this PR changes and why. Link any resolved issue(s), e.g., "Closes #13". -->
+<!-- Briefly describe what this PR changes and why. -->
+
+### Related Issues
+
+<!-- Link any related or resolved issue(s), e.g., "Closes #13" (repeat the keyword for multiple issues, e.g., "Closes #13, Closes #14"). -->
 
 ## Changes
 
