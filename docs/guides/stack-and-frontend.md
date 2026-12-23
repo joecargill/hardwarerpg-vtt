@@ -27,7 +27,34 @@ This guide distills 37signals' [A vanilla Rails stack is plenty](https://dev.37s
 
 ---
 
-## 3. Tailwind CSS v4 Rules & Gotchas
+## 3. Stimulus Controller Conventions
+
+Stimulus controllers run natively via Importmap (`#nobuild`), so use standard ES2022 without transpilation or JSDoc ceremony:
+
+- **Public API vs. `#private` helpers:** Keep **only** Stimulus framework entry points public — lifecycle hooks (`connect`, `disconnect`), `data-action` handlers, Stimulus target/value/outlet callbacks (`*TargetConnected`, `*ValueChanged`), and methods called via Stimulus Outlets. Prefix all internal helpers with native `#private` syntax (`#render`, `#clamp`, `#togglePanel`), ordered below public methods. When binding `#private` methods as DOM event listeners in `connect()`, use arrow wrappers (`this.boundHandleKeydown = (e) => this.#handleKeydown(e)`).
+- **Concise top-of-file contract comments (when cross-boundary):** Add a 1–3 line comment at the top of a controller when it has context that `static targets`/`static values` alone don't convey — such as reuse across multiple templates, custom events dispatched (`event:name ({ detail })`), or custom/window events listened to. Skip boilerplate headers on trivial single-action controllers (`clipboard_controller.js`). Do **not** maintain an exhaustive controller inventory table in `docs/` (just as `vanilla-rails-architecture.md` gives illustrative examples rather than duplicating `config/routes.rb`).
+- **Inline "why" comments:** Matching [Section 6 of the architecture guide](vanilla-rails-architecture.md#6-code-comments), default to zero narration comments and no divider banners or JSDoc `@param`/`@returns` blocks. Reserve inline comments for load-bearing browser, DOM, or Turbo invariants (e.g., `Escape` stopping propagation inside `<dialog>`, `sync()` not dispatching `stepper:change` to avoid loops, `data-turbo-permanent` during swipe reveal).
+
+```js
+// Reusable -/+ stepper for discrete lists or bounded integers.
+// Dispatches: stepper:change ({ value }) on decrement/increment (not sync).
+export default class extends Controller {
+  static targets = ["input", "display", "decrement", "increment"]
+
+  decrement(event) { /* ... */ }
+
+  // Intentionally does not dispatch stepper:change to avoid feedback loops.
+  sync() {
+    this.#render()
+  }
+
+  #render() { /* ... */ }
+}
+```
+
+---
+
+## 4. Tailwind CSS v4 Rules & Gotchas
 
 We use `tailwindcss-rails` (standalone CLI binary — zero Node.js dependency).
 
@@ -37,7 +64,7 @@ We use `tailwindcss-rails` (standalone CLI binary — zero Node.js dependency).
 
 ---
 
-## 4. Testing with Minitest & Fixtures
+## 5. Testing with Minitest & Fixtures
 
 - Use **Minitest** (Rails default) — do not add RSpec or FactoryBot.
 - Write focused unit tests on rich domain models (`test/models/`) and integration tests on RESTful controllers (`test/controllers/`).
