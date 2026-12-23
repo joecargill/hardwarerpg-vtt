@@ -4,7 +4,7 @@
 
 ### Related Issues
 
-<!-- Link any related or resolved issue(s), e.g., "Closes #13" (repeat the keyword for multiple issues, e.g., "Closes #13, Closes #14"). -->
+<!-- Link any related or resolved issue(s), e.g., "Closes #13" (repeat the keyword for multiple issues, e.g., "Closes #13, Closes #14"). Remove this section if not applicable. -->
 
 ## Changes
 
