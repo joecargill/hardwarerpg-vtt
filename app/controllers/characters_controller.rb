@@ -14,7 +14,6 @@ class CharactersController < ApplicationController
     clothing
     virtue
     vice
-    bond
   ].freeze
 
   before_action :set_party, only: %i[ new create destroy ]
@@ -33,6 +32,7 @@ class CharactersController < ApplicationController
                         .includes(
                           :user,
                           :character_traits,
+                          :character_bonds,
                           party: :party_memberships,
                           pack: { items: :item_tags },
                           installed_cyberware: { items: :item_tags }
@@ -95,7 +95,7 @@ class CharactersController < ApplicationController
 
     def set_character
       @character = Current.user.accessible_characters
-                          .includes(:character_traits, :installed_cyberware, party: :party_memberships)
+                          .includes(:character_traits, :character_bonds, :installed_cyberware, party: :party_memberships)
                           .find(params[:id])
     end
 
@@ -115,14 +115,16 @@ class CharactersController < ApplicationController
       params.require(:character).permit(
         *PROFILE_ATTRIBUTES,
         :gold,
-        character_traits_attributes: %i[ id label value position _destroy ]
+        character_traits_attributes: %i[ id label value position _destroy ],
+        character_bonds_attributes: %i[ id description position _destroy ]
       )
     end
 
     def update_character_params
       params.require(:character).permit(
         *PROFILE_ATTRIBUTES,
-        character_traits_attributes: %i[ id label value position _destroy ]
+        character_traits_attributes: %i[ id label value position _destroy ],
+        character_bonds_attributes: %i[ id description position _destroy ]
       )
     end
 end

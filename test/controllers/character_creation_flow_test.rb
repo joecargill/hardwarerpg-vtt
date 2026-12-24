@@ -36,7 +36,11 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     assert_select "input[name='character[stamina_max]'][required]"
     assert_select "input[name='character[gold]'][required]"
     assert_select "input[name='character[age]']"
-    assert_select "textarea[name='character[bond]']"
+    assert_select "section[data-controller='nested-fields']" do
+      assert_select "h2", text: "Bonds"
+      assert_select "button[data-action='click->nested-fields#add']", text: /Add Bond/
+      assert_select "template[data-nested-fields-target='template']"
+    end
 
     %w[ body_base agility_base control_base stamina_max gold age ].each do |field_key|
       assert_select "input[name='character[#{field_key}]']" do |inputs|
@@ -102,7 +106,10 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
           clothing: "Frayed",
           virtue: "Cautious",
           vice: "Nervous",
-          bond: "Owes a favor to Fixer Rook."
+          character_bonds_attributes: {
+            "0" => { description: "Owes a favor to Fixer Rook." },
+            "1" => { description: "   " }
+          }
         }
       }
     end
@@ -124,7 +131,7 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     assert_equal 240, kira.gold
     assert_equal 27, kira.age
     assert_equal "Lanky", kira.physique
-    assert_equal "Owes a favor to Fixer Rook.", kira.bond
+    assert_equal [ "Owes a favor to Fixer Rook." ], kira.bond_list_items
     assert_equal 0, kira.pack.items.active.count
     assert_equal 0, kira.installed_cyberware.items.active.count
 
@@ -186,6 +193,29 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     assert_select "input[name='character[age]'][value='29']"
   end
 
+  test "invalid character creation preserves unsaved bond rows" do
+    sign_in_as(@alice)
+
+    assert_no_difference -> { @party.characters.count } do
+      post party_characters_path(@party), params: {
+        character: {
+          name: "   ",
+          body_base: 12,
+          agility_base: 12,
+          control_base: 12,
+          stamina_max: 4,
+          gold: 100,
+          character_bonds_attributes: {
+            "0" => { description: "Unsaved bond survives error." }
+          }
+        }
+      }
+    end
+
+    assert_response :unprocessable_entity
+    assert_select "input[value='Unsaved bond survives error.']"
+  end
+
   test "Character View shows Edit link only to character owner and GM, and renders empty Traits and Bonds lists" do
     sign_in_as(@alice)
     get character_path(@bram)
@@ -235,7 +265,9 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
         gold: 99,
         age: 34,
         physique: "Brawny",
-        bond: "Sworn to protect Lyra."
+        character_bonds_attributes: {
+          "0" => { description: "Sworn to protect Lyra." }
+        }
       }
     }
 
@@ -257,7 +289,7 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     assert_equal initial_bram_gold, @bram.gold
     assert_equal 34, @bram.age
     assert_equal "Brawny", @bram.physique
-    assert_equal "Sworn to protect Lyra.", @bram.bond
+    assert_equal [ "Sworn to protect Lyra." ], @bram.bond_list_items
 
     # Invalid edit returns 422 without corrupting stored max/current stats
     patch character_path(@bram), params: {

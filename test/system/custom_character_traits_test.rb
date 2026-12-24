@@ -14,22 +14,24 @@ class CustomCharacterTraitsTest < ApplicationSystemTestCase
     fill_in "Character Name", with: "Kira Vance"
     click_button "Roll All"
 
-    click_button "Add Trait"
-    rows = all("[data-nested-fields-target='row']")
-    within(rows.last) do
-      fill_in "Trait Name", with: "Origin"
-      fill_in "Trait Value", with: "Orbital Dock 7"
-    end
+    within("[aria-label='Custom Traits']") do
+      click_button "Add Trait"
+      rows = all("[data-nested-fields-target='row']")
+      within(rows.last) do
+        fill_in "Trait Name", with: "Origin"
+        fill_in "Trait Value", with: "Orbital Dock 7"
+      end
 
-    click_button "Add Trait"
-    rows = all("[data-nested-fields-target='row']")
-    within(rows.last) do
-      fill_in "Trait Name", with: "Temporary"
-      fill_in "Trait Value", with: "Remove me"
-      click_button "Remove"
-    end
+      click_button "Add Trait"
+      rows = all("[data-nested-fields-target='row']")
+      within(rows.last) do
+        fill_in "Trait Name", with: "Temporary"
+        fill_in "Trait Value", with: "Remove me"
+        click_button "Remove custom trait"
+      end
 
-    assert_selector "[data-nested-fields-target='row']", count: 1
+      assert_selector "[data-nested-fields-target='row']", count: 1
+    end
 
     click_button "Create Character"
 
@@ -49,23 +51,25 @@ class CustomCharacterTraitsTest < ApplicationSystemTestCase
     sign_in_as(@user)
     visit edit_character_path(@bram)
 
-    rows = all("[data-nested-fields-target='row']")
-    assert_equal 2, rows.size
+    within("[aria-label='Custom Traits']") do
+      rows = all("[data-nested-fields-target='row']")
+      assert_equal 2, rows.size
 
-    within(rows[0]) do
-      fill_in "Trait Value", with: "Dock 9"
-    end
+      within(rows[0]) do
+        fill_in "Trait Value", with: "Dock 9"
+      end
 
-    within(rows[1]) do
-      click_button "Remove"
-    end
+      within(rows[1]) do
+        click_button "Remove custom trait"
+      end
 
-    click_button "Add Trait"
-    visible_rows = all("[data-nested-fields-target='row']:not(.hidden)")
-    assert_equal 2, visible_rows.size
-    within(visible_rows.last) do
-      fill_in "Trait Name", with: "Callsign"
-      fill_in "Trait Value", with: "Brick"
+      click_button "Add Trait"
+      visible_rows = all("[data-nested-fields-target='row']:not(.hidden)")
+      assert_equal 2, visible_rows.size
+      within(visible_rows.last) do
+        fill_in "Trait Name", with: "Callsign"
+        fill_in "Trait Value", with: "Brick"
+      end
     end
 
     click_button "Save Changes"

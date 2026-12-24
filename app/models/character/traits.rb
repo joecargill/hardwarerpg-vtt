@@ -18,15 +18,16 @@ module Character::Traits
     has_many :character_traits, -> { ordered }, dependent: :destroy, inverse_of: :character
     accepts_nested_attributes_for :character_traits, allow_destroy: true, reject_if: :blank_character_trait?
 
-    normalizes(*TRAITS, :bond, with: ->(value) { value.to_s.strip.presence })
+    has_many :character_bonds, -> { ordered }, dependent: :destroy, inverse_of: :character
+    accepts_nested_attributes_for :character_bonds, allow_destroy: true, reject_if: :blank_character_bond?
+
+    normalizes(*TRAITS, with: ->(value) { value.to_s.strip.presence })
 
     validates :age, numericality: { only_integer: true, greater_than_or_equal_to: 1, less_than_or_equal_to: 999 }, allow_nil: true
 
     TRAITS.each do |trait|
       validates trait, length: { maximum: 80 }, allow_blank: true
     end
-
-    validates :bond, length: { maximum: 500 }, allow_blank: true
   end
 
   class_methods do
@@ -65,11 +66,19 @@ module Character::Traits
   end
 
   def bond_list_items
-    bond.to_s.lines.map(&:strip).reject(&:blank?)
+    character_bonds.filter_map do |entry|
+      next if entry.marked_for_destruction? || entry.description.blank?
+
+      entry.description
+    end
   end
 
   private
     def blank_character_trait?(attributes)
       attributes["id"].blank? && attributes["label"].blank? && attributes["value"].blank?
+    end
+
+    def blank_character_bond?(attributes)
+      attributes["id"].blank? && attributes["description"].blank?
     end
 end

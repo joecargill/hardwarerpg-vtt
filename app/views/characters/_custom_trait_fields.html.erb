@@ -4,8 +4,8 @@
      class="<%= 'hidden' if f.object.marked_for_destruction? %>">
   <%= f.hidden_field :id if f.object.persisted? %>
   <%= f.hidden_field :_destroy, value: f.object.marked_for_destruction? ? "1" : "0" %>
-  <div class="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_auto] sm:items-center">
-    <div>
+  <div class="grid grid-cols-[minmax(0,1fr)_auto] items-stretch gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_auto]">
+    <div class="col-span-2 sm:col-span-1">
       <%= f.label :label, "Trait Name", class: "sr-only" %>
       <%= f.text_field :label,
             maxlength: 80,
@@ -23,9 +23,8 @@
             data-action="click->nested-fields#remove"
             aria-label="Remove custom trait"
             title="Remove custom trait"
-            class="btn btn-danger-soft btn-sm justify-center sm:w-auto">
-      <%= close_icon(classes: "h-4 w-4") %>
-      <span>Remove</span>
+            class="btn btn-danger-soft btn-sm shrink-0 px-2.5">
+      <%= trash_icon(classes: "h-4 w-4") %>
     </button>
   </div>
 </div>
