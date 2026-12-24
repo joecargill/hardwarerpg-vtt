@@ -2,7 +2,10 @@
 service: hardwarerpg_vtt
 
 # Name of the container image (use your-user/app-name on external registries).
-image: hardwarerpg/hardwarerpg_vtt
+image: joecargill/hardwarerpg-vtt
+
+# Keep the last 3 containers/images on the Droplet for rollback while keeping disk lean.
+retain_containers: 3
 
 # Deploy to these servers.
 servers:
@@ -28,13 +31,8 @@ proxy:
 
 # Where you keep your container images.
 registry:
-  # Alternatives: hub.docker.com / registry.digitalocean.com / ghcr.io / ...
-  server: registry.digitalocean.com
-
-  # DOCR accepts the API token as both username and password.
-  username:
-    - KAMAL_REGISTRY_PASSWORD
-
+  server: ghcr.io
+  username: joecargill
   password:
     - KAMAL_REGISTRY_PASSWORD
 

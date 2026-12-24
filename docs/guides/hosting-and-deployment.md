@@ -1,6 +1,6 @@
 # Hosting & Deployment Guide
 
-Production runs at **https://terminal.hardwarerpg.com**, deployed with **Kamal 2** to a single DigitalOcean Droplet. See [ADR 0005](../adrs/0005-digitalocean-kamal-cloudflare-hosting.md) for the rationale.
+Production runs at **https://terminal.hardwarerpg.com**, deployed with **Kamal 2** to a single DigitalOcean Droplet via GitHub Actions and GHCR. See [ADR 0005](../adrs/0005-digitalocean-kamal-cloudflare-hosting.md) and [ADR 0011](../adrs/0011-ghcr-and-github-actions-automated-deploys.md) for the rationale.
 
 > **No secrets live in this repo or this doc.** API tokens are supplied via environment variables / a git-ignored file. Never commit them.
 
@@ -13,8 +13,8 @@ Production runs at **https://terminal.hardwarerpg.com**, deployed with **Kamal 2
 | Public IP | `157.245.44.76` (plain Droplet IP — not a Reserved IP) |
 | Cost | **$6/mo** target. Backups, IPv6, load balancers, managed DBs are intentionally **off**. Do not exceed ~$10/mo. |
 | Swap | 2 GB `/swapfile` (swappiness 10), created via cloud-init at provisioning |
-| Registry | DigitalOcean Container Registry `hardwarerpg`, **Starter tier ($0)**, region `fra1` (no London DOCR), 1 repo, **500 MB hard cap, overage disabled** |
-| Image | `registry.digitalocean.com/hardwarerpg/hardwarerpg_vtt` |
+| Registry | GitHub Container Registry (`ghcr.io`), **Public package ($0)** — unlimited storage & bandwidth; pulls into DO Droplet are unmetered inbound traffic |
+| Image | `ghcr.io/joecargill/hardwarerpg-vtt` (`retain_containers: 3` on Droplet) |
 | DNS / CDN | Cloudflare (free plan), zone `hardwarerpg.com` (id `6d3caddf75fb0d55214fd541a9b93151`), `A terminal -> 157.245.44.76`, **proxied (orange cloud)**, SSL mode **Full** |
 | TLS | Let's Encrypt via `kamal-proxy` (`proxy.ssl: true`) + Cloudflare edge cert |
 | DO SSH key | name `kamal-hardwarerpg`, fingerprint `4a:ef:49:b3:e8:cd:8f:36:25:12:9e:2d:01:b8:75:4a` |
@@ -22,29 +22,33 @@ Production runs at **https://terminal.hardwarerpg.com**, deployed with **Kamal 2
 
 ## Where Configuration Lives
 
-- [`config/deploy.yml`](../../config/deploy.yml) — Kamal config (server IP, registry, proxy host, ssh key, volume).
-- [`.kamal/secrets`](../../.kamal/secrets) — safe-for-git; reads `RAILS_MASTER_KEY` from `config/master.key` and `KAMAL_REGISTRY_PASSWORD` from the environment.
+- [`config/deploy.yml`](../../config/deploy.yml) — Kamal config (server IP, `ghcr.io` registry, `retain_containers: 3`, proxy host, ssh key, volume).
+- [`.github/workflows/deploy.yml`](../../.github/workflows/deploy.yml) — Automated Kamal deploy workflow on `push` to `main` (ignoring docs/templates) and `workflow_dispatch`.
+- [`.kamal/secrets`](../../.kamal/secrets) — safe-for-git; reads `RAILS_MASTER_KEY` from ENV (CI) or `config/master.key` (local), and `KAMAL_REGISTRY_PASSWORD` from ENV.
 - [`config/environments/production.rb`](../../config/environments/production.rb) — `assume_ssl`, `force_ssl` (health check `/up` excluded), `config.hosts = ["terminal.hardwarerpg.com"]`, mailer host.
-- [`bin/kamal-docker`](../../bin/kamal-docker) — runs Kamal from its Docker image (host Ruby isn't configured for this project; `bin/kamal` may fail with "No version is set for command ruby").
+- [`bin/kamal-docker`](../../bin/kamal-docker) — runs Kamal from its Docker image locally (host Ruby isn't configured for this project; `bin/kamal` may fail with "No version is set for command ruby").
 
 ## Credentials (what an agent needs, and where it comes from)
 
 | Secret | Purpose | How supplied |
 | :--- | :--- | :--- |
-| DigitalOcean API token (read/write) | Registry login (used as username **and** password) + `doctl`/REST API | `KAMAL_REGISTRY_PASSWORD` env var or git-ignored `.env.deploy` |
+| `GITHUB_TOKEN` (CI) / GitHub PAT (`write:packages`, local) | `ghcr.io` registry push/pull | Automatic `secrets.GITHUB_TOKEN` in GitHub Actions; `KAMAL_REGISTRY_PASSWORD` env var or `.env.deploy` locally |
+| `RAILS_MASTER_KEY` | Rails credentials | GitHub Actions secret `RAILS_MASTER_KEY`; local git-ignored `config/master.key` |
+| `SSH_PRIVATE_KEY` | Kamal -> Droplet | GitHub Actions secret `SSH_PRIVATE_KEY`; local `~/.ssh/hardwarerpg_deploy` |
 | Cloudflare API token (Edit zone DNS for `hardwarerpg.com`) | DNS changes via REST API | Ask the owner; only needed to change DNS |
-| `config/master.key` | Rails credentials | Local file, git-ignored, must exist on the deploying machine |
-| SSH private key | Kamal -> Droplet | `~/.ssh/hardwarerpg_deploy` |
+| DigitalOcean API token (optional) | Droplet management via REST API / `doctl` | Ask the owner; not needed for deploys |
 
-If a token is missing, **ask the owner** to provide/regenerate it. Tokens were shared in chat during initial setup and should be rotated.
+If a token is missing, **ask the owner** to provide/regenerate it.
 
 ## Deploying
 
-Kamal builds from the **committed** git state (uncommitted changes are NOT deployed). Commit first, then:
+**Automated (default):** Merging a PR into `main` automatically runs [`.github/workflows/deploy.yml`](../../.github/workflows/deploy.yml) (doc-only changes are skipped via `paths-ignore`), builds `linux/amd64` natively on `ubuntu-latest`, pushes to `ghcr.io/joecargill/hardwarerpg-vtt`, runs `bin/kamal deploy`, and verifies `/up`. You can also trigger it manually via **Actions → Deploy → Run workflow** (`workflow_dispatch`).
+
+**Manual / local:** Kamal builds from the **committed** git state (uncommitted changes are NOT deployed). Commit first, then:
 
 ```sh
-export KAMAL_REGISTRY_PASSWORD=<DO token>     # or put it in .env.deploy
-bin/kamal-docker deploy        # build (linux/amd64), push to DOCR, zero-downtime switch
+export KAMAL_REGISTRY_PASSWORD=<GitHub PAT with write:packages>   # or put it in .env.deploy
+bin/kamal-docker deploy        # build (linux/amd64), push to ghcr.io, zero-downtime switch
 bin/kamal-docker app logs -f
 bin/kamal-docker app exec --interactive --reuse "bin/rails console"
 bin/kamal-docker details
@@ -97,11 +101,8 @@ bin/kamal-docker app exec --reuse "env DISABLE_DATABASE_ENVIRONMENT_CHECK=1 bin/
 ## Common Operations
 
 - **DNS change:** Cloudflare REST API `https://api.cloudflare.com/client/v4/zones/<zone>/dns_records` with the Cloudflare token.
-- **Prune registry (500 MB cap):** After deleting old tags, run GC including untagged manifests (otherwise untagged manifests keep blobs referenced and 0 bytes are freed):
-  `curl -X POST -H "Authorization: Bearer $DO_TOKEN" -H "Content-Type: application/json" -d '{"type":"untagged manifests and unreferenced blobs"}' https://api.digitalocean.com/v2/registry/hardwarerpg/garbage-collection`
-  or `doctl registry garbage-collection start --include-untagged-manifests`.
-- **Move to GHCR (free, no cap):** change `image`, `registry.server`, `registry.username`/`password` in `config/deploy.yml`, point `KAMAL_REGISTRY_PASSWORD` at a GitHub PAT (`write:packages`), redeploy. Server/DB/DNS untouched.
-- **Upgrade registry:** DOCR Basic is $5/mo (5 GB) — would put total at ~$11/mo; needs owner approval.
+- **GHCR package visibility:** Ensure `ghcr.io/joecargill/hardwarerpg-vtt` is set to **Public** in GitHub Packages settings (one-time after first push) so storage and bandwidth remain $0/unlimited.
+- **Legacy DOCR cleanup:** Once live on `ghcr.io`, the legacy `hardwarerpg` DigitalOcean Container Registry is no longer used and can be deleted in DigitalOcean.
 - **Resize Droplet:** via DO API/dashboard; keep within budget and ask the owner first.
 - **Server shell:** `ssh -i ~/.ssh/hardwarerpg_deploy root@157.245.44.76`.
 
