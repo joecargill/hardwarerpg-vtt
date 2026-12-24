@@ -1,4 +1,22 @@
 class CharactersController < ApplicationController
+  PROFILE_ATTRIBUTES = %i[
+    name
+    body_base
+    agility_base
+    control_base
+    stamina_max
+    age
+    physique
+    skin
+    hair
+    face
+    speech
+    clothing
+    virtue
+    vice
+    bond
+  ].freeze
+
   before_action :set_party, only: %i[ new create destroy ]
   before_action :require_game_master, only: :destroy
   before_action :set_character, only: %i[ edit update ]
@@ -33,7 +51,7 @@ class CharactersController < ApplicationController
   end
 
   def create
-    @character = @party.build_character_for(user: Current.user, **character_params.to_h.symbolize_keys)
+    @character = @party.build_character_for(user: Current.user, **create_character_params.to_h.symbolize_keys)
 
     if @character.save
       redirect_to @character, notice: "#{@character.name} joined #{@party.name}."
@@ -49,7 +67,7 @@ class CharactersController < ApplicationController
   end
 
   def update
-    if @character.update_profile(character_params.to_h.symbolize_keys)
+    if @character.update_profile(update_character_params.to_h.symbolize_keys)
       redirect_to @character, notice: "#{@character.name} updated."
     else
       @party = @character.party
@@ -92,24 +110,11 @@ class CharactersController < ApplicationController
       redirect_to @character, alert: "You can only modify your own character.", status: :see_other
     end
 
-    def character_params
-      params.require(:character).permit(
-        :name,
-        :body_base,
-        :agility_base,
-        :control_base,
-        :stamina_max,
-        :gold,
-        :age,
-        :physique,
-        :skin,
-        :hair,
-        :face,
-        :speech,
-        :clothing,
-        :virtue,
-        :vice,
-        :bond
-      )
+    def create_character_params
+      params.require(:character).permit(*PROFILE_ATTRIBUTES, :gold)
+    end
+
+    def update_character_params
+      params.require(:character).permit(*PROFILE_ATTRIBUTES)
     end
 end

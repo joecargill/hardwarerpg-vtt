@@ -213,6 +213,7 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     @bram.update!(body: 10, control: 7)
 
     # Owner edits Bram: raise undamaged agility (11 -> 14), raise damaged body (10/14 -> 10/16), raise control (7/8 -> 7/10), lower stamina (5/5 -> 3/3)
+    initial_bram_gold = @bram.gold
     sign_in_as(@alice)
     get edit_character_path(@bram)
     assert_response :success
@@ -221,6 +222,7 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     assert_select "input[name='character[agility_base]'][required][min='3'][max='18']"
     assert_select "input[name='character[control_base]'][required][min='3'][max='18']"
     assert_select "button[data-action='click->character-form#rollAll']", count: 0
+    assert_select "input[name='character[gold]']", count: 0
     assert_select "p", text: /reduces Max CTL/, count: 0
 
     patch character_path(@bram), params: {
@@ -252,7 +254,7 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     assert_equal 7, @bram.control
     assert_equal 3, @bram.stamina_max
     assert_equal 3, @bram.stamina
-    assert_equal 99, @bram.gold
+    assert_equal initial_bram_gold, @bram.gold
     assert_equal 34, @bram.age
     assert_equal "Brawny", @bram.physique
     assert_equal "Sworn to protect Lyra.", @bram.bond
@@ -284,14 +286,16 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     get edit_character_path(@pip)
     assert_redirected_to character_path(@pip)
 
-    # GM can edit any character in the party
+    # GM can edit any character in the party (gold remains ignored)
+    initial_lyra_gold = @lyra.gold
     sign_in_as(@gm)
     get edit_character_path(@lyra)
     assert_response :success
+    assert_select "input[name='character[gold]']", count: 0
     patch character_path(@lyra), params: { character: { name: "Lyra Prime", gold: 55 } }
     assert_redirected_to character_path(@lyra)
     assert_equal "Lyra Prime", @lyra.reload.name
-    assert_equal 55, @lyra.gold
+    assert_equal initial_lyra_gold, @lyra.gold
 
     # Outsider gets 404
     sign_in_as(@outsider)

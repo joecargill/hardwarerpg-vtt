@@ -119,7 +119,7 @@
         <% end %>
       </div>
 
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div class="grid grid-cols-1 gap-4 <%= "sm:grid-cols-2" if character.new_record? %>">
         <div>
           <div class="flex items-baseline justify-between gap-2">
             <%= f.label :stamina_max, "Max Stamina", class: "field-label" %>
@@ -149,33 +149,35 @@
           </div>
         </div>
 
-        <div>
-          <div class="flex items-baseline justify-between gap-2">
-            <%= f.label :gold, "Creds", class: "field-label" %>
-            <span class="font-mono text-[10px] uppercase tracking-wider text-ink-subtle">3d6 &times; 20</span>
+        <% if character.new_record? %>
+          <div>
+            <div class="flex items-baseline justify-between gap-2">
+              <%= f.label :gold, "Creds", class: "field-label" %>
+              <span class="font-mono text-[10px] uppercase tracking-wider text-ink-subtle">3d6 &times; 20</span>
+            </div>
+            <div class="mt-1.5 flex items-stretch gap-1.5">
+              <%= f.number_field :gold,
+                    required: true,
+                    min: 0,
+                    step: 1,
+                    inputmode: "numeric",
+                    placeholder: "3d6 x 20",
+                    data: { character_form_target: "field", field_key: "gold", roll_kind: "creds" },
+                    class: "field-input min-w-0 flex-1 font-mono" %>
+              <button type="button"
+                      data-action="click->character-form#rollField"
+                      data-field-key="gold"
+                      data-roll-kind="creds"
+                      data-field-label="Creds"
+                      aria-label="Roll for Creds (3d6 × 20)"
+                      title="Roll Creds (3d6 × 20)"
+                      class="btn btn-secondary btn-sm shrink-0 px-2.5">
+                <%= dice_icon(classes: "h-4 w-4") %>
+                <span>Roll</span>
+              </button>
+            </div>
           </div>
-          <div class="mt-1.5 flex items-stretch gap-1.5">
-            <%= f.number_field :gold,
-                  required: true,
-                  min: 0,
-                  step: 1,
-                  inputmode: "numeric",
-                  placeholder: "3d6 x 20",
-                  data: { character_form_target: "field", field_key: "gold", roll_kind: "creds" },
-                  class: "field-input min-w-0 flex-1 font-mono" %>
-            <button type="button"
-                    data-action="click->character-form#rollField"
-                    data-field-key="gold"
-                    data-roll-kind="creds"
-                    data-field-label="Creds"
-                    aria-label="Roll for Creds (3d6 × 20)"
-                    title="Roll Creds (3d6 × 20)"
-                    class="btn btn-secondary btn-sm shrink-0 px-2.5">
-              <%= dice_icon(classes: "h-4 w-4") %>
-              <span>Roll</span>
-            </button>
-          </div>
-        </div>
+        <% end %>
       </div>
     </section>
 
