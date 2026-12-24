@@ -77,12 +77,9 @@
       <h2 class="section-title border-b border-line pb-2">Traits</h2>
 
       <% if trait_items.any? %>
-        <ul class="divide-y divide-line">
-          <% trait_items.each do |label, value, mono| %>
-            <li class="flex items-baseline justify-between gap-4 py-2 first:pt-0 last:pb-0">
-              <span class="kicker shrink-0"><%= label %></span>
-              <span class="text-right text-sm font-medium text-ink <%= 'font-mono tabular-nums' if mono %>"><%= value %></span>
-            </li>
+        <ul class="space-y-2">
+          <% trait_items.each do |entry| %>
+            <li class="text-sm text-ink"><%= entry %></li>
           <% end %>
         </ul>
       <% else %>
@@ -94,9 +91,9 @@
       <h2 class="section-title border-b border-line pb-2">Bonds</h2>
 
       <% if bond_items.any? %>
-        <ul class="divide-y divide-line">
+        <ul class="space-y-2">
           <% bond_items.each do |entry| %>
-            <li class="py-2 text-sm text-ink first:pt-0 last:pb-0"><%= entry %></li>
+            <li class="text-sm text-ink"><%= entry %></li>
           <% end %>
         </ul>
       <% else %>

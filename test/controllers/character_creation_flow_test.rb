@@ -139,8 +139,15 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "section#traits_character_#{kira.id}:not(.panel)" do
       assert_select "h2", text: "Traits"
-      assert_select "ul li", text: /Age.*27/
-      assert_select "ul li", text: /Physique.*Lanky/
+      assert_select "ul li", text: "27 years old"
+      assert_select "ul li", text: "Lanky physique"
+      assert_select "ul li", text: "Tattooed skin"
+      assert_select "ul li", text: "Braided hair"
+      assert_select "ul li", text: "Sharp face"
+      assert_select "ul li", text: "Precise speech"
+      assert_select "ul li", text: "Frayed clothing"
+      assert_select "ul li", text: "Cautious"
+      assert_select "ul li", text: "Nervous"
     end
     assert_select "section#bonds_character_#{kira.id}:not(.panel)" do
       assert_select "h2", text: "Bonds"
@@ -428,7 +435,7 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "creating a character with custom traits ignores blank rows and renders them on show" do
+  test "creating a character with custom traits ignores blank rows and renders them value-only on show" do
     sign_in_as(@alice)
 
     assert_difference -> { CharacterTrait.count }, 2 do
@@ -441,55 +448,55 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
           stamina_max: 4,
           gold: 100,
           character_traits_attributes: {
-            "0" => { label: "", value: "" },
+            "0" => { value: "" },
             "1" => { label: "Origin", value: "Orbital Dock 7" },
-            "2" => { label: "Quirk", value: "Hums in zero-G" }
+            "2" => { value: "Hums in zero-G" }
           }
         }
       }
     end
 
     nova = @party.characters.find_by!(name: "Nova Chen")
+    assert_equal [ [ "Custom", "Orbital Dock 7" ], [ "Custom", "Hums in zero-G" ] ],
+      nova.character_traits.pluck(:label, :value)
     assert_redirected_to character_path(nova)
     follow_redirect!
     assert_response :success
 
     assert_select "section#traits_character_#{nova.id}" do
-      assert_select "ul li", text: /Origin.*Orbital Dock 7/
-      assert_select "ul li", text: /Quirk.*Hums in zero-G/
+      assert_select "ul li", text: "Orbital Dock 7"
+      assert_select "ul li", text: "Hums in zero-G"
     end
   end
 
-  test "invalid character creation preserves unsaved custom trait rows and validates partial rows" do
+  test "invalid character creation preserves unsaved custom trait rows and validates value length" do
     sign_in_as(@alice)
 
     assert_no_difference -> { CharacterTrait.count } do
       post party_characters_path(@party), params: {
         character: {
-          name: "Nova Chen",
+          name: "   ",
           body_base: 10,
           agility_base: 12,
           control_base: 14,
           stamina_max: 4,
           gold: 100,
           character_traits_attributes: {
-            "0" => { label: "Origin", value: "Orbital Dock 7" },
-            "1" => { label: "Scar", value: "" }
+            "0" => { value: "Orbital Dock 7" },
+            "1" => { value: "x" * 81 }
           }
         }
       }
     end
 
     assert_response :unprocessable_entity
-    assert_select "[role='alert']", text: /Character traits value can't be blank/
-    assert_select "input[value='Origin']"
+    assert_select "[role='alert']", text: /Character traits value is too long/
     assert_select "input[value='Orbital Dock 7']"
-    assert_select "input[value='Scar']"
   end
 
   test "editing character updates, adds, and removes custom traits" do
-    origin = @bram.character_traits.create!(label: "Origin", value: "Dock 4")
-    scar = @bram.character_traits.create!(label: "Scar", value: "Left cheek")
+    origin = @bram.character_traits.create!(value: "Dock 4")
+    scar = @bram.character_traits.create!(value: "Left cheek")
     sign_in_as(@alice)
 
     get edit_character_path(@bram)
@@ -506,15 +513,15 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
         stamina_max: @bram.stamina_max,
         gold: @bram.gold,
         character_traits_attributes: {
-          "0" => { id: origin.id, label: "Origin", value: "Dock 9", _destroy: "0" },
-          "1" => { id: scar.id, label: scar.label, value: scar.value, _destroy: "1" },
-          "2" => { label: "Callsign", value: "Brick", _destroy: "0" }
+          "0" => { id: origin.id, value: "Dock 9", _destroy: "0" },
+          "1" => { id: scar.id, value: scar.value, _destroy: "1" },
+          "2" => { value: "Brick", _destroy: "0" }
         }
       }
     }
 
     assert_redirected_to character_path(@bram)
-    assert_equal [ [ "Origin", "Dock 9" ], [ "Callsign", "Brick" ] ],
+    assert_equal [ [ "Custom", "Dock 9" ], [ "Custom", "Brick" ] ],
       @bram.character_traits.reload.pluck(:label, :value)
   end
 end

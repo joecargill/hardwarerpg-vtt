@@ -4,19 +4,13 @@
      class="<%= 'hidden' if f.object.marked_for_destruction? %>">
   <%= f.hidden_field :id if f.object.persisted? %>
   <%= f.hidden_field :_destroy, value: f.object.marked_for_destruction? ? "1" : "0" %>
-  <div class="grid grid-cols-[minmax(0,1fr)_auto] items-stretch gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_auto]">
-    <div class="col-span-2 sm:col-span-1">
-      <%= f.label :label, "Trait Name", class: "sr-only" %>
-      <%= f.text_field :label,
-            maxlength: 80,
-            placeholder: "Trait name (e.g. Origin, Scar)",
-            class: "field-input" %>
-    </div>
-    <div>
-      <%= f.label :value, "Trait Value", class: "sr-only" %>
+  <div class="flex items-stretch gap-2">
+    <div class="min-w-0 flex-1">
+      <%= f.label :value, "Custom trait", class: "sr-only" %>
       <%= f.text_field :value,
             maxlength: 80,
-            placeholder: "Value (e.g. Orbital Dock 7)",
+            placeholder: "e.g. Grew up on Orbital Dock 7, Hums in zero-G...",
+            aria: { label: "Custom trait" },
             class: "field-input" %>
     </div>
     <button type="button"

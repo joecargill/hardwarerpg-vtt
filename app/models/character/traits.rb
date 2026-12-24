@@ -2,6 +2,7 @@ module Character::Traits
   extend ActiveSupport::Concern
 
   TRAITS = %w[ physique skin hair face speech clothing virtue vice ].freeze
+  PHRASED_TRAITS = %w[ physique skin hair face speech clothing ].freeze
 
   TRAIT_TABLES = {
     "physique" => %w[ Athletic Brawny Flabby Lanky Rugged Scrawny Short Statuesque Stout Towering ].freeze,
@@ -53,14 +54,14 @@ module Character::Traits
 
   def trait_list_items
     items = []
-    items << [ "Age", age.to_s, true ] if age.present?
+    items << "#{age} #{age == 1 ? 'year' : 'years'} old" if age.present?
     filled_traits.each do |trait, value|
-      items << [ trait.humanize, value, false ]
+      items << (PHRASED_TRAITS.include?(trait) ? "#{value} #{trait}" : value)
     end
     character_traits.each do |custom_trait|
-      next if custom_trait.marked_for_destruction? || custom_trait.label.blank? || custom_trait.value.blank?
+      next if custom_trait.marked_for_destruction? || custom_trait.value.blank?
 
-      items << [ custom_trait.label, custom_trait.value, false ]
+      items << custom_trait.value
     end
     items
   end
@@ -75,7 +76,7 @@ module Character::Traits
 
   private
     def blank_character_trait?(attributes)
-      attributes["id"].blank? && attributes["label"].blank? && attributes["value"].blank?
+      attributes["id"].blank? && attributes["value"].blank?
     end
 
     def blank_character_bond?(attributes)
