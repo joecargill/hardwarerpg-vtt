@@ -1,0 +1,30 @@
+<%# locals: (character:, id: nil) %>
+<% id ||= dom_id(character, :deprivation) %>
+<% badge_classes = "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-inner border px-3 py-2 font-mono text-xs font-bold uppercase tracking-wider sm:px-2.5 sm:py-1" %>
+<% if character.manageable_by?(Current.user) %>
+  <div id="<%= id %>" class="w-full sm:w-auto">
+    <% if character.deprived? %>
+      <%= button_to "Deprived",
+            character_deprivation_path(character),
+            method: :delete,
+            form: { class: "w-full sm:w-auto" },
+            title: "Deprived: Stamina, Attributes and Fatigue cannot be recovered. Click to clear.",
+            aria: { pressed: "true" },
+            class: "#{badge_classes} w-full cursor-pointer border-line-strong bg-ink text-surface sm:w-auto" %>
+    <% else %>
+      <%= button_to "Deprived",
+            character_deprivation_path(character),
+            method: :post,
+            form: { class: "w-full sm:w-auto" },
+            title: "Mark as Deprived (blocks Stamina, Attribute and Fatigue recovery)",
+            aria: { pressed: "false" },
+            class: "#{badge_classes} w-full cursor-pointer border-line bg-surface text-ink-muted hover:bg-control-hover hover:text-ink sm:w-auto" %>
+    <% end %>
+  </div>
+<% elsif character.deprived? %>
+  <div id="<%= id %>" class="w-full sm:w-auto">
+    <span class="<%= badge_classes %> w-full border-line-strong bg-ink text-surface sm:w-auto" role="status">Deprived</span>
+  </div>
+<% else %>
+  <div id="<%= id %>" class="hidden"></div>
+<% end %>

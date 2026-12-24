@@ -16,7 +16,8 @@ module Character::Recovery
     :completed_wound_cycle_severity,
     :completed_strain_cycle_severity,
     :improvement_results,
-    :superficial_only_completions
+    :superficial_only_completions,
+    :deprived
   )
 
   included do
@@ -58,7 +59,7 @@ module Character::Recovery
     stamina_restored = false
 
     Item.transaction do
-      if stamina_restorable?
+      if !recovery_blocked_by_deprivation? && stamina_restorable?
         update!(stamina: stamina_max)
         stamina_restored = true
       end
@@ -77,7 +78,8 @@ module Character::Recovery
       completed_wound_cycle_severity: nil,
       completed_strain_cycle_severity: nil,
       improvement_results: [],
-      superficial_only_completions: []
+      superficial_only_completions: [],
+      deprived: deprived?
     )
   end
 
@@ -86,9 +88,9 @@ module Character::Recovery
     stamina_restored = false
 
     Item.transaction do
-      fatigue_cleared = rest!
+      fatigue_cleared = recovery_blocked_by_deprivation? ? 0 : rest!
       pack.items.reset
-      if stamina_restorable?
+      if !recovery_blocked_by_deprivation? && stamina_restorable?
         update!(stamina: stamina_max)
         stamina_restored = true
       end
@@ -107,7 +109,8 @@ module Character::Recovery
       completed_wound_cycle_severity: nil,
       completed_strain_cycle_severity: nil,
       improvement_results: [],
-      superficial_only_completions: []
+      superficial_only_completions: [],
+      deprived: deprived?
     )
   end
 
@@ -148,7 +151,7 @@ module Character::Recovery
 
     Item.transaction do
       self.gold -= creds_spent if creds_spent.positive?
-      fatigue_cleared = rest!
+      fatigue_cleared = recovery_blocked_by_deprivation? ? 0 : rest!
 
       pack.items.active.conditions.order(:slot_position, :id).each do |condition|
         severity = condition.condition_value
@@ -218,12 +221,12 @@ module Character::Recovery
 
       pack.items.reset
 
-      if stamina_restorable?
+      if !recovery_blocked_by_deprivation? && stamina_restorable?
         self.stamina = stamina_max
         stamina_restored = true
       end
 
-      if restore_attributes && damaged_attributes?
+      if restore_attributes && !recovery_blocked_by_deprivation? && damaged_attributes?
         self.body = body_max
         self.agility = agility_max
         self.control = max_stat("control")
@@ -272,7 +275,8 @@ module Character::Recovery
       completed_wound_cycle_severity: completed_wound_cycle_severity,
       completed_strain_cycle_severity: completed_strain_cycle_severity,
       improvement_results: improvement_results,
-      superficial_only_completions: superficial_only_completions
+      superficial_only_completions: superficial_only_completions,
+      deprived: deprived?
     )
   rescue ArgumentError => e
     if e.message.start_with?("invalid value for Integer")

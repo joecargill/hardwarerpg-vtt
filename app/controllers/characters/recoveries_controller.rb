@@ -76,6 +76,9 @@ class Characters::RecoveriesController < ApplicationController
       parts << "spent #{result.creds_spent} creds" if result.creds_spent.positive?
 
       base_notice = parts.empty? ? "Rested — no changes needed." : "#{parts.to_sentence.upcase_first}."
+      if result.deprived
+        base_notice = "#{base_notice} Deprived: Stamina, Attributes and Fatigue cannot be recovered."
+      end
       return base_notice if result.improvement_results.empty?
 
       "#{base_notice} #{result.improvement_results.map(&:message).join(' ')}"

@@ -37,6 +37,12 @@
       <div role="alert" class="alert-danger"><%= flash[:alert] %></div>
     <% end %>
 
+    <% if @character.deprived? %>
+      <div role="status" class="alert-danger">
+        Deprived: Stamina, Attributes and Fatigue cannot be recovered.
+      </div>
+    <% end %>
+
     <%= form_with url: character_recovery_path(@character),
           method: :post,
           data: { keep_dialog_open: "true" },

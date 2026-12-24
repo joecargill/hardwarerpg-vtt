@@ -29,10 +29,13 @@
         </div>
       </div>
 
-      <%= render "characters/status_alert",
-            character: @character,
-            id: dom_id(@character, :status_alert),
-            banner_on_mobile: true %>
+      <div class="order-last flex w-full flex-col gap-2 sm:order-none sm:w-auto sm:flex-row sm:items-center">
+        <%= render "characters/deprivation_toggle", character: @character %>
+        <%= render "characters/status_alert",
+              character: @character,
+              id: dom_id(@character, :status_alert),
+              banner_on_mobile: true %>
+      </div>
 
       <%= render "characters/header_actions", character: @character, membership: @membership %>
     </div>
