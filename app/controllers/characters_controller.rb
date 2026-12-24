@@ -33,6 +33,7 @@ class CharactersController < ApplicationController
                           :user,
                           :character_traits,
                           :character_bonds,
+                          :scars,
                           party: :party_memberships,
                           pack: { items: :item_tags },
                           installed_cyberware: { items: :item_tags }

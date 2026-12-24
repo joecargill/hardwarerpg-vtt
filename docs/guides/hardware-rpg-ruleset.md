@@ -80,6 +80,7 @@ This guide captures ruleset mechanics from `../hardwarerpg` that are essential f
   - **Major (`6–7`):** Roll `2d6`; if higher than Max Stamina, take the new result.
   - **Critical (`8–9`):** Wound rolls `1d6` (`1–3` BOD, `4–6` AGL) then `3d6` vs Base (`+1d6`, max `18`). Strain rolls `3d6` vs Base CTL (`+1d6`, max `18`).
   - **Lethal (`10+`):** Roll `3d6`; if higher than Max Stamina, take the new result.
+- **Scars Log:** Recovering from any Wound or Strain above `Superficial` (`2+`) records a permanent **Scar** on the character sheet using its descriptive name (e.g., `Gunshot: Clean through`, `Cutting: Severed muscle (+2 BOD)`, `Stress: Burnout`), noting any stat improvement delta gained inline.
 - **Severity, Source, and Effects:**
   - **Wound (`Wound (X)`):** Severity `1..12`, Source is `Gunshot`, `Cutting`, or `Crushing`.
   - **Strain (`Strain (X)`):** Severity `1..12`, Source is always `Stress`.
