@@ -18,10 +18,8 @@ module Character::Traits
     has_many :character_traits, -> { ordered }, dependent: :destroy, inverse_of: :character
     accepts_nested_attributes_for :character_traits, allow_destroy: true, reject_if: :blank_character_trait?
 
-    has_many :character_bonds, -> { order(:position, :id) }, dependent: :destroy, inverse_of: :character
-    accepts_nested_attributes_for :character_bonds,
-      allow_destroy: true,
-      reject_if: ->(attrs) { attrs["id"].blank? && attrs["description"].to_s.strip.blank? }
+    has_many :character_bonds, -> { ordered }, dependent: :destroy, inverse_of: :character
+    accepts_nested_attributes_for :character_bonds, allow_destroy: true, reject_if: :blank_character_bond?
 
     normalizes(*TRAITS, with: ->(value) { value.to_s.strip.presence })
 
@@ -68,11 +66,19 @@ module Character::Traits
   end
 
   def bond_list_items
-    character_bonds.reject(&:marked_for_destruction?).map(&:description)
+    character_bonds.filter_map do |entry|
+      next if entry.marked_for_destruction? || entry.description.blank?
+
+      entry.description
+    end
   end
 
   private
     def blank_character_trait?(attributes)
       attributes["id"].blank? && attributes["label"].blank? && attributes["value"].blank?
+    end
+
+    def blank_character_bond?(attributes)
+      attributes["id"].blank? && attributes["description"].blank?
     end
 end

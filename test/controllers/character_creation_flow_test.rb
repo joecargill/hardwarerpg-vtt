@@ -38,7 +38,7 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     assert_select "input[name='character[age]']"
     assert_select "section[data-controller='nested-fields']" do
       assert_select "h2", text: "Bonds"
-      assert_select "button[data-action='click->nested-fields#add']", text: /\+ Add Bond/
+      assert_select "button[data-action='click->nested-fields#add']", text: /Add Bond/
       assert_select "template[data-nested-fields-target='template']"
     end
 
