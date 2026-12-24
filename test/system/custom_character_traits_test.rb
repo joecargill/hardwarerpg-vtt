@@ -27,7 +27,7 @@ class CustomCharacterTraitsTest < ApplicationSystemTestCase
       within(rows.last) do
         fill_in "Trait Name", with: "Temporary"
         fill_in "Trait Value", with: "Remove me"
-        click_button "Remove"
+        click_button "Remove custom trait"
       end
 
       assert_selector "[data-nested-fields-target='row']", count: 1
@@ -60,7 +60,7 @@ class CustomCharacterTraitsTest < ApplicationSystemTestCase
       end
 
       within(rows[1]) do
-        click_button "Remove"
+        click_button "Remove custom trait"
       end
 
       click_button "Add Trait"
