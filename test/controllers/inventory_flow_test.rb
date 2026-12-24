@@ -25,12 +25,12 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_select "#installed_cyberware_character_#{@bram.id}", count: 0
     assert_select "#character_#{@bram.id} [title='Armor'] span.sr-only", text: "Armor"
     assert_select "#character_#{@bram.id} [title='Buffer'] span.sr-only", text: "Buffer"
-    assert_select "a[href='#{new_character_condition_path(@bram)}'][data-turbo-frame='item_editor_frame'][aria-label='Add Wound or Strain']" do
-      assert_select "svg", count: 2
+    assert_select "#character_#{@bram.id} header .justify-between" do
+      assert_select "span", text: /Inventory/
+      assert_select "span", text: "(0/10)"
+      assert_select "#gold_character_#{@bram.id}"
     end
-    assert_select "#character_#{@bram.id} header .grid.self-end"
-    assert_select "#character_#{@bram.id} header", text: /Creds/
-    assert_select "#character_#{@bram.id} header", text: /Inventory\s*\(0\/10\)/
+    assert_select "#character_#{@bram.id} a[href='#{new_character_condition_path(@bram)}'][data-turbo-frame='item_editor_frame'][aria-label='Add Condition']", text: "+ Condition"
     assert_select "#container_#{@car.id} header", text: /Car\s*\(0\/6\)/
     assert_select "[data-controller~='view-mode']" do
       assert_select "button[aria-label='Gallery view'][aria-pressed='true'] svg"
@@ -265,7 +265,7 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_select "header .items-baseline span", text: "(you)"
     assert_select "header a[href='#{party_path(@party)}']", text: @party.name
     assert_select "header #avatar_character_#{@bram.id}.h-16.w-16.sm\\:h-20.sm\\:w-20 svg[aria-hidden='true']"
-    assert_select "header a[href='#{party_trash_path(@party, character_id: @bram.id)}']", count: 1
+    assert_select "#character_#{@bram.id} a[href='#{party_trash_path(@party, character_id: @bram.id)}']", count: 1
     assert_select "#stats_character_#{@bram.id}.md\\:grid-cols-5"
     stat_ids = css_select("#stats_character_#{@bram.id} > div").map { |el| el["id"] }.compact
     assert_equal [
@@ -288,14 +288,17 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_select "#stamina_character_#{@bram.id}", text: /Max #{@bram.stamina_max}/
     assert_select "#stats_character_#{@bram.id} .stat-tile.flex-row.sm\\:flex-col #armor_character_#{@bram.id}.justify-center.gap-3", text: /0/
     assert_select "#stats_character_#{@bram.id} .stat-tile.flex-row.sm\\:flex-col #buffer_character_#{@bram.id}.justify-center.gap-3", text: /0/
-    assert_select "#character_#{@bram.id} header .flex-col #gold_character_#{@bram.id} a.hover\\:decoration-2"
-    assert_select "#character_#{@bram.id} header .flex-col .leading-none", text: /Inventory\s*\(0\/10\)/
-    assert_select "#character_#{@bram.id} header .grid.auto-rows-fr" do
-      assert_select "a[href='#{new_character_condition_path(@bram)}'][data-turbo-frame='item_editor_frame'][aria-label='Add Wound or Strain'] svg", count: 2
+    assert_select "#character_#{@bram.id} header .justify-between" do
+      assert_select "span", text: /Inventory/
+      assert_select "span", text: "(0/10)"
+      assert_select "#gold_character_#{@bram.id} a.hover\\:decoration-2"
+    end
+    assert_select "#character_#{@bram.id} header .grid.grid-cols-2" do
+      assert_select "a[href='#{new_character_condition_path(@bram)}'][data-turbo-frame='item_editor_frame'][aria-label='Add Condition']", text: "+ Condition"
       assert_select "a[href='#{party_trash_path(@party, character_id: @bram.id)}'][data-turbo-frame='item_editor_frame']", text: "Trash (1)"
     end
     assert_select "#installed_cyberware_character_#{@bram.id}[data-drop-kind='cyberware']" do
-      assert_select "h2.section-title", text: "Cyberware"
+      assert_select "h2.font-sans.text-base.font-bold", text: "Cyberware"
     end
   end
 
@@ -321,15 +324,31 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "turbo-frame#item_editor_frame" do
       assert_select "h2", text: "Add Condition"
-      assert_select "input[type='radio'][name='kind']", count: 2
+      assert_select "input[type='radio'][name='kind']", count: 3
+      assert_select "input[type='radio'][name='kind'][value='fatigue'][checked]"
+      assert_select "input[type='submit'][value='Add']"
+      assert_select "[data-condition-form-target='detailsPanel'].hidden"
+    end
+
+    assert_difference -> { @bram.pack.items.active.fatigues.count }, 1 do
+      post character_conditions_path(@bram), params: { kind: "fatigue" }
+    end
+    @bram.pack.items.active.fatigues.destroy_all
+
+    get new_character_condition_path(@bram, kind: "wound"), headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :success
+    assert_select "turbo-frame#item_editor_frame" do
+      assert_select "h2", text: "Add Condition"
+      assert_select "input[type='radio'][name='kind']", count: 3
       assert_select "input[type='radio'][name='kind'][value='wound'][checked]"
-      assert_select "span.peer-checked\\:hover\\:text-accent-ink", minimum: 5
+      assert_select "span.peer-checked\\:hover\\:text-accent-ink", minimum: 6
       assert_select "input[type='submit'][value='Add']"
       assert_select "[data-condition-form-tables-value]" do |elements|
         tables = JSON.parse(elements.first["data-condition-form-tables-value"])
         assert tables.key?("wound")
         assert tables.key?("strain")
       end
+      assert_select "[data-condition-form-target='detailsPanel']:not(.hidden)"
       assert_select "[data-condition-form-target='woundSourcePanel']:not(.hidden) input[type='radio'][name='condition_source']:not([disabled])", count: 3
       assert_select "[data-condition-form-target='strainSourcePanel'].hidden input[name='condition_source'][disabled]"
       assert_select "[data-condition-form-target='previewEffect']"
@@ -341,6 +360,7 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
       assert_select "h2", text: "Add Condition"
       assert_select "input[type='radio'][name='kind'][value='strain'][checked]"
       assert_select "input[type='submit'][value='Add']"
+      assert_select "[data-condition-form-target='detailsPanel']:not(.hidden)"
       assert_select "[data-condition-form-target='woundSourcePanel'].hidden input[type='radio'][name='condition_source'][disabled]", count: 3
       assert_select "[data-condition-form-target='strainSourcePanel']:not(.hidden)" do
         assert_select "input[type='radio'][name='condition_source'][value='stress'][checked]:not([disabled])"

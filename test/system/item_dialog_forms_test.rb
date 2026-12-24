@@ -146,10 +146,12 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
     sign_in_as(@user)
     visit character_path(@bram)
 
-    find("a[aria-label='Add Wound or Strain']").click
+    find("a[aria-label='Add Condition']").click
     assert_selector "dialog#item_editor_dialog[open]"
 
     within("dialog#item_editor_dialog") do
+      assert_no_selector "[data-condition-form-target='detailsPanel']"
+      find("label", text: /\AWound\z/).click
       assert_selector "[data-condition-form-target='previewInjury']", text: "Grazed"
       assert_selector "[data-condition-form-target='previewTier']", text: /Superficial/i
 

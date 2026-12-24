@@ -13,15 +13,18 @@ class RecoveryFlowTest < ApplicationSystemTestCase
     sign_in_as(@user)
     visit character_path(@bram)
 
-    within("##{dom_id(@bram)}") do
-      find("button[aria-label='Add Fatigue']").click
+    2.times do |idx|
+      within("##{dom_id(@bram)}") do
+        find("a[aria-label='Add Condition']").click
+      end
+      assert_selector "dialog#item_editor_dialog[open]"
+      within("dialog#item_editor_dialog") do
+        assert_no_text "Severity"
+        click_button "Add"
+      end
+      assert_no_selector "dialog#item_editor_dialog[open]"
+      assert_selector "##{dom_id(@bram)} a", text: "Fatigue", count: idx + 1
     end
-    assert_selector "##{dom_id(@bram)} a", text: "Fatigue", count: 1
-
-    within("##{dom_id(@bram)}") do
-      find("button[aria-label='Add Fatigue']").click
-    end
-    assert_selector "##{dom_id(@bram)} a", text: "Fatigue", count: 2
 
     click_link "Healing"
     assert_selector "dialog#item_editor_dialog[open]"

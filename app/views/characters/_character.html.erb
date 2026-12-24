@@ -64,74 +64,48 @@
       </div>
     <% end %>
 
-    <div class="flex items-stretch justify-between gap-3 <%= show_trash ? 'min-h-[5.5rem]' : 'min-h-10' %> <%= 'border-t border-line pt-3' if show_identity %>">
-      <div class="flex min-w-0 flex-col justify-between gap-2">
-        <%= render "shared/gold_control",
-              holder: character,
-              edit_url: edit_character_gold_path(character),
-              label: "Creds",
-              editable: can_manage %>
+    <div class="flex min-h-10 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 sm:min-h-8 <%= 'border-t border-line pt-3' if show_identity %>">
+      <span class="inline-flex items-baseline gap-1.5 text-base font-bold leading-none text-ink">
+        <span class="font-sans font-bold leading-none">Inventory</span>
+        <span class="font-mono text-sm font-semibold leading-none text-ink-muted">(<%= character.occupied_slot_count %>/<%= character.capacity %>)</span>
+      </span>
 
-        <div class="flex items-baseline gap-2 leading-none">
-          <span class="inline-flex items-baseline gap-1.5 text-base font-bold leading-none text-ink">
-            <span class="font-sans font-bold leading-none">Inventory</span>
-            <span class="font-mono text-sm font-semibold leading-none text-ink-muted">(<%= character.occupied_slot_count %>/<%= character.capacity %>)</span>
-          </span>
-        </div>
-      </div>
-
-      <% if can_manage %>
-        <div class="grid shrink-0 grid-cols-1 auto-rows-fr gap-2 <%= 'self-end' unless show_trash %>">
-          <div class="flex items-center gap-1.5">
-            <% if character.inventory_full? %>
-              <button type="button"
-                      disabled
-                      title="Pack is full"
-                      aria-label="Add Fatigue (Pack is full)"
-                      class="btn btn-fatigue btn-sm min-h-10 min-w-10 px-2.5 shrink-0">
-                <%= fatigue_icon(classes: "h-4 w-4") %>
-              </button>
-              <button type="button"
-                      disabled
-                      title="Pack is full"
-                      aria-label="Pack is full"
-                      class="btn btn-wound btn-sm min-h-10 min-w-[4.5rem] shrink-0 whitespace-nowrap">
-                <%= wound_icon(classes: "h-4 w-4") %>
-                <span aria-hidden="true" class="font-mono text-xs text-ink-muted">/</span>
-                <%= strain_icon(classes: "h-4 w-4") %>
-              </button>
-            <% else %>
-              <%= button_to character_fatigues_path(character),
-                    method: :post,
-                    title: "Add Fatigue",
-                    "aria-label": "Add Fatigue",
-                    form: { class: "inline-flex shrink-0" },
-                    class: "btn btn-fatigue btn-sm min-h-10 min-w-10 px-2.5 shrink-0" do %>
-                <%= fatigue_icon(classes: "h-4 w-4") %>
-              <% end %>
-              <%= link_to new_character_condition_path(character),
-                    data: { turbo_frame: "item_editor_frame" },
-                    title: "Add Wound or Strain",
-                    "aria-label": "Add Wound or Strain",
-                    class: "btn btn-wound btn-sm min-h-10 min-w-[4.5rem] shrink-0 whitespace-nowrap" do %>
-                <%= wound_icon(classes: "h-4 w-4") %>
-                <span aria-hidden="true" class="font-mono text-xs text-ink-muted">/</span>
-                <%= strain_icon(classes: "h-4 w-4") %>
-              <% end %>
-            <% end %>
-          </div>
-
-          <% if show_trash %>
-            <%= link_to party_trash_path(character.party, character_id: character.id),
-                  data: { turbo_frame: "item_editor_frame" },
-                  class: "btn btn-secondary btn-sm w-full min-h-10 whitespace-nowrap" do %>
-              <%= trash_icon(classes: "h-3.5 w-3.5") %>
-              <span>Trash<%= " (#{trashed_count.to_i})" if trashed_count.to_i > 0 %></span>
-            <% end %>
-          <% end %>
-        </div>
-      <% end %>
+      <%= render "shared/gold_control",
+            holder: character,
+            edit_url: edit_character_gold_path(character),
+            label: "Creds",
+            editable: can_manage %>
     </div>
+
+    <% if can_manage %>
+      <div class="grid <%= show_trash ? 'grid-cols-2' : 'grid-cols-1' %> gap-2">
+        <% if character.inventory_full? %>
+          <button type="button"
+                  disabled
+                  title="Pack is full"
+                  aria-label="Add Condition (Pack is full)"
+                  class="btn btn-secondary btn-sm w-full min-h-10 whitespace-nowrap">
+            + Condition
+          </button>
+        <% else %>
+          <%= link_to "+ Condition",
+                new_character_condition_path(character),
+                data: { turbo_frame: "item_editor_frame" },
+                title: "Add Condition",
+                "aria-label": "Add Condition",
+                class: "btn btn-secondary btn-sm w-full min-h-10 whitespace-nowrap" %>
+        <% end %>
+
+        <% if show_trash %>
+          <%= link_to party_trash_path(character.party, character_id: character.id),
+                data: { turbo_frame: "item_editor_frame" },
+                class: "btn btn-secondary btn-sm w-full min-h-10 whitespace-nowrap" do %>
+            <%= trash_icon(classes: "h-3.5 w-3.5 shrink-0") %>
+            <span>Trash<%= " (#{trashed_count.to_i})" if trashed_count.to_i > 0 %></span>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
   </header>
 
   <%# 10-Slot Inventory Grid %>
