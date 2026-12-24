@@ -67,8 +67,8 @@ module Item::Taggable
         errors.add(:tag_names, "contains unsupported tags: #{unknown.join(', ')}")
       end
 
-      if condition?
-        errors.add(:base, "#{condition_label} cannot have tags")
+      if pack_bound?
+        errors.add(:base, "#{entry_label} cannot have tags")
       elsif petty?
         errors.add(:tag_names, "are not allowed on petty items")
       end

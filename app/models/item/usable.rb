@@ -53,8 +53,8 @@ module Item::Usable
     end
 
     def condition_cannot_have_uses
-      return unless condition? && (uses.present? || uses_max.present?)
+      return unless pack_bound? && (uses.present? || uses_max.present?)
 
-      errors.add(:base, "#{condition_label} cannot have uses")
+      errors.add(:base, "#{entry_label} cannot have uses")
     end
 end

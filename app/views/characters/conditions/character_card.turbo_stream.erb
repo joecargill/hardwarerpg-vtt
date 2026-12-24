@@ -15,4 +15,8 @@
   <%= turbo_stream.replace dom_id(@character, :status_alert) do %>
     <%= render "characters/status_alert", character: @character, id: dom_id(@character, :status_alert), banner_on_mobile: true %>
   <% end %>
+
+  <%= turbo_stream.replace dom_id(@character, :header_actions) do %>
+    <%= render "characters/header_actions", character: @character, membership: @membership %>
+  <% end %>
 <% end %>

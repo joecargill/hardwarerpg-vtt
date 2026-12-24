@@ -1,8 +1,8 @@
 class ItemsController < ApplicationController
   def show
     @item = Current.user.accessible_items.includes(:item_tags, container: :owner).find(params[:id])
-    if @item.condition?
-      redirect_back_or_to @item.party, alert: "#{@item.condition_label} cannot be viewed here"
+    if @item.pack_bound?
+      redirect_back_or_to @item.party, alert: "#{@item.entry_label} cannot be viewed here"
     elsif params[:character_id].present?
       @context_character = @item.party.characters.find_by(id: params[:character_id])
     end
@@ -49,8 +49,8 @@ class ItemsController < ApplicationController
 
   def edit
     @item = Current.user.accessible_items.includes(:item_tags, container: :owner).find(params[:id])
-    if @item.condition?
-      redirect_back_or_to @item.party, alert: "#{@item.condition_label} cannot be edited here"
+    if @item.pack_bound?
+      redirect_back_or_to @item.party, alert: "#{@item.entry_label} cannot be edited here"
     elsif @item.trashed?
       redirect_back_or_to @item.party, alert: "Trashed items cannot be edited"
     elsif !@item.manageable_by?(Current.user)

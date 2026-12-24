@@ -54,6 +54,56 @@
         </div>
       <% end %>
     </div>
+  <% elsif slot.item.present? && slot.item.fatigue? %>
+    <div id="<%= dom_id(slot.item, :card) %>"
+         data-item-card
+         class="h-full">
+      <% if can_manage %>
+        <div data-controller="swipe-delete"
+             data-action="scroll->swipe-delete#handleScroll"
+             class="swipe-reveal h-full">
+          <div class="swipe-reveal-content h-full">
+      <% end %>
+            <div data-item-id="<%= slot.item.id %>"
+                 data-item-name="Fatigue"
+                 data-item-url="<%= character_fatigue_path(container.owner, slot.item) %>"
+                 data-item-container-id="<%= container.id %>"
+                 data-item-condition="true"
+                 data-action="click->inventory-move#handleItemClick dragstart->inventory-move#preventNativeDrag"
+                 class="slot-card slot-card-fatigue">
+              <div class="flex min-w-0 flex-1 flex-col overflow-hidden">
+                <div class="flex min-w-0 items-center gap-1 sm:gap-1.5">
+                  <span class="w-3.5 sm:w-4 shrink-0 text-center font-mono text-[10px] font-semibold select-none text-ink">
+                    <%= slot.position + 1 %>
+                  </span>
+                  <%= fatigue_icon(classes: "h-3.5 w-3.5 shrink-0 text-ink") %>
+                  <%= link_to "Fatigue", character_fatigue_path(container.owner, slot.item),
+                        draggable: false,
+                        data: { turbo_frame: "item_editor_frame" },
+                        title: "Fatigue",
+                        class: "truncate text-[13px] leading-5 sm:text-sm font-medium text-ink transition hover:opacity-80" %>
+                </div>
+              </div>
+              <% if can_manage %>
+                <button type="button"
+                        data-action="click->inventory-move#startMoveFromHandle"
+                        title="Move Fatigue"
+                        aria-label="Move Fatigue"
+                        class="item-move-handle">
+                  <%= move_cross_icon(classes: "h-[18px] w-[18px]") %>
+                </button>
+              <% end %>
+            </div>
+      <% if can_manage %>
+          </div>
+
+          <%= render "items/swipe_delete_panel",
+                name: "Fatigue",
+                url: character_fatigue_path(container.owner, slot.item),
+                method: :delete %>
+        </div>
+      <% end %>
+    </div>
   <% elsif slot.item.present? %>
     <div id="<%= dom_id(slot.item, :card) %>" data-item-card class="h-full">
       <% if can_manage %>

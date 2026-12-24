@@ -77,40 +77,54 @@
             <span class="font-sans font-bold leading-none">Inventory</span>
             <span class="font-mono text-sm font-semibold leading-none text-ink-muted">(<%= character.occupied_slot_count %>/<%= character.capacity %>)</span>
           </span>
-          <% if character.inventory_full? %>
-            <span class="font-mono text-xs font-bold leading-none uppercase tracking-wider text-ink">Full</span>
-          <% end %>
         </div>
       </div>
 
       <% if can_manage %>
         <div class="grid shrink-0 grid-cols-1 auto-rows-fr gap-2 <%= 'self-end' unless show_trash %>">
-          <% if character.inventory_full? %>
-            <button type="button"
-                    disabled
-                    title="Pack is full"
-                    aria-label="Pack is full"
-                    class="btn btn-wound btn-sm w-full min-h-10 min-w-[5.5rem] whitespace-nowrap">
-              <%= wound_icon(classes: "h-4 w-4") %>
-              <span aria-hidden="true" class="font-mono text-xs text-ink-muted">/</span>
-              <%= strain_icon(classes: "h-4 w-4") %>
-            </button>
-          <% else %>
-            <%= link_to new_character_condition_path(character),
-                  data: { turbo_frame: "item_editor_frame" },
-                  title: "Add Wound or Strain",
-                  "aria-label": "Add Wound or Strain",
-                  class: "btn btn-wound btn-sm w-full min-h-10 min-w-[5.5rem] whitespace-nowrap" do %>
-              <%= wound_icon(classes: "h-4 w-4") %>
-              <span aria-hidden="true" class="font-mono text-xs text-ink-muted">/</span>
-              <%= strain_icon(classes: "h-4 w-4") %>
+          <div class="flex items-center gap-1.5">
+            <% if character.inventory_full? %>
+              <button type="button"
+                      disabled
+                      title="Pack is full"
+                      aria-label="Add Fatigue (Pack is full)"
+                      class="btn btn-fatigue btn-sm min-h-10 min-w-10 px-2.5 shrink-0">
+                <%= fatigue_icon(classes: "h-4 w-4") %>
+              </button>
+              <button type="button"
+                      disabled
+                      title="Pack is full"
+                      aria-label="Pack is full"
+                      class="btn btn-wound btn-sm min-h-10 min-w-[4.5rem] shrink-0 whitespace-nowrap">
+                <%= wound_icon(classes: "h-4 w-4") %>
+                <span aria-hidden="true" class="font-mono text-xs text-ink-muted">/</span>
+                <%= strain_icon(classes: "h-4 w-4") %>
+              </button>
+            <% else %>
+              <%= button_to character_fatigues_path(character),
+                    method: :post,
+                    title: "Add Fatigue",
+                    "aria-label": "Add Fatigue",
+                    form: { class: "inline-flex shrink-0" },
+                    class: "btn btn-fatigue btn-sm min-h-10 min-w-10 px-2.5 shrink-0" do %>
+                <%= fatigue_icon(classes: "h-4 w-4") %>
+              <% end %>
+              <%= link_to new_character_condition_path(character),
+                    data: { turbo_frame: "item_editor_frame" },
+                    title: "Add Wound or Strain",
+                    "aria-label": "Add Wound or Strain",
+                    class: "btn btn-wound btn-sm min-h-10 min-w-[4.5rem] shrink-0 whitespace-nowrap" do %>
+                <%= wound_icon(classes: "h-4 w-4") %>
+                <span aria-hidden="true" class="font-mono text-xs text-ink-muted">/</span>
+                <%= strain_icon(classes: "h-4 w-4") %>
+              <% end %>
             <% end %>
-          <% end %>
+          </div>
 
           <% if show_trash %>
             <%= link_to party_trash_path(character.party, character_id: character.id),
                   data: { turbo_frame: "item_editor_frame" },
-                  class: "btn btn-secondary btn-sm w-full min-h-10 min-w-[5.5rem] whitespace-nowrap" do %>
+                  class: "btn btn-secondary btn-sm w-full min-h-10 whitespace-nowrap" do %>
               <%= trash_icon(classes: "h-3.5 w-3.5") %>
               <span>Trash<%= " (#{trashed_count.to_i})" if trashed_count.to_i > 0 %></span>
             <% end %>

@@ -1,0 +1,27 @@
+<%# locals: (character:, membership: nil) %>
+<% if character.manageable_by?(Current.user) || (character.unassigned? && membership&.player?) %>
+  <div id="<%= dom_id(character, :header_actions) %>" class="flex w-full shrink-0 items-center gap-2 sm:w-auto">
+    <% if character.manageable_by?(Current.user) %>
+      <%= button_to character_rest_path(character),
+            method: :post,
+            disabled: !character.has_fatigue?,
+            title: character.has_fatigue? ? "Clear all Fatigue" : "No Fatigue to clear",
+            form: { class: "flex-1 sm:flex-none" },
+            class: "btn btn-secondary btn-sm w-full whitespace-nowrap" do %>
+        <%= rest_icon(classes: "h-3.5 w-3.5") %>
+        <span>Rest</span>
+      <% end %>
+      <%= link_to edit_character_path(character), class: "btn btn-secondary btn-sm flex-1 sm:flex-none whitespace-nowrap" do %>
+        <%= edit_icon(classes: "h-3.5 w-3.5") %>
+        <span>Edit</span>
+      <% end %>
+    <% end %>
+    <% if character.unassigned? && membership&.player? %>
+      <%= button_to "Adopt Character", character_assignment_path(character), method: :post,
+            form: { class: "flex-1 sm:flex-none" },
+            class: "btn btn-primary btn-sm w-full whitespace-nowrap" %>
+    <% end %>
+  </div>
+<% else %>
+  <div id="<%= dom_id(character, :header_actions) %>" class="hidden"></div>
+<% end %>

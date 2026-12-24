@@ -34,20 +34,7 @@
             id: dom_id(@character, :status_alert),
             banner_on_mobile: true %>
 
-      <% if @character.manageable_by?(Current.user) || (@character.unassigned? && @membership&.player?) %>
-        <div class="flex shrink-0 items-center gap-2">
-          <% if @character.manageable_by?(Current.user) %>
-            <%= link_to edit_character_path(@character), class: "btn btn-secondary btn-sm" do %>
-              <%= edit_icon(classes: "h-3.5 w-3.5") %>
-              <span>Edit</span>
-            <% end %>
-          <% end %>
-          <% if @character.unassigned? && @membership&.player? %>
-            <%= button_to "Adopt Character", character_assignment_path(@character), method: :post,
-                  class: "btn btn-primary btn-sm" %>
-          <% end %>
-        </div>
-      <% end %>
+      <%= render "characters/header_actions", character: @character, membership: @membership %>
     </div>
   </header>
 

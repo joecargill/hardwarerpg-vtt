@@ -50,8 +50,8 @@ module Item::Movable
 
     is_petty = petty.nil? ? (slot_position.blank? && petty? && target_container.supports_petty?) : (ActiveModel::Type::Boolean.new.cast(petty) == true)
 
-    if condition? && (target_container.id != container_id || is_petty)
-      errors.add(:base, "#{condition_label} can only be moved within its character's inventory")
+    if pack_bound? && (target_container.id != container_id || is_petty)
+      errors.add(:base, "#{entry_label} can only be moved within its character's inventory")
       raise ActiveRecord::RecordInvalid, self
     end
 
@@ -165,8 +165,9 @@ module Item::Movable
     end
 
     def swap_with!(occupant, target_container, requested_slot, needed_size, effective_bulky)
-      if occupant.condition? && (container_id != target_container.id || petty? || trashed?)
-        errors.add(:base, "Cannot swap with a #{occupant.condition_label} from another container")
+      if occupant.pack_bound? && (container_id != target_container.id || petty? || trashed?)
+        occupant_label = occupant.fatigue? ? "Fatigue" : "a #{occupant.condition_label}"
+        errors.add(:base, "Cannot swap with #{occupant_label} from another container")
         raise ActiveRecord::RecordInvalid, self
       end
 
