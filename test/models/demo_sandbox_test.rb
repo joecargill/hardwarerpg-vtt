@@ -48,7 +48,7 @@ class DemoSandboxTest < ActiveSupport::TestCase
     demo_session = player.sessions.create!(user_agent: "Demo", ip_address: "127.0.0.1")
 
     party.update!(gold: 99_999)
-    party.characters.create!(name: "Temporary Hero", user: player)
+    party.characters.create!(Character.roll_profile.merge(name: "Temporary Hero", user: player))
     tomasz = party.characters.find_by!(name: "Tomasz Kowalski")
     tomasz.add_condition!(:wound, value: 4, source: "gunshot")
     party.containers.find_by!(name: "Car").destroy_and_trash_items!

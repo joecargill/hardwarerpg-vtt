@@ -5,7 +5,10 @@ class CharacterTrait < ApplicationRecord
 
   scope :ordered, -> { order(:position, :id) }
 
-  normalizes :value, with: ->(value) { value.to_s.strip }
+  normalizes :value, with: ->(value) {
+    text = value.to_s.strip
+    text.empty? || text.end_with?(".") ? text : "#{text}."
+  }
 
   before_validation :assign_fixed_label
 

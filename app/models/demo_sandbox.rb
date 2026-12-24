@@ -75,7 +75,10 @@ class DemoSandbox
       body: 15, body_base: 15, body_max: 15,
       agility: 12, agility_base: 12, agility_max: 12,
       control: 7, control_base: 9, control_max: 9,
-      stamina: 5, stamina_max: 5
+      stamina: 5, stamina_max: 5,
+      age: 34,
+      physique: "Brawny", skin: "Scarred", hair: "Bald", face: "Square",
+      speech: "Booming", clothing: "Frayed", virtue: "Courageous", vice: "Aggressive"
     )
 
     hacker = party.characters.create!(
@@ -85,7 +88,10 @@ class DemoSandbox
       body: 8, body_base: 8, body_max: 8,
       agility: 11, agility_base: 11, agility_max: 11,
       control: 14, control_base: 16, control_max: 16,
-      stamina: 3, stamina_max: 3
+      stamina: 3, stamina_max: 3,
+      age: 25,
+      physique: "Lanky", skin: "Tattooed", hair: "Braided", face: "Sharp",
+      speech: "Precise", clothing: "Antique", virtue: "Serene", vice: "Vengeful"
     )
 
     infiltrator = party.characters.create!(
@@ -94,7 +100,10 @@ class DemoSandbox
       body: 9, body_base: 9, body_max: 9,
       agility: 15, agility_base: 15, agility_max: 15,
       control: 9, control_base: 11, control_max: 11,
-      stamina: 4, stamina_max: 4
+      stamina: 4, stamina_max: 4,
+      age: 29,
+      physique: "Athletic", skin: "Weathered", hair: "Wispy", face: "Chiseled",
+      speech: "Whispery", clothing: "Elegant", virtue: "Cautious", vice: "Deceitful"
     )
 
     heavy.installed_cyberware.add_catalog_item!("subdermal-armor")

@@ -88,6 +88,7 @@ class SmokeTest < ApplicationSystemTestCase
     end
 
     fill_in "Character Name", with: "Boundary Runner"
+    click_button "Roll All"
     fill_in "Base BOD", with: "3"
     fill_in "Base AGL", with: "18"
     fill_in "Base CTL", with: "3"

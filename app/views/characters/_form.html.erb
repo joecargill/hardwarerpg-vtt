@@ -55,10 +55,11 @@
         <div>
           <div class="flex items-baseline justify-between gap-2">
             <%= f.label :age, "Age", class: "field-label" %>
-            <span class="font-mono text-[10px] uppercase tracking-wider text-ink-subtle">2d20+10 · optional</span>
+            <span class="font-mono text-[10px] uppercase tracking-wider text-ink-subtle">2d20+10</span>
           </div>
           <div class="mt-1.5 flex items-stretch gap-1.5">
             <%= f.number_field :age,
+                  required: true,
                   min: 1,
                   max: 999,
                   step: 1,
@@ -185,7 +186,7 @@
     <section class="panel space-y-4 p-5">
       <div class="flex items-baseline justify-between gap-2">
         <h2 class="section-title">Character Traits</h2>
-        <span class="font-mono text-[10px] uppercase tracking-wider text-ink-subtle">d10 · optional</span>
+        <span class="font-mono text-[10px] uppercase tracking-wider text-ink-subtle">d10</span>
       </div>
 
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -198,6 +199,7 @@
             </div>
             <div class="mt-1.5 flex items-stretch gap-1.5">
               <%= f.text_field trait,
+                    required: true,
                     maxlength: 80,
                     list: "trait_options_#{trait}",
                     placeholder: "Enter or roll...",

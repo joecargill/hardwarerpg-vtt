@@ -84,14 +84,14 @@ class PartiesAndRolesFlowTest < ActionDispatch::IntegrationTest
   test "GM creates unassigned characters and Player creates self-assigned characters" do
     sign_in_as(@gm)
     assert_difference -> { @iron_lanterns.characters.count }, 1 do
-      post party_characters_path(@iron_lanterns), params: { character: { name: "Garrick" } }
+      post party_characters_path(@iron_lanterns), params: { character: Character.roll_profile.merge(name: "Garrick") }
     end
     garrick = @iron_lanterns.characters.find_by!(name: "Garrick")
     assert garrick.unassigned?
 
     sign_in_as(@bob)
     assert_difference -> { @iron_lanterns.characters.count }, 1 do
-      post party_characters_path(@iron_lanterns), params: { character: { name: "Mira" } }
+      post party_characters_path(@iron_lanterns), params: { character: Character.roll_profile.merge(name: "Mira") }
     end
     mira = @iron_lanterns.characters.find_by!(name: "Mira")
     assert_equal @bob, mira.user

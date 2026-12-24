@@ -36,10 +36,11 @@ class CustomCharacterTraitsTest < ApplicationSystemTestCase
     assert_text "Kira Vance joined The Iron Lanterns."
     kira = @party.characters.find_by!(name: "Kira Vance")
     within("#traits_character_#{kira.id}") do
-      assert_text "Orbital Dock 7"
+      assert_text(/#{kira.age} years? old\./)
+      assert_text "Orbital Dock 7."
       assert_no_text "Remove me"
     end
-    assert_equal [ [ "Custom", "Orbital Dock 7" ] ], kira.character_traits.pluck(:label, :value)
+    assert_equal [ [ "Custom", "Orbital Dock 7." ] ], kira.character_traits.pluck(:label, :value)
   end
 
   test "add, edit, and remove custom traits on edit character form" do
@@ -73,12 +74,12 @@ class CustomCharacterTraitsTest < ApplicationSystemTestCase
 
     assert_text "#{@bram.name} updated."
     within("#traits_character_#{@bram.id}") do
-      assert_text "Dock 9"
-      assert_text "Brick"
-      assert_no_text "Left cheek"
+      assert_text "Dock 9."
+      assert_text "Brick."
+      assert_no_text "Left cheek."
     end
 
-    assert_equal [ [ "Custom", "Dock 9" ], [ "Custom", "Brick" ] ],
+    assert_equal [ [ "Custom", "Dock 9." ], [ "Custom", "Brick." ] ],
       @bram.character_traits.reload.pluck(:label, :value)
   end
 end

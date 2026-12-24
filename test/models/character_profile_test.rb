@@ -52,37 +52,33 @@ class CharacterProfileTest < ActiveSupport::TestCase
     assert_equal 3, bram.control
   end
 
-  test "trait_list_items and bond_list_items format age, traits, and ordered bonds" do
-    bram = characters(:bram)
-    bram.update!(
-      age: 31,
-      physique: "Athletic",
-      skin: "Scarred",
-      hair: "Wispy",
-      face: "Broken",
-      speech: "Gravelly",
-      clothing: "Frayed",
-      virtue: "Honorable",
-      vice: "Nervous"
+  test "age and all 8 default traits are required" do
+    party = parties(:iron_lanterns)
+    character = party.build_character_for(
+      user: users(:alice),
+      name: "Incomplete",
+      body_base: 10,
+      agility_base: 10,
+      control_base: 10,
+      stamina_max: 4,
+      gold: 100
     )
-    bram.character_bonds.create!(description: "  Protects Lyra.  ", position: 1)
+
+    assert_not character.valid?
+    assert_equal [ "can't be blank" ], character.errors[:age]
+    Character::Traits::TRAITS.each do |trait|
+      assert_includes character.errors[trait], "can't be blank"
+    end
+  end
+
+  test "custom_trait_list_items and bond_list_items strip whitespace and ensure trailing period" do
+    bram = characters(:bram)
+    bram.character_traits.create!(value: "  Orbital Dock 7  ", position: 0)
+    bram.character_traits.create!(value: "  Already punctuated.  ", position: 1)
+    bram.character_bonds.create!(description: "  Protects Lyra  ", position: 1)
     bram.character_bonds.create!(description: "  Owes Fixer Rook.  ", position: 0)
 
-    assert_equal [
-      "31 years old",
-      "Athletic physique",
-      "Scarred skin",
-      "Wispy hair",
-      "Broken face",
-      "Gravelly speech",
-      "Frayed clothing",
-      "Honorable",
-      "Nervous"
-    ], bram.trait_list_items
-
-    bram.update!(age: 1)
-    assert_equal "1 year old", bram.trait_list_items.first
-
+    assert_equal [ "Orbital Dock 7.", "Already punctuated." ], bram.custom_trait_list_items
     assert_equal [ "Owes Fixer Rook.", "Protects Lyra." ], bram.bond_list_items
   end
 
@@ -92,6 +88,8 @@ class CharacterProfileTest < ActiveSupport::TestCase
     [ 3, 18 ].each do |valid_value|
       character = party.build_character_for(
         user: users(:alice),
+        **Character.roll_traits,
+        age: 25,
         name: "Valid #{valid_value}",
         body_base: valid_value,
         agility_base: valid_value,
@@ -108,6 +106,8 @@ class CharacterProfileTest < ActiveSupport::TestCase
     [ 2, 19 ].each do |invalid_value|
       character = party.build_character_for(
         user: users(:alice),
+        **Character.roll_traits,
+        age: 25,
         name: "Invalid #{invalid_value}",
         body_base: invalid_value,
         agility_base: invalid_value,
@@ -152,23 +152,22 @@ class CharacterProfileTest < ActiveSupport::TestCase
     assert bram.valid?, "Expected body_max=19 to remain valid: #{bram.errors.full_messages.join(', ')}"
   end
 
-  test "custom traits normalize, enforce fixed Custom label, order, and appear value-only in trait_list_items" do
+  test "custom traits normalize, enforce fixed Custom label, order, and appear in custom_trait_list_items" do
     bram = characters(:bram)
-    bram.update!(physique: "Athletic")
 
     second = bram.character_traits.create!(label: "Origin", value: "  Orbital Dock 7  ", position: 2)
-    first = bram.character_traits.create!(value: "Spark", position: 1)
+    first = bram.character_traits.create!(value: "Spark.", position: 1)
 
     assert_equal "Custom", second.label
     assert_equal "Custom", first.label
-    assert_equal "Orbital Dock 7", second.value
+    assert_equal "Orbital Dock 7.", second.value
+    assert_equal "Spark.", first.value
     assert_equal [ first, second ], bram.character_traits.reload.to_a
 
     assert_equal [
-      "Athletic physique",
-      "Spark",
-      "Orbital Dock 7"
-    ], bram.trait_list_items
+      "Spark.",
+      "Orbital Dock 7."
+    ], bram.custom_trait_list_items
 
     too_long = "x" * 81
     invalid = bram.character_traits.build(value: too_long)
@@ -194,7 +193,7 @@ class CharacterProfileTest < ActiveSupport::TestCase
     assert_equal 1, bram.character_traits.count
     trait = bram.character_traits.first
     assert_equal "Custom", trait.label
-    assert_equal "Belter accent", trait.value
+    assert_equal "Belter accent.", trait.value
     assert_operator party.reload.updated_at, :>, original_party_updated_at
 
     # Clearing persisted row without _destroy fails validation
@@ -233,7 +232,7 @@ class CharacterProfileTest < ActiveSupport::TestCase
       )
     end
 
-    assert_equal [ "Debtor to Syndicate" ], bram.character_bonds.reload.map(&:description)
+    assert_equal [ "Debtor to Syndicate." ], bram.character_bonds.reload.map(&:description)
     assert_operator party.reload.updated_at, :>, original_party_updated_at
 
     too_long = bram.character_bonds.build(description: "a" * 301)

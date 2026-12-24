@@ -70,20 +70,22 @@
     </div>
   </div>
 
-  <% trait_items = @character.trait_list_items %>
+  <% custom_trait_items = @character.custom_trait_list_items %>
   <% bond_items = @character.bond_list_items %>
   <div class="grid grid-cols-1 gap-8 border-t border-line pt-6 md:grid-cols-2">
     <section id="<%= dom_id(@character, :traits) %>" aria-label="Traits" class="space-y-3">
       <h2 class="section-title border-b border-line pb-2">Traits</h2>
 
-      <% if trait_items.any? %>
+      <p class="text-sm leading-relaxed text-ink">
+        <%= character_traits_summary(@character) %>
+      </p>
+
+      <% if custom_trait_items.any? %>
         <ul class="space-y-2">
-          <% trait_items.each do |entry| %>
+          <% custom_trait_items.each do |entry| %>
             <li class="text-sm text-ink"><%= entry %></li>
           <% end %>
         </ul>
-      <% else %>
-        <p class="text-sm text-ink-muted">No traits set.</p>
       <% end %>
     </section>
 

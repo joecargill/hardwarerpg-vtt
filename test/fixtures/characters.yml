@@ -14,6 +14,15 @@ bram:
   control_max: 9
   stamina: 5
   stamina_max: 5
+  age: 31
+  physique: Athletic
+  skin: Scarred
+  hair: Wispy
+  face: Broken
+  speech: Gravelly
+  clothing: Frayed
+  virtue: Honorable
+  vice: Nervous
 
 lyra:
   party: iron_lanterns
@@ -31,6 +40,15 @@ lyra:
   control_max: 12
   stamina: 4
   stamina_max: 4
+  age: 24
+  physique: Lanky
+  skin: Tattooed
+  hair: Braided
+  face: Sharp
+  speech: Precise
+  clothing: Antique
+  virtue: Cautious
+  vice: Vain
 
 pip:
   party: iron_lanterns
@@ -47,6 +65,15 @@ pip:
   control_max: 10
   stamina: 3
   stamina_max: 3
+  age: 19
+  physique: Scrawny
+  skin: Birthmarked
+  hair: Curly
+  face: Bony
+  speech: Squeaky
+  clothing: Frumpy
+  virtue: Humble
+  vice: Greedy
 
 vex:
   party: rust_syndicate
@@ -64,3 +91,12 @@ vex:
   control_max: 13
   stamina: 6
   stamina_max: 6
+  age: 42
+  physique: Towering
+  skin: Weathered
+  hair: Bald
+  face: Square
+  speech: Blunt
+  clothing: Livery
+  virtue: Disciplined
+  vice: Bitter
