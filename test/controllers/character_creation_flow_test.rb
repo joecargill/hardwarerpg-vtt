@@ -1,6 +1,18 @@
 require "test_helper"
 
 class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
+  DEFAULT_TRAIT_PARAMS = {
+    age: 25,
+    physique: "Towering",
+    skin: "Scarred",
+    hair: "Wispy",
+    face: "Broken",
+    speech: "Precise",
+    clothing: "Antique",
+    virtue: "Serene",
+    vice: "Vengeful"
+  }.freeze
+
   setup do
     @party = parties(:iron_lanterns)
     @alice = users(:alice)
@@ -35,7 +47,7 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     assert_select "input[name='character[control_base]'][required][min='3'][max='18']"
     assert_select "input[name='character[stamina_max]'][required]"
     assert_select "input[name='character[gold]'][required]"
-    assert_select "input[name='character[age]']"
+    assert_select "input[name='character[age]'][required]"
     assert_select "section[data-controller='nested-fields']" do
       assert_select "h2", text: "Bonds"
       assert_select "button[data-action='click->nested-fields#add']", text: /Add Bond/
@@ -50,7 +62,7 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     end
 
     Character::Traits::TRAITS.each do |trait|
-      assert_select "input[name='character[#{trait}]'][list='trait_options_#{trait}']"
+      assert_select "input[name='character[#{trait}]'][required][list='trait_options_#{trait}']"
       assert_select "datalist#trait_options_#{trait} option", count: 10
       assert_select "button[data-action='click->character-form#rollField'][data-field-key='#{trait}']"
     end
@@ -139,8 +151,8 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "section#traits_character_#{kira.id}:not(.panel)" do
       assert_select "h2", text: "Traits"
-      assert_select "ul li", text: /Age.*27/
-      assert_select "ul li", text: /Physique.*Lanky/
+      assert_select "p", text: "27 years old. Has a lanky physique, tattooed skin, and braided hair. Face is sharp, speech is precise. Wears frayed clothing. Cautious, but nervous."
+      assert_select "p strong", count: 9
     end
     assert_select "section#bonds_character_#{kira.id}:not(.panel)" do
       assert_select "h2", text: "Bonds"
@@ -153,14 +165,14 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
 
     assert_difference -> { @party.characters.count }, 1 do
       post party_characters_path(@party), params: {
-        character: {
+        character: DEFAULT_TRAIT_PARAMS.merge(
           name: "Mateo Silva",
           body_base: 12,
           agility_base: 10,
           control_base: 13,
           stamina_max: 4,
           gold: 120
-        }
+        )
       }
     end
 
@@ -216,12 +228,12 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     assert_select "input[value='Unsaved bond survives error.']"
   end
 
-  test "Character View shows Edit link only to character owner and GM, and renders empty Traits and Bonds lists" do
+  test "Character View shows Edit link only to character owner and GM, and renders trait summary and empty Bonds" do
     sign_in_as(@alice)
     get character_path(@bram)
     assert_response :success
     assert_select "header a[href='#{edit_character_path(@bram)}']", text: /Edit/
-    assert_select "#traits_character_#{@bram.id} p", text: "No traits set."
+    assert_select "#traits_character_#{@bram.id} p", text: /31 years old\. Has an athletic physique/
     assert_select "#bonds_character_#{@bram.id} p", text: "No bonds set."
 
     get character_path(@lyra)
@@ -343,14 +355,14 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     # Creation accepts boundary values 3 and 18
     assert_difference -> { @party.characters.count }, 1 do
       post party_characters_path(@party), params: {
-        character: {
+        character: DEFAULT_TRAIT_PARAMS.merge(
           name: "Boundary MinMax",
           body_base: 3,
           agility_base: 18,
           control_base: 3,
           stamina_max: 4,
           gold: 100
-        }
+        )
       }
     end
 
@@ -428,68 +440,90 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "creating a character with custom traits ignores blank rows and renders them on show" do
+  test "creating a character requires age and all 8 default traits" do
     sign_in_as(@alice)
 
-    assert_difference -> { CharacterTrait.count }, 2 do
+    assert_no_difference -> { @party.characters.count } do
       post party_characters_path(@party), params: {
         character: {
-          name: "Nova Chen",
+          name: "Missing Traits",
           body_base: 10,
           agility_base: 12,
           control_base: 14,
           stamina_max: 4,
-          gold: 100,
-          character_traits_attributes: {
-            "0" => { label: "", value: "" },
-            "1" => { label: "Origin", value: "Orbital Dock 7" },
-            "2" => { label: "Quirk", value: "Hums in zero-G" }
-          }
-        }
-      }
-    end
-
-    nova = @party.characters.find_by!(name: "Nova Chen")
-    assert_redirected_to character_path(nova)
-    follow_redirect!
-    assert_response :success
-
-    assert_select "section#traits_character_#{nova.id}" do
-      assert_select "ul li", text: /Origin.*Orbital Dock 7/
-      assert_select "ul li", text: /Quirk.*Hums in zero-G/
-    end
-  end
-
-  test "invalid character creation preserves unsaved custom trait rows and validates partial rows" do
-    sign_in_as(@alice)
-
-    assert_no_difference -> { CharacterTrait.count } do
-      post party_characters_path(@party), params: {
-        character: {
-          name: "Nova Chen",
-          body_base: 10,
-          agility_base: 12,
-          control_base: 14,
-          stamina_max: 4,
-          gold: 100,
-          character_traits_attributes: {
-            "0" => { label: "Origin", value: "Orbital Dock 7" },
-            "1" => { label: "Scar", value: "" }
-          }
+          gold: 100
         }
       }
     end
 
     assert_response :unprocessable_entity
-    assert_select "[role='alert']", text: /Character traits value can't be blank/
-    assert_select "input[value='Origin']"
+    assert_select "[role='alert']", text: /Age can't be blank/
+    assert_select "[role='alert']", text: /Physique can't be blank/
+  end
+
+  test "creating a character with custom traits ignores blank rows and renders them value-only on show" do
+    sign_in_as(@alice)
+
+    assert_difference -> { CharacterTrait.count }, 2 do
+      post party_characters_path(@party), params: {
+        character: DEFAULT_TRAIT_PARAMS.merge(
+          name: "Nova Chen",
+          body_base: 10,
+          agility_base: 12,
+          control_base: 14,
+          stamina_max: 4,
+          gold: 100,
+          character_traits_attributes: {
+            "0" => { value: "" },
+            "1" => { label: "Origin", value: "Orbital Dock 7" },
+            "2" => { value: "Hums in zero-G." }
+          }
+        )
+      }
+    end
+
+    nova = @party.characters.find_by!(name: "Nova Chen")
+    assert_equal [ [ "Custom", "Orbital Dock 7." ], [ "Custom", "Hums in zero-G." ] ],
+      nova.character_traits.pluck(:label, :value)
+    assert_redirected_to character_path(nova)
+    follow_redirect!
+    assert_response :success
+
+    assert_select "section#traits_character_#{nova.id}" do
+      assert_select "p", text: /25 years old\. Has a towering physique/
+      assert_select "ul li", text: "Orbital Dock 7."
+      assert_select "ul li", text: "Hums in zero-G."
+    end
+  end
+
+  test "invalid character creation preserves unsaved custom trait rows and validates value length" do
+    sign_in_as(@alice)
+
+    assert_no_difference -> { CharacterTrait.count } do
+      post party_characters_path(@party), params: {
+        character: DEFAULT_TRAIT_PARAMS.merge(
+          name: "   ",
+          body_base: 10,
+          agility_base: 12,
+          control_base: 14,
+          stamina_max: 4,
+          gold: 100,
+          character_traits_attributes: {
+            "0" => { value: "Orbital Dock 7" },
+            "1" => { value: "x" * 81 }
+          }
+        )
+      }
+    end
+
+    assert_response :unprocessable_entity
+    assert_select "[role='alert']", text: /Character traits value is too long/
     assert_select "input[value='Orbital Dock 7']"
-    assert_select "input[value='Scar']"
   end
 
   test "editing character updates, adds, and removes custom traits" do
-    origin = @bram.character_traits.create!(label: "Origin", value: "Dock 4")
-    scar = @bram.character_traits.create!(label: "Scar", value: "Left cheek")
+    origin = @bram.character_traits.create!(value: "Dock 4")
+    scar = @bram.character_traits.create!(value: "Left cheek")
     sign_in_as(@alice)
 
     get edit_character_path(@bram)
@@ -506,15 +540,15 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
         stamina_max: @bram.stamina_max,
         gold: @bram.gold,
         character_traits_attributes: {
-          "0" => { id: origin.id, label: "Origin", value: "Dock 9", _destroy: "0" },
-          "1" => { id: scar.id, label: scar.label, value: scar.value, _destroy: "1" },
-          "2" => { label: "Callsign", value: "Brick", _destroy: "0" }
+          "0" => { id: origin.id, value: "Dock 9", _destroy: "0" },
+          "1" => { id: scar.id, value: scar.value, _destroy: "1" },
+          "2" => { value: "Brick", _destroy: "0" }
         }
       }
     }
 
     assert_redirected_to character_path(@bram)
-    assert_equal [ [ "Origin", "Dock 9" ], [ "Callsign", "Brick" ] ],
+    assert_equal [ [ "Custom", "Dock 9." ], [ "Custom", "Brick." ] ],
       @bram.character_traits.reload.pluck(:label, :value)
   end
 end

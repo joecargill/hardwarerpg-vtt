@@ -11,7 +11,7 @@ class InventoryTest < ActiveSupport::TestCase
   end
 
   test "character automatically gets a 10-slot pack and an installed cyberware container" do
-    torin = @party.characters.create!(name: "Torin")
+    torin = @party.characters.create!(Character.roll_profile.merge(name: "Torin"))
     assert_not_nil torin.pack
     assert_not_nil torin.installed_cyberware
     assert_equal 10, torin.capacity

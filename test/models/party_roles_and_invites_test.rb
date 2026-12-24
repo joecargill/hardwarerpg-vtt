@@ -32,17 +32,17 @@ class PartyRolesAndInvitesTest < ActiveSupport::TestCase
   end
 
   test "build_character_for assigns player and leaves game master characters unassigned" do
-    player_char = @iron_lanterns.build_character_for(user: @bob, name: "Kael")
+    player_char = @iron_lanterns.build_character_for(user: @bob, **Character.roll_profile.merge(name: "Kael"))
     player_char.save!
     assert_equal @bob, player_char.user
 
-    gm_char = @iron_lanterns.build_character_for(user: @gm, name: "Barkiss")
+    gm_char = @iron_lanterns.build_character_for(user: @gm, **Character.roll_profile.merge(name: "Barkiss"))
     gm_char.save!
     assert_nil gm_char.user
     assert gm_char.unassigned?
 
     assert_raises(ArgumentError) do
-      @iron_lanterns.build_character_for(user: @outsider, name: "Intruder")
+      @iron_lanterns.build_character_for(user: @outsider, **Character.roll_profile.merge(name: "Intruder"))
     end
   end
 

@@ -52,22 +52,33 @@ class CharacterProfileTest < ActiveSupport::TestCase
     assert_equal 3, bram.control
   end
 
-  test "trait_list_items and bond_list_items format age, traits, and ordered bonds" do
-    bram = characters(:bram)
-    bram.update!(
-      age: 31,
-      physique: "Athletic",
-      virtue: "Honorable"
+  test "age and all 8 default traits are required" do
+    party = parties(:iron_lanterns)
+    character = party.build_character_for(
+      user: users(:alice),
+      name: "Incomplete",
+      body_base: 10,
+      agility_base: 10,
+      control_base: 10,
+      stamina_max: 4,
+      gold: 100
     )
-    bram.character_bonds.create!(description: "  Protects Lyra.  ", position: 1)
+
+    assert_not character.valid?
+    assert_equal [ "can't be blank" ], character.errors[:age]
+    Character::Traits::TRAITS.each do |trait|
+      assert_includes character.errors[trait], "can't be blank"
+    end
+  end
+
+  test "custom_trait_list_items and bond_list_items strip whitespace and ensure trailing period" do
+    bram = characters(:bram)
+    bram.character_traits.create!(value: "  Orbital Dock 7  ", position: 0)
+    bram.character_traits.create!(value: "  Already punctuated.  ", position: 1)
+    bram.character_bonds.create!(description: "  Protects Lyra  ", position: 1)
     bram.character_bonds.create!(description: "  Owes Fixer Rook.  ", position: 0)
 
-    assert_equal [
-      [ "Age", "31", true ],
-      [ "Physique", "Athletic", false ],
-      [ "Virtue", "Honorable", false ]
-    ], bram.trait_list_items
-
+    assert_equal [ "Orbital Dock 7.", "Already punctuated." ], bram.custom_trait_list_items
     assert_equal [ "Owes Fixer Rook.", "Protects Lyra." ], bram.bond_list_items
   end
 
@@ -77,6 +88,8 @@ class CharacterProfileTest < ActiveSupport::TestCase
     [ 3, 18 ].each do |valid_value|
       character = party.build_character_for(
         user: users(:alice),
+        **Character.roll_traits,
+        age: 25,
         name: "Valid #{valid_value}",
         body_base: valid_value,
         agility_base: valid_value,
@@ -93,6 +106,8 @@ class CharacterProfileTest < ActiveSupport::TestCase
     [ 2, 19 ].each do |invalid_value|
       character = party.build_character_for(
         user: users(:alice),
+        **Character.roll_traits,
+        age: 25,
         name: "Invalid #{invalid_value}",
         body_base: invalid_value,
         agility_base: invalid_value,
@@ -137,31 +152,30 @@ class CharacterProfileTest < ActiveSupport::TestCase
     assert bram.valid?, "Expected body_max=19 to remain valid: #{bram.errors.full_messages.join(', ')}"
   end
 
-  test "custom traits normalize, validate, order, and appear in trait_list_items" do
+  test "custom traits normalize, enforce fixed Custom label, order, and appear in custom_trait_list_items" do
     bram = characters(:bram)
-    bram.update!(physique: "Athletic")
 
-    second = bram.character_traits.create!(label: "  Origin  ", value: "  Orbital Dock 7  ", position: 2)
-    first = bram.character_traits.create!(label: "Callsign", value: "Spark", position: 1)
+    second = bram.character_traits.create!(label: "Origin", value: "  Orbital Dock 7  ", position: 2)
+    first = bram.character_traits.create!(value: "Spark.", position: 1)
 
-    assert_equal "Origin", second.label
-    assert_equal "Orbital Dock 7", second.value
+    assert_equal "Custom", second.label
+    assert_equal "Custom", first.label
+    assert_equal "Orbital Dock 7.", second.value
+    assert_equal "Spark.", first.value
     assert_equal [ first, second ], bram.character_traits.reload.to_a
 
     assert_equal [
-      [ "Physique", "Athletic", false ],
-      [ "Callsign", "Spark", false ],
-      [ "Origin", "Orbital Dock 7", false ]
-    ], bram.trait_list_items
+      "Spark.",
+      "Orbital Dock 7."
+    ], bram.custom_trait_list_items
 
     too_long = "x" * 81
-    invalid = bram.character_traits.build(label: too_long, value: too_long)
+    invalid = bram.character_traits.build(value: too_long)
     assert_not invalid.valid?
-    assert_includes invalid.errors[:label], "is too long (maximum is 80 characters)"
     assert_includes invalid.errors[:value], "is too long (maximum is 80 characters)"
   end
 
-  test "nested custom traits ignore blank new rows, validate partial rows, and touch character and party" do
+  test "nested custom traits ignore blank new rows, validate cleared persisted rows, and touch character and party" do
     bram = characters(:bram)
     party = bram.party
     original_party_updated_at = party.updated_at
@@ -169,32 +183,26 @@ class CharacterProfileTest < ActiveSupport::TestCase
     travel 2.seconds do
       assert bram.update_profile(
         character_traits_attributes: [
-          { label: "", value: "" },
-          { label: "Accent", value: "Belter" }
+          { value: "" },
+          { value: "   " },
+          { value: "Belter accent" }
         ]
       )
     end
 
     assert_equal 1, bram.character_traits.count
     trait = bram.character_traits.first
+    assert_equal "Custom", trait.label
+    assert_equal "Belter accent.", trait.value
     assert_operator party.reload.updated_at, :>, original_party_updated_at
-
-    # Partial new row fails validation
-    assert_not bram.update_profile(
-      character_traits_attributes: [
-        { label: "Scar", value: "" }
-      ]
-    )
-    assert_includes bram.errors.full_messages, "Character traits value can't be blank"
-    bram.reload
 
     # Clearing persisted row without _destroy fails validation
     assert_not bram.update_profile(
       character_traits_attributes: [
-        { id: trait.id, label: "", value: "Belter" }
+        { id: trait.id, value: "" }
       ]
     )
-    assert_includes bram.errors.full_messages, "Character traits label can't be blank"
+    assert_includes bram.errors.full_messages, "Character traits value can't be blank"
     bram.reload
 
     # Destroying persisted row removes it and touches party
@@ -224,7 +232,7 @@ class CharacterProfileTest < ActiveSupport::TestCase
       )
     end
 
-    assert_equal [ "Debtor to Syndicate" ], bram.character_bonds.reload.map(&:description)
+    assert_equal [ "Debtor to Syndicate." ], bram.character_bonds.reload.map(&:description)
     assert_operator party.reload.updated_at, :>, original_party_updated_at
 
     too_long = bram.character_bonds.build(description: "a" * 301)

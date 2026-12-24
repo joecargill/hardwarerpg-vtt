@@ -115,7 +115,7 @@ class CharactersController < ApplicationController
       params.require(:character).permit(
         *PROFILE_ATTRIBUTES,
         :gold,
-        character_traits_attributes: %i[ id label value position _destroy ],
+        character_traits_attributes: %i[ id value position _destroy ],
         character_bonds_attributes: %i[ id description position _destroy ]
       )
     end
@@ -123,7 +123,7 @@ class CharactersController < ApplicationController
     def update_character_params
       params.require(:character).permit(
         *PROFILE_ATTRIBUTES,
-        character_traits_attributes: %i[ id label value position _destroy ],
+        character_traits_attributes: %i[ id value position _destroy ],
         character_bonds_attributes: %i[ id description position _destroy ]
       )
     end

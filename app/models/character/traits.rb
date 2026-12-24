@@ -23,10 +23,10 @@ module Character::Traits
 
     normalizes(*TRAITS, with: ->(value) { value.to_s.strip.presence })
 
-    validates :age, numericality: { only_integer: true, greater_than_or_equal_to: 1, less_than_or_equal_to: 999 }, allow_nil: true
+    validates :age, presence: true, numericality: { only_integer: true, greater_than_or_equal_to: 1, less_than_or_equal_to: 999, allow_blank: true }
 
     TRAITS.each do |trait|
-      validates trait, length: { maximum: 80 }, allow_blank: true
+      validates trait, presence: true, length: { maximum: 80 }
     end
   end
 
@@ -51,18 +51,12 @@ module Character::Traits
     end
   end
 
-  def trait_list_items
-    items = []
-    items << [ "Age", age.to_s, true ] if age.present?
-    filled_traits.each do |trait, value|
-      items << [ trait.humanize, value, false ]
-    end
-    character_traits.each do |custom_trait|
-      next if custom_trait.marked_for_destruction? || custom_trait.label.blank? || custom_trait.value.blank?
+  def custom_trait_list_items
+    character_traits.filter_map do |custom_trait|
+      next if custom_trait.marked_for_destruction? || custom_trait.value.blank?
 
-      items << [ custom_trait.label, custom_trait.value, false ]
+      custom_trait.value
     end
-    items
   end
 
   def bond_list_items
@@ -75,7 +69,7 @@ module Character::Traits
 
   private
     def blank_character_trait?(attributes)
-      attributes["id"].blank? && attributes["label"].blank? && attributes["value"].blank?
+      attributes["id"].blank? && attributes["value"].blank?
     end
 
     def blank_character_bond?(attributes)

@@ -11,7 +11,7 @@ class CharacterBondsTest < ApplicationSystemTestCase
     within("[aria-label='Bonds']") do
       click_button "Add Bond"
       bond_inputs = all("[data-nested-fields-target='container'] input[type='text']")
-      bond_inputs[0].fill_in with: "Owes Fixer Rook."
+      bond_inputs[0].fill_in with: "Owes Fixer Rook"
 
       click_button "Add Bond"
       bond_inputs = all("[data-nested-fields-target='container'] input[type='text']")
