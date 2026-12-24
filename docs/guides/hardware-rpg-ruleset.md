@@ -74,6 +74,12 @@ This guide captures ruleset mechanics from `../hardwarerpg` that are essential f
 - **Pack-Scoped Movement:** Players and GMs can move or swap Wounds, Strain, and Fatigue within their character's own Pack (for example, to organize slots), but cannot move them into Petty or other containers. They also shift automatically when adding or toggling a **bulky** (2-slot) item requires contiguous space.
 - **Fatigue & Healing:** Fatigue has no severity, source, or effect text; multiple Fatigue entries can accumulate in a Pack and count toward the 10-slot limit (`Encumbered` / `effective_stamina = 0` at 10/10). The **Healing** menu on the character sheet supports **Rest** (restores underlying Stamina even while Encumbered), **Sleep** (clears all Fatigue and restores Stamina), and **Recovery** (advances Wounds/Strain, clears Fatigue, optionally restores lost Attributes, and automatically deducts Hospital/Rehab creds).
 - **Wound & Strain Recovery:** Each condition requires `severity × 7` recovery points (`1 pt/day` at **Home** = `severity` weeks; `7 pts/day` in **Hospital** at `200 cr/day` for Wounds or **Rehab** at `100 cr/day` for Strain = `severity` days). Settings can be mixed across rest sessions, and conditions are automatically removed from the Pack once fully recovered.
+- **Post-Recovery Stat Improvement Rolls:** When a character finishes recovering and reaches `0` Wounds (or `0` Strains) via Recovery, Terminal automatically rolls and applies a stat improvement (`Character::RecoveryImprovement`) using the highest severity recovered in that cycle (`Superficial (1)` has no effect; manual deletions bypass improvement rolls) and reports the applicable condition, rolls made, and result in the modal:
+  - **Minor (`2–3`):** Roll `1d6`; if higher than Max Stamina, take the new result.
+  - **Serious (`4–5`):** Wound rolls `1d6` (`1–3` BOD, `4–6` AGL) then `3d6` vs Base (`+1`, max `18`). Strain rolls `3d6` vs Base CTL (`+1`, max `18`).
+  - **Major (`6–7`):** Roll `2d6`; if higher than Max Stamina, take the new result.
+  - **Critical (`8–9`):** Wound rolls `1d6` (`1–3` BOD, `4–6` AGL) then `3d6` vs Base (`+1d6`, max `18`). Strain rolls `3d6` vs Base CTL (`+1d6`, max `18`).
+  - **Lethal (`10+`):** Roll `3d6`; if higher than Max Stamina, take the new result.
 - **Severity, Source, and Effects:**
   - **Wound (`Wound (X)`):** Severity `1..12`, Source is `Gunshot`, `Cutting`, or `Crushing`.
   - **Strain (`Strain (X)`):** Severity `1..12`, Source is always `Stress`.

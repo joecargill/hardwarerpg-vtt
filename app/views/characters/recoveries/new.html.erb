@@ -39,6 +39,7 @@
 
     <%= form_with url: character_recovery_path(@character),
           method: :post,
+          data: { keep_dialog_open: "true" },
           class: "space-y-4" do |f| %>
       <div class="space-y-2">
         <% [

@@ -6,8 +6,17 @@ class Characters::RecoveriesController < ApplicationController
   end
 
   def create
-    result = perform_recovery
-    redirect_to @character, notice: recovery_summary_notice(result), status: :see_other
+    @recovery_result = perform_recovery
+
+    if turbo_frame_request?
+      if @recovery_result.improvement_results.any? || @recovery_result.superficial_only_completions.any?
+        render :summary
+      else
+        render html: helpers.turbo_frame_tag("item_editor_frame")
+      end
+    else
+      redirect_to @character, notice: recovery_summary_notice(@recovery_result), status: :see_other
+    end
   rescue ArgumentError, ActiveRecord::RecordInvalid => e
     message = e.respond_to?(:record) && e.record ? e.record.errors.full_messages.to_sentence : e.message
     if turbo_frame_request?
@@ -66,8 +75,9 @@ class Characters::RecoveriesController < ApplicationController
       parts << "restored Attributes" if result.attributes_restored
       parts << "spent #{result.creds_spent} creds" if result.creds_spent.positive?
 
-      return "Rested — no changes needed." if parts.empty?
+      base_notice = parts.empty? ? "Rested — no changes needed." : "#{parts.to_sentence.upcase_first}."
+      return base_notice if result.improvement_results.empty?
 
-      "#{parts.to_sentence.upcase_first}."
+      "#{base_notice} #{result.improvement_results.map(&:message).join(' ')}"
     end
 end
