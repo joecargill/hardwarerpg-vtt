@@ -135,9 +135,13 @@ module Character::Recovery
     fatigue_cleared = 0
     recovered_wounds = []
     recovered_strains = []
+    recovered_wound_scars = []
+    recovered_strain_scars = []
     completed_wound_cycle_severity = nil
     completed_strain_cycle_severity = nil
     improvement_results = []
+    completed_wound_scar = nil
+    completed_strain_scar = nil
     superficial_only_completions = []
     stamina_restored = false
     attributes_restored = false
@@ -149,32 +153,66 @@ module Character::Recovery
       pack.items.active.conditions.order(:slot_position, :id).each do |condition|
         severity = condition.condition_value
         was_wound = condition.wound?
+        source = condition.condition_source
+        scar_description = "#{condition.condition_source_label}: #{condition.condition_injury}"
         next unless condition.advance_recovery!(days: days_count, treatment: normalized_treatment)
+
+        scar = if severity >= Character::RecoveryImprovement::IMPROVEMENT_SEVERITY_RANGE.min
+          scars.create!(
+            condition_kind: was_wound ? "wound" : "strain",
+            condition_source: source,
+            description: scar_description
+          )
+        end
 
         if was_wound
           recovered_wounds << severity
+          recovered_wound_scars << { severity: severity, scar: scar } if scar
         else
           recovered_strains << severity
+          recovered_strain_scars << { severity: severity, scar: scar } if scar
         end
       end
 
       if recovered_wounds.any?
-        cycle_peak = [ peak_recovered_wound_severity, *recovered_wounds ].compact.max
+        best_new = recovered_wound_scars.max_by { |entry| entry[:severity] }
+        if peak_recovered_wound_severity.nil? || (best_new && best_new[:severity] > peak_recovered_wound_severity)
+          cycle_peak = best_new ? best_new[:severity] : recovered_wounds.max
+          cycle_peak_scar = best_new&.dig(:scar)
+        else
+          cycle_peak = peak_recovered_wound_severity
+          cycle_peak_scar = peak_recovered_wound_scar
+        end
+
         if pack.items.active.wounds.none?
           completed_wound_cycle_severity = cycle_peak
+          completed_wound_scar = cycle_peak_scar
           self.peak_recovered_wound_severity = nil
+          self.peak_recovered_wound_scar = nil
         else
           self.peak_recovered_wound_severity = cycle_peak
+          self.peak_recovered_wound_scar = cycle_peak_scar
         end
       end
 
       if recovered_strains.any?
-        cycle_peak = [ peak_recovered_strain_severity, *recovered_strains ].compact.max
+        best_new = recovered_strain_scars.max_by { |entry| entry[:severity] }
+        if peak_recovered_strain_severity.nil? || (best_new && best_new[:severity] > peak_recovered_strain_severity)
+          cycle_peak = best_new ? best_new[:severity] : recovered_strains.max
+          cycle_peak_scar = best_new&.dig(:scar)
+        else
+          cycle_peak = peak_recovered_strain_severity
+          cycle_peak_scar = peak_recovered_strain_scar
+        end
+
         if pack.items.active.strains.none?
           completed_strain_cycle_severity = cycle_peak
+          completed_strain_scar = cycle_peak_scar
           self.peak_recovered_strain_severity = nil
+          self.peak_recovered_strain_scar = nil
         else
           self.peak_recovered_strain_severity = cycle_peak
+          self.peak_recovered_strain_scar = cycle_peak_scar
         end
       end
 
@@ -195,18 +233,24 @@ module Character::Recovery
       save!
 
       [
-        [ "wound", completed_wound_cycle_severity ],
-        [ "strain", completed_strain_cycle_severity ]
-      ].each do |kind, peak_severity|
+        [ "wound", completed_wound_cycle_severity, completed_wound_scar ],
+        [ "strain", completed_strain_cycle_severity, completed_strain_scar ]
+      ].each do |kind, peak_severity, peak_scar|
         next if peak_severity.nil?
 
         if peak_severity >= Character::RecoveryImprovement::IMPROVEMENT_SEVERITY_RANGE.min
-          improvement_results << Character::RecoveryImprovement.apply!(
+          result = Character::RecoveryImprovement.apply!(
             character: self,
             condition_kind: kind,
             severity: peak_severity,
+            condition_description: peak_scar&.description,
             rng: rng
           )
+          if result.outcome == :increased && peak_scar.present?
+            actual_delta = result.new_value - result.previous_value
+            peak_scar.record_stat_gain!(stat: result.target_stat, delta: actual_delta) if actual_delta != 0
+          end
+          improvement_results << result
         else
           superficial_only_completions << kind
         end

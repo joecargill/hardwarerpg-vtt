@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_185703) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_193228) do
   create_table "character_bonds", force: :cascade do |t|
     t.integer "character_id", null: false
     t.string "description", null: false
@@ -19,6 +19,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_185703) do
     t.datetime "updated_at", null: false
     t.index ["character_id", "position"], name: "index_character_bonds_on_character_id_and_position"
     t.index ["character_id"], name: "index_character_bonds_on_character_id"
+  end
+
+  create_table "character_scars", force: :cascade do |t|
+    t.integer "character_id", null: false
+    t.string "condition_kind", null: false
+    t.string "condition_source", null: false
+    t.string "description", null: false
+    t.string "stat_gain_stat"
+    t.integer "stat_gain_delta"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["character_id"], name: "index_character_scars_on_character_id"
   end
 
   create_table "character_traits", force: :cascade do |t|
@@ -60,7 +72,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_185703) do
     t.string "vice", null: false
     t.integer "peak_recovered_wound_severity"
     t.integer "peak_recovered_strain_severity"
+    t.integer "peak_recovered_wound_scar_id"
+    t.integer "peak_recovered_strain_scar_id"
     t.index ["party_id"], name: "index_characters_on_party_id"
+    t.index ["peak_recovered_strain_scar_id"], name: "index_characters_on_peak_recovered_strain_scar_id"
+    t.index ["peak_recovered_wound_scar_id"], name: "index_characters_on_peak_recovered_wound_scar_id"
     t.index ["user_id"], name: "index_characters_on_user_id"
   end
 
@@ -177,7 +193,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_185703) do
   end
 
   add_foreign_key "character_bonds", "characters"
+  add_foreign_key "character_scars", "characters"
   add_foreign_key "character_traits", "characters"
+  add_foreign_key "characters", "character_scars", column: "peak_recovered_strain_scar_id", on_delete: :nullify
+  add_foreign_key "characters", "character_scars", column: "peak_recovered_wound_scar_id", on_delete: :nullify
   add_foreign_key "characters", "parties"
   add_foreign_key "characters", "users", on_delete: :nullify
   add_foreign_key "containers", "parties"

@@ -8,6 +8,9 @@ class Character < ApplicationRecord
   belongs_to :user, optional: true
   has_one :pack, -> { where(kind: "pack") }, as: :owner, class_name: "Container", dependent: :destroy, inverse_of: :owner
   has_one :installed_cyberware, -> { where(kind: "cyberware") }, as: :owner, class_name: "Container", dependent: :destroy, inverse_of: :owner
+  has_many :scars, -> { order(:created_at, :id) }, class_name: "CharacterScar", dependent: :destroy, inverse_of: :character
+  belongs_to :peak_recovered_wound_scar, class_name: "CharacterScar", optional: true
+  belongs_to :peak_recovered_strain_scar, class_name: "CharacterScar", optional: true
 
   scope :unassigned, -> { where(user_id: nil) }
 
@@ -118,9 +121,9 @@ class Character < ApplicationRecord
     Item.transaction do
       condition.destroy!
       if was_wound && peak_recovered_wound_severity.present? && pack.items.active.wounds.none?
-        update!(peak_recovered_wound_severity: nil)
+        update!(peak_recovered_wound_severity: nil, peak_recovered_wound_scar: nil)
       elsif !was_wound && peak_recovered_strain_severity.present? && pack.items.active.strains.none?
-        update!(peak_recovered_strain_severity: nil)
+        update!(peak_recovered_strain_severity: nil, peak_recovered_strain_scar: nil)
       end
     end
   end
