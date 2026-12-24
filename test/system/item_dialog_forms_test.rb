@@ -234,4 +234,45 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
     assert_equal @bram.installed_cyberware, implant_c.reload.container
     assert_equal @bram.pack, implant_a.reload.container
   end
+
+  test "opening a modal dialog locks background page scroll until closed" do
+    sign_in_as(@user)
+    visit party_path(@party)
+
+    initial_scroll_styles = evaluate_script(<<~JS)
+      [
+        getComputedStyle(document.documentElement).overflowY,
+        getComputedStyle(document.body).overflowY
+      ]
+    JS
+    assert_not_equal "hidden", initial_scroll_styles[0]
+    assert_not_equal "hidden", initial_scroll_styles[1]
+
+    first("a[aria-label='Add item to slot 1']").click
+    assert_selector "dialog#item_editor_dialog[open]"
+
+    locked_scroll_styles = evaluate_script(<<~JS)
+      [
+        getComputedStyle(document.documentElement).overflowY,
+        getComputedStyle(document.body).overflowY,
+        getComputedStyle(document.documentElement).overscrollBehaviorY,
+        getComputedStyle(document.body).overscrollBehaviorY
+      ]
+    JS
+    assert_equal %w[ hidden hidden none none ], locked_scroll_styles
+
+    within("dialog#item_editor_dialog") do
+      click_button "Cancel"
+    end
+    assert_no_selector "dialog#item_editor_dialog[open]"
+
+    restored_scroll_styles = evaluate_script(<<~JS)
+      [
+        getComputedStyle(document.documentElement).overflowY,
+        getComputedStyle(document.body).overflowY
+      ]
+    JS
+    assert_not_equal "hidden", restored_scroll_styles[0]
+    assert_not_equal "hidden", restored_scroll_styles[1]
+  end
 end

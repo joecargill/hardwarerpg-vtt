@@ -116,6 +116,7 @@
 
   .dialog-shell:modal {
     inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    overflow-y: auto;
     overscroll-behavior: contain;
   }
 
@@ -123,6 +124,7 @@
     background-color: rgb(0 0 0 / 0.6);
     overflow: hidden;
     overscroll-behavior: contain;
+    touch-action: none;
   }
 
   .item-form-dialog {

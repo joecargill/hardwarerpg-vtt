@@ -1,6 +1,13 @@
 @layer base {
   html {
     accent-color: var(--ds-accent);
+    scrollbar-gutter: stable;
+  }
+
+  html:has(dialog:modal),
+  html:has(dialog:modal) body {
+    overflow: hidden;
+    overscroll-behavior: none;
   }
 
   body {
