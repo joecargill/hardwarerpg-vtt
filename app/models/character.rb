@@ -3,6 +3,7 @@ class Character < ApplicationRecord
   include Character::Stats
   include Character::Traits
   include Character::Recovery
+  include Character::Deprivation
 
   belongs_to :party, touch: true, inverse_of: :characters
   belongs_to :user, optional: true

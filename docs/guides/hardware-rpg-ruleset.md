@@ -18,6 +18,7 @@ This guide captures ruleset mechanics from `../hardwarerpg` that are essential f
   - Rolled as `1d6` at character creation.
   - Has **Current and Max only** (no `Base`).
   - Represents ability to avoid damage and endure stress, not physical health.
+  - While the character is **Deprived** (see §5), resting cannot recover Stamina.
   - When all 10 Pack slots are occupied (`inventory_full?`), `effective_stamina` drops to `0` until a slot is freed.
 - **Status Alerts (Priority Order):**
   - Character and Party headers display the highest-priority active status alert:
@@ -72,6 +73,7 @@ This guide captures ruleset mechanics from `../hardwarerpg` that are essential f
 
 - **Wounds**, **Strain**, and **Fatigue** occupy 1 Pack slot each and fill in normal top-down order (`first_available_slot`, slot 1 onward).
 - **Pack-Scoped Movement:** Players and GMs can move or swap Wounds, Strain, and Fatigue within their character's own Pack (for example, to organize slots), but cannot move them into Petty or other containers. They also shift automatically when adding or toggling a **bulky** (2-slot) item requires contiguous space.
+- **Deprived:** A character lacking a crucial need (food, rest, air) is Deprived. In Terminal it is a manual character status (`characters.deprived`, toggled on the character sheet via `Characters::DeprivationsController`), not a Pack item and not part of `Item::Conditionable`. While Deprived, **Rest**, **Sleep**, and **Recovery** restore no Stamina, **Sleep**/**Recovery** clear no Fatigue, and **Recovery** restores no Attributes; Wounds and Strain still advance and Recovery creds are still charged. Stamina from other sources (manual steppers, Stimpak) is unaffected. Nothing sets or clears Deprived automatically, and the "one Fatigue per day Deprived" rule is not automated.
 - **Fatigue & Healing:** Fatigue has no severity, source, or effect text; multiple Fatigue entries can accumulate in a Pack and count toward the 10-slot limit (`Encumbered` / `effective_stamina = 0` at 10/10). The **Healing** menu on the character sheet supports **Rest** (restores underlying Stamina even while Encumbered), **Sleep** (clears all Fatigue and restores Stamina), and **Recovery** (advances Wounds/Strain, clears Fatigue, optionally restores lost Attributes, and automatically deducts Hospital/Rehab creds).
 - **Wound & Strain Recovery:** Each condition requires `severity × 7` recovery points (`1 pt/day` at **Home** = `severity` weeks; `7 pts/day` in **Hospital** at `200 cr/day` for Wounds or **Rehab** at `100 cr/day` for Strain = `severity` days). Settings can be mixed across rest sessions, and conditions are automatically removed from the Pack once fully recovered.
 - **Post-Recovery Stat Improvement Rolls:** When a character finishes recovering and reaches `0` Wounds (or `0` Strains) via Recovery, Terminal automatically rolls and applies a stat improvement (`Character::RecoveryImprovement`) using the highest severity recovered in that cycle (`Superficial (1)` has no effect; manual deletions bypass improvement rolls) and reports the applicable condition, rolls made, and result in the modal:

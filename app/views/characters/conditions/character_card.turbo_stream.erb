@@ -12,6 +12,10 @@
     <%= render "characters/stats", character: @character %>
   <% end %>
 
+  <%= turbo_stream.replace dom_id(@character, :deprivation) do %>
+    <%= render "characters/deprivation_toggle", character: @character %>
+  <% end %>
+
   <%= turbo_stream.replace dom_id(@character, :status_alert) do %>
     <%= render "characters/status_alert", character: @character, id: dom_id(@character, :status_alert), banner_on_mobile: true %>
   <% end %>

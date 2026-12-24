@@ -25,8 +25,12 @@
           </div>
         </div>
 
-        <% if character.status_alert.present? %>
+        <% if character.status_alert.present? || character.deprived? %>
           <div class="flex shrink-0 items-center gap-2 text-right">
+            <% if character.deprived? %>
+              <span class="inline-flex shrink-0 items-center rounded-inner border border-line-strong bg-ink px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-wider text-surface"
+                    data-character-deprived>Deprived</span>
+            <% end %>
             <%= render "characters/status_alert", character: character %>
           </div>
         <% end %>
