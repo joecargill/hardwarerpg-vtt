@@ -72,12 +72,13 @@ This guide captures ruleset mechanics from `../hardwarerpg` that are essential f
 
 - **Wounds**, **Strain**, and **Fatigue** occupy 1 Pack slot each and fill in normal top-down order (`first_available_slot`, slot 1 onward).
 - **Pack-Scoped Movement:** Players and GMs can move or swap Wounds, Strain, and Fatigue within their character's own Pack (for example, to organize slots), but cannot move them into Petty or other containers. They also shift automatically when adding or toggling a **bulky** (2-slot) item requires contiguous space.
-- **Fatigue & Rest:** Fatigue has no severity, source, or effect text; multiple Fatigue entries can accumulate in a Pack and count toward the 10-slot limit (`Encumbered` / `effective_stamina = 0` at 10/10). Clicking **Rest** on the character sheet permanently clears all active Fatigue entries while leaving Wounds, Strain, and normal items untouched.
+- **Fatigue & Healing:** Fatigue has no severity, source, or effect text; multiple Fatigue entries can accumulate in a Pack and count toward the 10-slot limit (`Encumbered` / `effective_stamina = 0` at 10/10). The **Healing** menu on the character sheet supports **Rest** (restores underlying Stamina even while Encumbered), **Sleep** (clears all Fatigue and restores Stamina), and **Recovery** (advances Wounds/Strain, clears Fatigue, optionally restores lost Attributes, and automatically deducts Hospital/Rehab creds).
+- **Wound & Strain Recovery:** Each condition requires `severity × 7` recovery points (`1 pt/day` at **Home** = `severity` weeks; `7 pts/day` in **Hospital** at `200 cr/day` for Wounds or **Rehab** at `100 cr/day` for Strain = `severity` days). Settings can be mixed across rest sessions, and conditions are automatically removed from the Pack once fully recovered.
 - **Severity, Source, and Effects:**
   - **Wound (`Wound (X)`):** Severity `1..12`, Source is `Gunshot`, `Cutting`, or `Crushing`.
   - **Strain (`Strain (X)`):** Severity `1..12`, Source is always `Stress`.
   - Severity + Source map to the `../hardwarerpg/playtest/wounds-and-strain.md` Severity/Effect table (`Superficial` 1, `Minor` 2–3, `Serious` 4–5, `Major` 6–7, `Critical` 8–9, `Lethal` 10+).
-  - **VTT Scope:** Effects are displayed as reference text only (not mechanically applied by the app). Wound recovery tables and 1d8 wound locations are intentionally omitted.
+  - **VTT Scope:** Effects are displayed as reference text only (not mechanically applied by the app). 1d8 wound locations are omitted.
 
 ---
 

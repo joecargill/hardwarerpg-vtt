@@ -2,6 +2,7 @@ class Character < ApplicationRecord
   include GoldHolder
   include Character::Stats
   include Character::Traits
+  include Character::Recovery
 
   belongs_to :party, touch: true, inverse_of: :characters
   belongs_to :user, optional: true
@@ -111,7 +112,17 @@ class Character < ApplicationRecord
   end
 
   def remove_condition!(item_id)
-    pack.items.active.conditions.find(item_id).destroy!
+    condition = pack.items.active.conditions.find(item_id)
+    was_wound = condition.wound?
+
+    Item.transaction do
+      condition.destroy!
+      if was_wound && peak_recovered_wound_severity.present? && pack.items.active.wounds.none?
+        update!(peak_recovered_wound_severity: nil)
+      elsif !was_wound && peak_recovered_strain_severity.present? && pack.items.active.strains.none?
+        update!(peak_recovered_strain_severity: nil)
+      end
+    end
   end
 
   def fatigue_count

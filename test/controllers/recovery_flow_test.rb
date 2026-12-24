@@ -1,0 +1,71 @@
+require "test_helper"
+
+class RecoveryFlowTest < ActionDispatch::IntegrationTest
+  setup do
+    @alice = users(:alice)
+    @bob = users(:bob)
+    @gm = users(:gm)
+    @bram = characters(:bram)
+  end
+
+  test "owner and GM can open recovery modal, perform quick rests, and record extended recovery" do
+    sign_in_as(@alice)
+
+    get new_character_recovery_path(@bram)
+    assert_response :success
+    assert_select "h2", "Healing"
+
+    @bram.update!(stamina: 2)
+    post character_recovery_path(@bram), params: { mode: "short_rest" }
+    assert_redirected_to character_path(@bram)
+    assert_equal @bram.stamina_max, @bram.reload.stamina
+
+    wound = @bram.add_condition!(:wound, value: 3, source: "gunshot")
+    @bram.add_fatigue!
+    @bram.update!(gold: 500)
+
+    post character_recovery_path(@bram), params: {
+      mode: "extended",
+      treatment: "hospital",
+      duration: 2,
+      unit: "days"
+    }
+    assert_redirected_to character_path(@bram)
+    assert_equal 0, @bram.reload.fatigue_count
+    assert_equal 100, @bram.gold
+    assert_equal 14, wound.reload.recovery_progress
+
+    # Condition detail modal shows recovery progress
+    get character_condition_path(@bram, wound)
+    assert_response :success
+    assert_select "p", /1w at home · 1d in Hospital/
+  end
+
+  test "insufficient creds in turbo frame returns 422 with inline alert" do
+    sign_in_as(@alice)
+    @bram.update!(gold: 50)
+
+    post character_recovery_path(@bram),
+         params: { mode: "extended", treatment: "hospital", duration: 1, unit: "days" },
+         headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :unprocessable_entity
+    assert_select "[role='alert']", /Not enough creds/
+  end
+
+  test "other players cannot open or submit recovery for another player's character" do
+    sign_in_as(@bob)
+
+    get new_character_recovery_path(@bram)
+    assert_redirected_to character_path(@bram)
+
+    @bram.add_fatigue!
+    post character_recovery_path(@bram), params: { mode: "nights_rest" }
+    assert_redirected_to character_path(@bram)
+    assert_equal 1, @bram.reload.fatigue_count
+
+    sign_in_as(@gm)
+    post character_recovery_path(@bram), params: { mode: "nights_rest" }
+    assert_redirected_to character_path(@bram)
+    assert_equal 0, @bram.reload.fatigue_count
+  end
+end

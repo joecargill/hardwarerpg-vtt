@@ -3,6 +3,10 @@ module Item::Conditionable
 
   CONDITION_KINDS = %w[ wound strain ].freeze
   CONDITION_VALUE_RANGE = (1..12).freeze
+  RECOVERY_POINTS_PER_WEEK = 7
+  RECOVERY_TREATMENTS = %w[ home hospital therapy ].freeze
+  TREATMENT_COSTS = { "home" => 0, "hospital" => 200, "therapy" => 100 }.freeze
+  TREATMENT_LABELS = { "home" => "Home", "hospital" => "Hospital", "therapy" => "Rehab" }.freeze
 
   WOUND_SOURCES = %w[ gunshot cutting crushing ].freeze
   STRAIN_SOURCES = %w[ stress ].freeze
@@ -98,6 +102,7 @@ module Item::Conditionable
     scope :strains, -> { where(condition_kind: "strain") }
 
     before_validation :normalize_condition_source
+    before_validation :reset_recovery_progress_for_non_conditions
 
     validates :condition_kind, inclusion: { in: CONDITION_KINDS }, allow_nil: true
     validates :condition_value, numericality: { only_integer: true, in: CONDITION_VALUE_RANGE }, if: :condition?
@@ -105,6 +110,7 @@ module Item::Conditionable
     validates :condition_source, inclusion: { in: WOUND_SOURCES }, if: :wound?
     validates :condition_source, inclusion: { in: STRAIN_SOURCES }, if: :strain?
     validates :condition_source, absence: true, unless: :condition?
+    validates :recovery_progress, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
 
     validate :condition_only_in_character_pack
     validate :condition_cannot_be_petty_or_bulky
@@ -162,6 +168,68 @@ module Item::Conditionable
     condition_table_row&.dig(:effect)
   end
 
+  def recovery_points_required
+    condition? ? condition_value.to_i * RECOVERY_POINTS_PER_WEEK : 0
+  end
+
+  def recovery_points_remaining
+    [ recovery_points_required - recovery_progress.to_i, 0 ].max
+  end
+
+  def recovery_rate_for(treatment)
+    mode = treatment.to_s
+    return RECOVERY_POINTS_PER_WEEK if wound? && mode == "hospital"
+    return RECOVERY_POINTS_PER_WEEK if strain? && mode == "therapy"
+
+    1
+  end
+
+  def recovery_days_remaining(treatment = "home")
+    return 0 unless condition?
+
+    (recovery_points_remaining.to_f / recovery_rate_for(treatment)).ceil
+  end
+
+  def recovery_progress_percent
+    return 0 if recovery_points_required.zero?
+
+    ((recovery_progress.to_f / recovery_points_required) * 100).round.clamp(0, 100)
+  end
+
+  def recovery_remaining_label(treatment = "home")
+    days = recovery_days_remaining(treatment)
+    return "0d" if days <= 0
+
+    if treatment.to_s == "home" || (wound? && treatment.to_s == "therapy") || (strain? && treatment.to_s == "hospital")
+      weeks, rem_days = days.divmod(RECOVERY_POINTS_PER_WEEK)
+      if weeks.positive? && rem_days.positive?
+        "#{weeks}w #{rem_days}d"
+      elsif weeks.positive?
+        "#{weeks}w"
+      else
+        "#{rem_days}d"
+      end
+    else
+      "#{days}d"
+    end
+  end
+
+  def advance_recovery!(days:, treatment: "home")
+    raise ArgumentError, "Only Wounds and Strains track recovery" unless condition?
+
+    step = days.to_i
+    raise ArgumentError, "Days must be positive" if step <= 0
+
+    new_progress = recovery_progress.to_i + (step * recovery_rate_for(treatment))
+    if new_progress >= recovery_points_required
+      destroy!
+      true
+    else
+      update!(recovery_progress: new_progress)
+      false
+    end
+  end
+
   def update_condition!(value: nil, source: nil)
     unless condition?
       errors.add(:base, "Only Wounds and Strains have a value")
@@ -169,7 +237,13 @@ module Item::Conditionable
     end
 
     attributes = {}
-    attributes[:condition_value] = value unless value.nil?
+    unless value.nil?
+      attributes[:condition_value] = value
+      if value.to_i >= CONDITION_VALUE_RANGE.min
+        max_progress = [ value.to_i * RECOVERY_POINTS_PER_WEEK - 1, 0 ].max
+        attributes[:recovery_progress] = max_progress if recovery_progress.to_i > max_progress
+      end
+    end
     attributes[:condition_source] = source unless source.nil? || strain?
     update!(attributes)
   end
@@ -185,7 +259,7 @@ module Item::Conditionable
     end
 
     new_value = (condition_value.to_i + delta.to_i).clamp(CONDITION_VALUE_RANGE.min, CONDITION_VALUE_RANGE.max)
-    update!(condition_value: new_value)
+    update_condition!(value: new_value)
   end
 
   private
@@ -197,6 +271,10 @@ module Item::Conditionable
       elsif condition_source.present?
         self.condition_source = condition_source.to_s.strip.downcase
       end
+    end
+
+    def reset_recovery_progress_for_non_conditions
+      self.recovery_progress = 0 unless condition?
     end
 
     def condition_table_row

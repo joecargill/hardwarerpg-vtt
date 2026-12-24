@@ -31,7 +31,7 @@ class FatigueAndRestFlowTest < ActionDispatch::IntegrationTest
     2.times { @bram.add_fatigue! }
     wound = @bram.add_condition!(:wound, value: 2, source: "cutting")
 
-    post character_rest_path(@bram)
+    post character_recovery_path(@bram), params: { mode: "nights_rest" }
     assert_redirected_to character_path(@bram)
     assert_equal 0, @bram.reload.fatigue_count
     assert Item.exists?(wound.id)
@@ -65,7 +65,7 @@ class FatigueAndRestFlowTest < ActionDispatch::IntegrationTest
       delete character_fatigue_path(@bram, fatigue)
     end
 
-    post character_rest_path(@bram)
+    post character_recovery_path(@bram), params: { mode: "nights_rest" }
     assert_redirected_to character_path(@bram)
     assert_equal 1, @bram.reload.fatigue_count
   end
@@ -76,7 +76,7 @@ class FatigueAndRestFlowTest < ActionDispatch::IntegrationTest
     post character_fatigues_path(@bram)
     assert_equal 1, @bram.reload.fatigue_count
 
-    post character_rest_path(@bram)
+    post character_recovery_path(@bram), params: { mode: "nights_rest" }
     assert_equal 0, @bram.reload.fatigue_count
   end
 

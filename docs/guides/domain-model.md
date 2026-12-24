@@ -33,7 +33,7 @@ Quick reference for the core domain models and rules in **Hardware RPG VTT**. Se
   - Automatically creates two owned containers via `after_create :create_default_containers!`:
     - `has_one :pack` (`kind: "pack"`, `capacity: 10`)
     - `has_one :installed_cyberware` (`kind: "cyberware"`, internal `capacity: 30` — never displayed or exposed to players)
-  - Supports free-to-carry **petty items** (`petty: true`, `slot_position: nil`, `bulky: false`; mutually exclusive with Bulky, restricted to `gear` and `consumable`, no other tags), top-down pack-movable **Wound** and **Strain** conditions (`add_condition!` / `update_condition!` / `remove_condition!`, values `1..12`), pack-movable **Fatigue** entries (`add_fatigue!` / `remove_fatigue!` / `rest!`), and player adoption/unassignment (`adopt_by!`, `unassign!`).
+  - Supports free-to-carry **petty items** (`petty: true`, `slot_position: nil`, `bulky: false`; mutually exclusive with Bulky, restricted to `gear` and `consumable`, no other tags), top-down pack-movable **Wound** and **Strain** conditions (`add_condition!` / `update_condition!` / `remove_condition!`, values `1..12`, `recovery_progress` tracking), pack-movable **Fatigue** entries (`add_fatigue!` / `remove_fatigue!` / `rest!`), unified Recovery (`Character::Recovery#short_rest!`, `nights_rest!`, `recover!`), and player adoption/unassignment (`adopt_by!`, `unassign!`).
   - `effective_stamina` returns `0` when all 10 pack slots are full (`inventory_full?`) and restores the underlying `stamina` once a slot is freed.
   - `status_alert` (`Character::Stats#status_alert`) returns the highest-priority condition alert (`Dead` for `BOD = 0` > `Cyberpsychosis` for `CTL = 0` > `Paralyzed` for `AGL = 0` > `Encumbered` for full 10/10 inventory > `Exposed` for `Stamina = 0`).
   - `max_stat("control")` subtracts `installed_cyberware_count` from `control_max` (clamped at `>= 0`), and `can_install_cyberware?` requires `max_stat("control") > 0` (installing cyberware is blocked once Max CTL reaches `0`).
@@ -55,7 +55,7 @@ Quick reference for the core domain models and rules in **Hardware RPG VTT**. Se
     - `protection`: independent `armor_option` and/or `buffer_option` (`1..3` base or `+1..+3` bonus, stored as `armor_kind`/`armor_value` and `buffer_kind`/`buffer_value`).
     - `consumable`: `uses` / `uses_max` (`1..999`).
     - `cyberware`: multi-select `cyberware_subtypes` (`utility`, `weapon`, `protection`, `trigger` with `trigger_die_sides` and `trigger_effect`).
-  - Conditions (`wound` / `strain`) store `condition_kind`, `condition_value` (`1..12`), and `condition_source` (`gunshot`/`cutting`/`crushing` for wounds; `stress` for strain), exposing `condition_tier`, `condition_injury`, and `condition_effect`.
+  - Conditions (`wound` / `strain`) store `condition_kind`, `condition_value` (`1..12`), `condition_source` (`gunshot`/`cutting`/`crushing` for wounds; `stress` for strain), and normalized `recovery_progress` (`condition_value * 7` points required), exposing `condition_tier`, `condition_injury`, `condition_effect`, and `advance_recovery!`.
   - Fatigue (`fatigue: true`) occupies 1 Pack slot with no severity, source, tags, or traits, and clears all active Fatigue entries on `Character#rest!`.
   - Uses optimistic locking (`lock_version`).
 

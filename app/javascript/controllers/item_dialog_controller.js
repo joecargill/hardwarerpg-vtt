@@ -8,6 +8,9 @@ export default class extends Controller {
   open() {
     if (!this.frameTarget.querySelector("[data-item-dialog-content]")) {
       this.clearFrame()
+      if (this.element.open) {
+        this.element.close()
+      }
       return
     }
 

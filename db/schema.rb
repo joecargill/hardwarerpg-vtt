@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_185407) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_185703) do
   create_table "character_bonds", force: :cascade do |t|
     t.integer "character_id", null: false
     t.string "description", null: false
@@ -58,6 +58,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_185407) do
     t.string "clothing", null: false
     t.string "virtue", null: false
     t.string "vice", null: false
+    t.integer "peak_recovered_wound_severity"
+    t.integer "peak_recovered_strain_severity"
     t.index ["party_id"], name: "index_characters_on_party_id"
     t.index ["user_id"], name: "index_characters_on_user_id"
   end
@@ -116,6 +118,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_185407) do
     t.string "buffer_kind"
     t.integer "buffer_value"
     t.boolean "fatigue", default: false, null: false
+    t.integer "recovery_progress", default: 0, null: false
     t.index ["container_id", "slot_position"], name: "index_items_on_active_container_slot", unique: true, where: "trashed_at IS NULL AND slot_position IS NOT NULL"
     t.index ["container_id"], name: "index_items_on_container_id"
     t.index ["party_id"], name: "index_items_on_party_id"

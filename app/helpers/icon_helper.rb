@@ -267,4 +267,23 @@ module IconHelper
       )
     end
   end
+
+  def healing_icon(classes: "h-3.5 w-3.5")
+    tag.svg(class: classes, viewBox: "0 0 24 24", fill: "currentColor", aria: { hidden: true }) do
+      tag.path(
+        d: "M10.75 8.5a.75.75 0 01.75-.75h1a.75.75 0 01.75.75v2.25h2.25a.75.75 0 01.75.75v1a.75.75 0 01-.75.75h-2.25v2.25a.75.75 0 01-.75.75h-1a.75.75 0 01-.75-.75v-2.25H8.5a.75.75 0 01-.75-.75v-1a.75.75 0 01.75-.75h2.25V8.5z"
+      ) + tag.path(
+        d: "M17.6 6.4A8 8 0 004 13M6.4 17.6A8 8 0 0020 11",
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-width": "2",
+        "stroke-linecap": "round"
+      ) + tag.path(
+        d: "M1.8 12.2h4.4L4 15.8l-2.2-3.6zm16-.4h4.4L20 8.2l-2.2 3.6z",
+        stroke: "currentColor",
+        "stroke-width": "0.6",
+        "stroke-linejoin": "round"
+      )
+    end
+  end
 end
