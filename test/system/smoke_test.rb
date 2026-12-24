@@ -67,4 +67,41 @@ class SmokeTest < ApplicationSystemTestCase
     assert_text "Kira Vance joined The Iron Lanterns."
     assert_text "Kira Vance"
   end
+
+  test "character form enforces 3..18 bounds on base attributes for create and edit" do
+    sign_in_as(users(:alice))
+    visit new_party_character_path(parties(:iron_lanterns))
+
+    %w[ body_base agility_base control_base ].each do |attr|
+      input = find("input[name='character[#{attr}]']")
+      assert_equal "3", input["min"]
+      assert_equal "18", input["max"]
+    end
+
+    fill_in "Character Name", with: "Boundary Runner"
+    fill_in "Base BOD", with: "3"
+    fill_in "Base AGL", with: "18"
+    fill_in "Base CTL", with: "3"
+    fill_in "Max Stamina", with: "4"
+    fill_in "Creds", with: "100"
+    click_button "Create Character"
+
+    assert_text "Boundary Runner joined The Iron Lanterns."
+    character = Character.find_by!(name: "Boundary Runner")
+
+    visit edit_character_path(character)
+    %w[ body_base agility_base control_base ].each do |attr|
+      input = find("input[name='character[#{attr}]']")
+      assert_equal "3", input["min"]
+      assert_equal "18", input["max"]
+    end
+
+    fill_in "Base BOD", with: "18"
+    fill_in "Base CTL", with: "18"
+    click_button "Save Changes"
+
+    assert_text "Boundary Runner updated."
+    assert_equal 18, character.reload.body_base
+    assert_equal 18, character.control_base
+  end
 end

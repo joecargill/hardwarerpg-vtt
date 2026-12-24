@@ -69,4 +69,70 @@ class CharacterProfileTest < ActiveSupport::TestCase
 
     assert_equal [ "Owes Fixer Rook.", "Protects Lyra." ], bram.bond_list_items
   end
+
+  test "base attributes enforce 3d6 bounds (3..18) while *_max remains independent" do
+    party = parties(:iron_lanterns)
+
+    [ 3, 18 ].each do |valid_value|
+      character = party.build_character_for(
+        user: users(:alice),
+        name: "Valid #{valid_value}",
+        body_base: valid_value,
+        agility_base: valid_value,
+        control_base: valid_value,
+        stamina_max: 4,
+        gold: 100
+      )
+      assert character.valid?, "Expected #{valid_value} to be valid: #{character.errors.full_messages.join(', ')}"
+      assert_equal valid_value, character.body_max
+      assert_equal valid_value, character.agility_max
+      assert_equal valid_value, character.control_max
+    end
+
+    [ 2, 19 ].each do |invalid_value|
+      character = party.build_character_for(
+        user: users(:alice),
+        name: "Invalid #{invalid_value}",
+        body_base: invalid_value,
+        agility_base: invalid_value,
+        control_base: invalid_value,
+        stamina_max: 4,
+        gold: 100
+      )
+      assert_not character.valid?
+      assert character.errors[:body_base].any?
+      assert character.errors[:agility_base].any?
+      assert character.errors[:control_base].any?
+      assert_empty character.errors[:body_max]
+      assert_empty character.errors[:agility_max]
+      assert_empty character.errors[:control_max]
+      assert_empty character.errors[:body]
+      assert_empty character.errors[:agility]
+      assert_empty character.errors[:control]
+    end
+
+    # Existing record: out-of-range base attributes fail without corrupting *_max or current stats
+    bram = characters(:bram)
+    bram.update!(body: 10, body_max: 14, agility: 11, agility_max: 11, control: 9, control_max: 9)
+
+    [ 2, 19 ].each do |invalid_value|
+      assert_not bram.update_profile(body_base: invalid_value, agility_base: invalid_value, control_base: invalid_value)
+      assert bram.errors[:body_base].any?
+      assert bram.errors[:agility_base].any?
+      assert bram.errors[:control_base].any?
+      assert_equal 14, bram.body_max
+      assert_equal 10, bram.body
+      assert_equal 11, bram.agility_max
+      assert_equal 11, bram.agility
+      assert_equal 9, bram.control_max
+      assert_equal 9, bram.control
+      bram.reload
+    end
+
+    # *_max can exceed 18 independently of the 3..18 base attribute cap (e.g. Full Body Conversion)
+    bram.body_base = 18
+    bram.body_max = 19
+    bram.body = 19
+    assert bram.valid?, "Expected body_max=19 to remain valid: #{bram.errors.full_messages.join(', ')}"
+  end
 end

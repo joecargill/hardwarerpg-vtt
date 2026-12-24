@@ -894,7 +894,7 @@ class InventoryTest < ActiveSupport::TestCase
   end
 
   test "swapping a bulky cyberware item into an occupied slot of a full installed cyberware container treats it as 1 slot" do
-    @bram.update!(control_base: Container::CYBERWARE_CAPACITY, control_max: Container::CYBERWARE_CAPACITY, control: Container::CYBERWARE_CAPACITY)
+    @bram.update!(control_max: Container::CYBERWARE_CAPACITY, control: Container::CYBERWARE_CAPACITY)
     Container::CYBERWARE_CAPACITY.times do |slot|
       @bram.installed_cyberware.add_item!(
         name: "Implant #{slot}",
@@ -944,7 +944,7 @@ class InventoryTest < ActiveSupport::TestCase
   end
 
   test "installed cyberware allows up to 30 items and never exposes internal capacity in validation errors" do
-    @bram.update!(control_base: Container::CYBERWARE_CAPACITY + 1, control_max: Container::CYBERWARE_CAPACITY + 1, control: Container::CYBERWARE_CAPACITY + 1)
+    @bram.update!(control_max: Container::CYBERWARE_CAPACITY + 1, control: Container::CYBERWARE_CAPACITY + 1)
     30.times do |slot|
       @bram.installed_cyberware.add_item!(
         name: "Implant #{slot}",
@@ -1055,7 +1055,7 @@ class InventoryTest < ActiveSupport::TestCase
   end
 
   test "install_cyberware! installs multiple items atomically and rolls back when exceeding Max CTL or capacity" do
-    @bram.update!(control_base: 2, control_max: 2, control: 2)
+    @bram.update!(control_max: 2, control: 2)
     implant_a = @bram.pack.add_item!(name: "Implant A", slot_position: 0, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
     implant_b = @bram.pack.add_item!(name: "Implant B", slot_position: 1, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
     implant_c = @car.add_item!(name: "Implant C", slot_position: 0, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
@@ -1074,7 +1074,7 @@ class InventoryTest < ActiveSupport::TestCase
     assert_equal 0, @bram.max_stat("control")
 
     # Exceeding hidden 30-slot ceiling rolls back the entire batch
-    @bram.update!(control_base: Container::CYBERWARE_CAPACITY + 2, control_max: Container::CYBERWARE_CAPACITY + 2, control: Container::CYBERWARE_CAPACITY + 2)
+    @bram.update!(control_max: Container::CYBERWARE_CAPACITY + 2, control: Container::CYBERWARE_CAPACITY + 2)
     27.times do |i|
       @bram.installed_cyberware.add_item!(name: "Filler #{i}", item_category: "cyberware", cyberware_subtypes: %w[ utility ])
     end

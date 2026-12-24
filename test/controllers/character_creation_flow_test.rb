@@ -30,9 +30,9 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     assert_select "h1", text: "New Character"
     assert_select "button[data-action='click->character-form#rollAll']", text: /Roll All/
     assert_select "input[name='character[name]'][required]"
-    assert_select "input[name='character[body_base]'][required]"
-    assert_select "input[name='character[agility_base]'][required]"
-    assert_select "input[name='character[control_base]'][required]"
+    assert_select "input[name='character[body_base]'][required][min='3'][max='18']"
+    assert_select "input[name='character[agility_base]'][required][min='3'][max='18']"
+    assert_select "input[name='character[control_base]'][required][min='3'][max='18']"
     assert_select "input[name='character[stamina_max]'][required]"
     assert_select "input[name='character[gold]'][required]"
     assert_select "input[name='character[age]']"
@@ -217,6 +217,9 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     get edit_character_path(@bram)
     assert_response :success
     assert_select "h1", text: "Edit Character"
+    assert_select "input[name='character[body_base]'][required][min='3'][max='18']"
+    assert_select "input[name='character[agility_base]'][required][min='3'][max='18']"
+    assert_select "input[name='character[control_base]'][required][min='3'][max='18']"
     assert_select "button[data-action='click->character-form#rollAll']", count: 0
     assert_select "p", text: /reduces Max CTL/, count: 0
 
@@ -296,5 +299,96 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     assert_response :not_found
     patch character_path(@bram), params: { character: { name: "Intruder" } }
     assert_response :not_found
+  end
+
+  test "character creation and editing enforce 3d6 base attribute bounds (3..18)" do
+    sign_in_as(@alice)
+
+    # Creation accepts boundary values 3 and 18
+    assert_difference -> { @party.characters.count }, 1 do
+      post party_characters_path(@party), params: {
+        character: {
+          name: "Boundary MinMax",
+          body_base: 3,
+          agility_base: 18,
+          control_base: 3,
+          stamina_max: 4,
+          gold: 100
+        }
+      }
+    end
+
+    boundary_char = @party.characters.find_by!(name: "Boundary MinMax")
+    assert_redirected_to character_path(boundary_char)
+    assert_equal 3, boundary_char.body_base
+    assert_equal 18, boundary_char.agility_base
+    assert_equal 3, boundary_char.control_base
+
+    # Creation rejects 2 and 19 with 422 and single field errors
+    [
+      [ 2, "must be greater than or equal to 3" ],
+      [ 19, "must be less than or equal to 18" ]
+    ].each do |invalid_val, expected_msg|
+      assert_no_difference -> { @party.characters.count } do
+        post party_characters_path(@party), params: {
+          character: {
+            name: "Out Of Bounds",
+            body_base: invalid_val,
+            agility_base: invalid_val,
+            control_base: invalid_val,
+            stamina_max: 4,
+            gold: 100
+          }
+        }
+      end
+
+      assert_response :unprocessable_entity
+      assert_select "[role='alert']", text: /Base BOD #{expected_msg}/
+      assert_select "[role='alert']", text: /Base AGL #{expected_msg}/
+      assert_select "[role='alert']", text: /Base CTL #{expected_msg}/
+      assert_select "[role='alert']", text: /max/, count: 0
+    end
+
+    # Editing accepts boundary values 3 and 18
+    patch character_path(@bram), params: {
+      character: {
+        name: @bram.name,
+        body_base: 3,
+        agility_base: 18,
+        control_base: 18,
+        stamina_max: @bram.stamina_max,
+        gold: @bram.gold
+      }
+    }
+    assert_redirected_to character_path(@bram)
+    @bram.reload
+    assert_equal 3, @bram.body_base
+    assert_equal 18, @bram.agility_base
+    assert_equal 18, @bram.control_base
+
+    # Editing rejects 2 and 19 without corrupting stored max/current stats
+    [
+      [ 2, "must be greater than or equal to 3" ],
+      [ 19, "must be less than or equal to 18" ]
+    ].each do |invalid_val, expected_msg|
+      patch character_path(@bram), params: {
+        character: {
+          name: @bram.name,
+          body_base: invalid_val,
+          agility_base: invalid_val,
+          control_base: invalid_val,
+          stamina_max: @bram.stamina_max,
+          gold: @bram.gold
+        }
+      }
+      assert_response :unprocessable_entity
+      assert_select "[role='alert']", text: /Base BOD #{expected_msg}/
+      assert_select "[role='alert']", text: /Base AGL #{expected_msg}/
+      assert_select "[role='alert']", text: /Base CTL #{expected_msg}/
+      @bram.reload
+      assert_equal 3, @bram.body_max
+      assert_equal 18, @bram.agility_max
+      assert_equal 18, @bram.control_max
+    end
   end
 end
