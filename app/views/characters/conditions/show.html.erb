@@ -98,6 +98,25 @@
       </p>
     </div>
 
+    <%
+      skilled_treatment = is_strain ? "therapy" : "hospital"
+      skilled_label = is_strain ? "in Rehab" : "in Hospital"
+    %>
+    <div class="space-y-2 border-t border-line pt-3">
+      <div class="flex items-center justify-between gap-2">
+        <span class="field-label">Recovery Progress</span>
+        <span class="font-mono text-xs font-semibold text-ink">
+          <%= @condition.recovery_progress %> / <%= @condition.recovery_points_required %> pts
+        </span>
+      </div>
+      <div class="h-2 w-full overflow-hidden border border-line-strong bg-surface">
+        <div class="h-full bg-accent" style="width: <%= @condition.recovery_progress_percent %>%"></div>
+      </div>
+      <p class="font-mono text-[11px] text-ink-muted">
+        <%= @condition.recovery_remaining_label("home") %> at home · <%= @condition.recovery_days_remaining(skilled_treatment) %>d <%= skilled_label %>
+      </p>
+    </div>
+
     <% if can_manage %>
       <footer class="flex items-center justify-center border-t border-line pt-4">
         <%= button_to character_condition_path(@character, @condition),

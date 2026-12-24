@@ -34,7 +34,7 @@ Rails.application.routes.draw do
     resources :stats, only: :update, module: :characters, param: :name
     resources :conditions, only: %i[ new show create update destroy ], module: :characters
     resources :fatigues, only: %i[ show create destroy ], module: :characters
-    resource :rest, only: :create, module: :characters
+    resource :recovery, only: %i[ new create ], module: :characters
   end
 
   resources :containers, only: [] do

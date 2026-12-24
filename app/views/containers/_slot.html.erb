@@ -42,6 +42,13 @@
                 <p class="mt-0.5 truncate pl-5 text-[11px] leading-tight opacity-85 <%= tone_class %>">
                   <%= slot.item.condition_injury %>
                 </p>
+                <% if slot.item.recovery_progress.positive? %>
+                  <div class="mt-1 pl-5 pr-1">
+                    <div class="h-1 w-full overflow-hidden bg-line/30">
+                      <div class="h-full bg-accent" style="width: <%= slot.item.recovery_progress_percent %>%"></div>
+                    </div>
+                  </div>
+                <% end %>
               </div>
             </div>
       <% if can_manage %>
