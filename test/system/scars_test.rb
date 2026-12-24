@@ -67,7 +67,7 @@ class ScarsTest < ApplicationSystemTestCase
 
     metrics = evaluate_script(<<~JS)
       ["Traits", "Bonds", "Scars"].map((section) => {
-        const container = document.querySelector(`section[aria-label="${section}"] > div`);
+        const container = document.querySelector(`section[aria-label="${section}"] [data-scroll-fade-target="content"]`);
         const style = getComputedStyle(container);
         return {
           section,
@@ -97,7 +97,7 @@ class ScarsTest < ApplicationSystemTestCase
 
     mid_fades = evaluate_script(<<~JS)
       (() => {
-        const el = document.querySelector('section[aria-label="Scars"] > div');
+        const el = document.querySelector('section[aria-label="Scars"] [data-scroll-fade-target="content"]');
         el.scrollTop = Math.floor((el.scrollHeight - el.clientHeight) / 2);
         el.dispatchEvent(new Event("scroll"));
         return { top: el.dataset.scrollFadeTop || null, bottom: el.dataset.scrollFadeBottom || null };
@@ -107,7 +107,7 @@ class ScarsTest < ApplicationSystemTestCase
 
     bottom_fades = evaluate_script(<<~JS)
       (() => {
-        const el = document.querySelector('section[aria-label="Scars"] > div');
+        const el = document.querySelector('section[aria-label="Scars"] [data-scroll-fade-target="content"]');
         el.scrollTop = el.scrollHeight;
         el.dispatchEvent(new Event("scroll"));
         return { top: el.dataset.scrollFadeTop || null, bottom: el.dataset.scrollFadeBottom || null };
@@ -117,7 +117,7 @@ class ScarsTest < ApplicationSystemTestCase
 
     cyberware_fades = evaluate_script(<<~JS)
       (() => {
-        const el = document.querySelector('#installed_cyberware_character_#{@bram.id} [data-controller="scroll-fade"]');
+        const el = document.querySelector('#installed_cyberware_character_#{@bram.id} [data-scroll-fade-target="content"]');
         const initial = {
           scrollHeight: el.scrollHeight,
           clientHeight: el.clientHeight,
@@ -139,5 +139,141 @@ class ScarsTest < ApplicationSystemTestCase
     assert_nil cyberware_fades["initial"]["top"]
     assert_equal "true", cyberware_fades["initial"]["bottom"]
     assert_equal({ "top" => "true", "bottom" => nil }, cyberware_fades["afterScroll"])
+    assert_no_selector '[data-scroll-fade-target="toggleButton"]'
+  end
+
+  test "mobile view expands overflowing scars and cyberware (> 4 rows) with toggle button instead of scrolling" do
+    @bram.update!(control_base: 18, control_max: 18, control: 18)
+    8.times do |idx|
+      @bram.installed_cyberware.add_item!(
+        name: "Implant #{idx + 1}",
+        item_category: "cyberware",
+        cyberware_subtypes: %w[ utility ]
+      )
+    end
+    12.times do |idx|
+      @bram.scars.create!(
+        condition_kind: "wound",
+        condition_source: "gunshot",
+        description: "Gunshot: Scar #{idx + 1}"
+      )
+    end
+
+    sign_in_as(@user)
+    current_window.resize_to(390, 844)
+    visit character_path(@bram)
+
+    # 8 cyberware items = 4 rows in 2-column mobile grid: fits without overflow or toggle button
+    assert_no_selector "#installed_cyberware_character_#{@bram.id} [data-scroll-fade-target='toggleButton']"
+
+    # Adding 2 more cyberware items = 5 rows: overflows on mobile with bottom fade and Show more button
+    2.times do |idx|
+      @bram.installed_cyberware.add_item!(
+        name: "Implant #{idx + 9}",
+        item_category: "cyberware",
+        cyberware_subtypes: %w[ utility ]
+      )
+    end
+    visit character_path(@bram)
+
+    cyberware_selector = "#installed_cyberware_character_#{@bram.id}"
+    scars_selector = 'section[aria-label="Scars"]'
+
+    assert_selector "#{cyberware_selector} [data-scroll-fade-target='toggleButton']", text: "Show more"
+    assert_selector "#{scars_selector} [data-scroll-fade-target='toggleButton']", text: "Show more"
+
+    initial_state = evaluate_script(<<~JS)
+      [#{cyberware_selector.to_json}, #{scars_selector.to_json}].map((sel) => {
+        const el = document.querySelector(`${sel} [data-scroll-fade-target="content"]`);
+        const wrapper = document.querySelector(`${sel} [data-scroll-fade-target="toggleWrapper"]`);
+        const wrapperStyle = getComputedStyle(wrapper);
+        return {
+          sel,
+          overflowY: getComputedStyle(el).overflowY,
+          scrollHeight: el.scrollHeight,
+          clientHeight: el.clientHeight,
+          expanded: wrapper.dataset.overflowExpanded || null,
+          position: wrapperStyle.position,
+          backgroundImage: wrapperStyle.backgroundImage,
+          borderTopWidth: wrapperStyle.borderTopWidth
+        };
+      })
+    JS
+    initial_state.each do |entry|
+      assert_equal "hidden", entry["overflowY"]
+      assert_operator entry["scrollHeight"], :>, entry["clientHeight"]
+      assert_equal "false", entry["expanded"]
+      assert_equal "absolute", entry["position"]
+      assert_includes entry["backgroundImage"], "linear-gradient"
+    end
+    cyberware_initial = initial_state.find { |entry| entry["sel"] == cyberware_selector }
+    scars_initial = initial_state.find { |entry| entry["sel"] == scars_selector }
+    assert_equal "0px", cyberware_initial["borderTopWidth"]
+
+    find("#{cyberware_selector} [data-scroll-fade-target='toggleButton']").click
+    assert_selector "#{cyberware_selector} [data-scroll-fade-target='toggleButton'][aria-expanded='true']", text: "Show less"
+    cyberware_expanded = evaluate_script(<<~JS)
+      (() => {
+        const el = document.querySelector('#{cyberware_selector} [data-scroll-fade-target="content"]');
+        const wrapper = document.querySelector('#{cyberware_selector} [data-scroll-fade-target="toggleWrapper"]');
+        const wrapperStyle = getComputedStyle(wrapper);
+        return {
+          maxHeight: getComputedStyle(el).maxHeight,
+          scrollHeight: el.scrollHeight,
+          clientHeight: el.clientHeight,
+          expanded: wrapper.dataset.overflowExpanded || null,
+          position: wrapperStyle.position,
+          backgroundImage: wrapperStyle.backgroundImage
+        };
+      })()
+    JS
+    assert_equal "none", cyberware_expanded["maxHeight"]
+    assert_operator cyberware_expanded["clientHeight"], :>=, cyberware_expanded["scrollHeight"]
+    assert_operator cyberware_expanded["clientHeight"], :>, cyberware_initial["clientHeight"]
+    assert_equal "true", cyberware_expanded["expanded"]
+    assert_equal "static", cyberware_expanded["position"]
+    assert_equal "none", cyberware_expanded["backgroundImage"]
+
+    find("#{cyberware_selector} [data-scroll-fade-target='toggleButton']").click
+    assert_selector "#{cyberware_selector} [data-scroll-fade-target='toggleButton'][aria-expanded='false']", text: "Show more"
+    cyberware_recollapsed = evaluate_script(<<~JS)
+      (() => {
+        const el = document.querySelector('#{cyberware_selector} [data-scroll-fade-target="content"]');
+        const wrapper = document.querySelector('#{cyberware_selector} [data-scroll-fade-target="toggleWrapper"]');
+        return {
+          scrollHeight: el.scrollHeight,
+          clientHeight: el.clientHeight,
+          expanded: wrapper.dataset.overflowExpanded || null
+        };
+      })()
+    JS
+    assert_operator cyberware_recollapsed["scrollHeight"], :>, cyberware_recollapsed["clientHeight"]
+    assert_equal "false", cyberware_recollapsed["expanded"]
+
+    find("#{scars_selector} [data-scroll-fade-target='toggleButton']").click
+    assert_selector "#{scars_selector} [data-scroll-fade-target='toggleButton'][aria-expanded='true']", text: "Show less"
+    scars_expanded = evaluate_script(<<~JS)
+      (() => {
+        const el = document.querySelector('#{scars_selector} [data-scroll-fade-target="content"]');
+        const wrapper = document.querySelector('#{scars_selector} [data-scroll-fade-target="toggleWrapper"]');
+        const wrapperStyle = getComputedStyle(wrapper);
+        return {
+          maxHeight: getComputedStyle(el).maxHeight,
+          scrollHeight: el.scrollHeight,
+          clientHeight: el.clientHeight,
+          expanded: wrapper.dataset.overflowExpanded || null,
+          position: wrapperStyle.position,
+          backgroundImage: wrapperStyle.backgroundImage
+        };
+      })()
+    JS
+    assert_equal "none", scars_expanded["maxHeight"]
+    assert_operator scars_expanded["clientHeight"], :>=, scars_expanded["scrollHeight"]
+    assert_operator scars_expanded["clientHeight"], :>, scars_initial["clientHeight"]
+    assert_equal "true", scars_expanded["expanded"]
+    assert_equal "static", scars_expanded["position"]
+    assert_equal "none", scars_expanded["backgroundImage"]
+  ensure
+    current_window.resize_to(1400, 900)
   end
 end
