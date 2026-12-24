@@ -223,6 +223,34 @@
           </div>
         <% end %>
       </div>
+
+      <%# Custom Traits %>
+      <div data-controller="nested-fields" class="space-y-3 border-t border-line pt-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="card-title">Custom Traits</h3>
+            <p class="text-xs text-ink-muted">Add any extra traits, quirks, or background details.</p>
+          </div>
+          <button type="button"
+                  data-action="click->nested-fields#add"
+                  class="btn btn-secondary btn-sm shrink-0">
+            <%= plus_icon(classes: "h-4 w-4") %>
+            <span>Add Trait</span>
+          </button>
+        </div>
+
+        <div data-nested-fields-target="container" class="space-y-2.5">
+          <%= f.fields_for :character_traits do |trait_form| %>
+            <%= render "characters/custom_trait_fields", f: trait_form %>
+          <% end %>
+        </div>
+
+        <template data-nested-fields-target="template">
+          <%= f.fields_for :character_traits, CharacterTrait.new, child_index: "NEW_RECORD" do |trait_form| %>
+            <%= render "characters/custom_trait_fields", f: trait_form %>
+          <% end %>
+        </template>
+      </div>
     </section>
 
     <%# Bonds %>

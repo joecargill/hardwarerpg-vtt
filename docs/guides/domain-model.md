@@ -28,7 +28,7 @@ Quick reference for the core domain models and rules in **Hardware RPG VTT**. Se
   - Exposes `Party.create_with_game_master`, role helpers (`member?`, `game_master?`, `player?`), `build_character_for`, `generate_invite!`, `revoke_active_invite!`, `remove_player!`, `trashed_items`, and `create_container_from_preset!`.
 
 - **`Character`** (`app/models/character.rb`)
-  - Includes `GoldHolder`, `Character::Stats` (`body`, `agility`, `control` with `*_base` validated within `3..18` (`3d6` range), independent `*_max` (`>= 1`, able to exceed `18` via cyberware/items), and current stats, plus `stamina` with `stamina_max`; rolled as `3d6` for attributes and `1d6` for Stamina via `Character.roll_stats`), and `Character::Traits` (optional `age` rolled as `2d20+10`, 8 `d10` traits: `physique`, `skin`, `hair`, `face`, `speech`, `clothing`, `virtue`, `vice`, and `bond`).
+  - Includes `GoldHolder`, `Character::Stats` (`body`, `agility`, `control` with `*_base` validated within `3..18` (`3d6` range), independent `*_max` (`>= 1`, able to exceed `18` via cyberware/items), and current stats, plus `stamina` with `stamina_max`; rolled as `3d6` for attributes and `1d6` for Stamina via `Character.roll_stats`), and `Character::Traits` (optional `age` rolled as `2d20+10`, 8 `d10` traits: `physique`, `skin`, `hair`, `face`, `speech`, `clothing`, `virtue`, `vice`, ordered custom `character_traits` (`label`/`value`), and `bond`).
   - `belongs_to :party, touch: true` and optional `belongs_to :user`.
   - Automatically creates two owned containers via `after_create :create_default_containers!`:
     - `has_one :pack` (`kind: "pack"`, `capacity: 10`)

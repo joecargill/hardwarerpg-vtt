@@ -15,6 +15,9 @@ module Character::Traits
   }.freeze
 
   included do
+    has_many :character_traits, -> { ordered }, dependent: :destroy, inverse_of: :character
+    accepts_nested_attributes_for :character_traits, allow_destroy: true, reject_if: :blank_character_trait?
+
     normalizes(*TRAITS, :bond, with: ->(value) { value.to_s.strip.presence })
 
     validates :age, numericality: { only_integer: true, greater_than_or_equal_to: 1, less_than_or_equal_to: 999 }, allow_nil: true
@@ -53,10 +56,20 @@ module Character::Traits
     filled_traits.each do |trait, value|
       items << [ trait.humanize, value, false ]
     end
+    character_traits.each do |custom_trait|
+      next if custom_trait.marked_for_destruction? || custom_trait.label.blank? || custom_trait.value.blank?
+
+      items << [ custom_trait.label, custom_trait.value, false ]
+    end
     items
   end
 
   def bond_list_items
     bond.to_s.lines.map(&:strip).reject(&:blank?)
   end
+
+  private
+    def blank_character_trait?(attributes)
+      attributes["id"].blank? && attributes["label"].blank? && attributes["value"].blank?
+    end
 end
