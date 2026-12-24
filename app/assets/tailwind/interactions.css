@@ -9,13 +9,14 @@
 }
 
 [data-move-selected="true"] {
+  --slot-dash-color: transparent;
   outline: 2px solid var(--ds-accent);
   outline-offset: -2px;
   border-color: var(--ds-accent);
   background-color: var(--ds-selection-bg);
 }
 
-[data-moving="true"] [data-item-id]:not([data-move-selected="true"]):hover {
+[data-moving="true"] [data-item-id]:not([data-move-selected="true"]):not([data-item-condition="true"]):hover {
   border-color: var(--ds-line-strong);
 }
 
@@ -23,6 +24,7 @@
 [data-moving="true"] [data-drop-kind="slot"]:not([data-move-selected-zone="true"]):not([data-immovable-slot="true"]):hover > a,
 [data-drop-hover="true"][data-drop-kind="slot"] [data-item-id],
 [data-drop-hover="true"][data-drop-kind="slot"] > a {
+  --slot-dash-color: transparent;
   border-color: transparent;
 }
 
