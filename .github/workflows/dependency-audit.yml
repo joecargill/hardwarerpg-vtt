@@ -1,0 +1,195 @@
+name: Dependency Audit
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: dependency-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+
+      - name: Run dependency audits and sync tracking issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          ruby <<'RUBY'
+          require "digest"
+          require "json"
+          require "open3"
+          require "tempfile"
+
+          ADVISORY_PATTERN = /vulnerabilit|GHSA-|CVE-|OSVDB-|Advisory/i
+          ADVISORY_ID_PATTERN = /\b(?:GHSA-[\w-]+|CVE-\d{4}-\d+|OSVDB-\d+)\b/i
+          LABEL = "dependency-audit"
+
+          def run_cmd(*cmd)
+            output, status = Open3.capture2e(*cmd)
+            [ output, status.success? ]
+          end
+
+          def clean_bundler_audit_output(output)
+            lines = output.lines
+            first_finding = lines.index { |line| line.start_with?("Name:") }
+            (first_finding ? lines[first_finding..] : lines).join.strip
+          end
+
+          def extract_fingerprint(ruby_failed:, ruby_text:, js_failed:, js_text:)
+            parts = []
+            if ruby_failed
+              ids = ruby_text.scan(ADVISORY_ID_PATTERN).map(&:upcase).uniq.sort
+              parts << "ruby:#{ids.any? ? ids.join(',') : ruby_text}"
+            end
+            if js_failed
+              ids = js_text.scan(ADVISORY_ID_PATTERN).map(&:upcase).uniq.sort
+              parts << "js:#{ids.any? ? ids.join(',') : js_text}"
+            end
+            Digest::SHA256.hexdigest(parts.join("|"))[0, 16]
+          end
+
+          def with_temp_body(content)
+            Tempfile.create([ "audit-issue", ".md" ]) do |file|
+              file.write(content)
+              file.flush
+              yield file.path
+            end
+          end
+
+          ruby_out, ruby_ok = run_cmd("bin/bundler-audit", "check", "--update")
+          puts "=== bin/bundler-audit ==="
+          puts ruby_out
+
+          js_out, js_ok = run_cmd("bin/importmap", "audit")
+          puts "=== bin/importmap audit ==="
+          puts js_out
+
+          repo = ENV.fetch("REPOSITORY")
+          run_url = ENV.fetch("RUN_URL")
+
+          existing_json, existing_ok = run_cmd(
+            "gh", "issue", "list",
+            "--repo", repo,
+            "--state", "open",
+            "--label", LABEL,
+            "--json", "number,body",
+            "--limit", "1"
+          )
+          abort("Failed to query existing issues:\n#{existing_json}") unless existing_ok
+          existing_issue = JSON.parse(existing_json).first
+
+          if ruby_ok && js_ok
+            if existing_issue
+              close_out, close_ok = run_cmd(
+                "gh", "issue", "close", existing_issue["number"].to_s,
+                "--repo", repo,
+                "--comment", "Resolved — both `bin/bundler-audit` and `bin/importmap audit` passed in #{run_url}."
+              )
+              puts close_out
+              abort("Failed to close resolved issue ##{existing_issue['number']}") unless close_ok
+            end
+            exit 0
+          end
+
+          ruby_vuln = !ruby_ok && ruby_out.match?(ADVISORY_PATTERN)
+          js_vuln = !js_ok && js_out.match?(ADVISORY_PATTERN)
+
+          unless ruby_vuln || js_vuln
+            warn "Audit command failed without detected advisory output (likely transient network/tool error); skipping issue creation."
+            exit 1
+          end
+
+          ruby_clean = clean_bundler_audit_output(ruby_out)
+          js_clean = js_out.strip
+          fingerprint = extract_fingerprint(
+            ruby_failed: ruby_vuln,
+            ruby_text: ruby_clean,
+            js_failed: js_vuln,
+            js_text: js_clean
+          )
+
+          label_out, label_ok = run_cmd(
+            "gh", "label", "create", LABEL,
+            "--repo", repo,
+            "--description", "Automated dependency security audit findings",
+            "--color", "b60205",
+            "--force"
+          )
+          puts label_out unless label_out.strip.empty?
+          abort("Failed to ensure label '#{LABEL}'") unless label_ok
+
+          sections = [
+            "Automated dependency audit detected security advisories on `main` ([workflow run](#{run_url})).",
+            "",
+            "Update the affected dependencies, or ignore non-applicable Ruby advisories in `config/bundler-audit.yml`."
+          ]
+
+          if ruby_vuln
+            sections.push("", "### Ruby (`bin/bundler-audit`)", "", "```text", ruby_clean, "```")
+          end
+
+          if js_vuln
+            sections.push("", "### JavaScript (`bin/importmap audit`)", "", "```text", js_clean, "```")
+          end
+
+          sections.push("", "<!-- audit-fingerprint: #{fingerprint} -->")
+          body = sections.join("\n")
+
+          if existing_issue
+            current_fp = existing_issue["body"].to_s[/<!-- audit-fingerprint: ([a-f0-9]+) -->/, 1]
+            if current_fp == fingerprint
+              puts "Open issue ##{existing_issue['number']} already tracks fingerprint #{fingerprint}; skipping duplicate."
+            else
+              with_temp_body(body) do |path|
+                edit_out, edit_ok = run_cmd(
+                  "gh", "issue", "edit", existing_issue["number"].to_s,
+                  "--repo", repo,
+                  "--body-file", path
+                )
+                puts edit_out
+                abort("Failed to update issue ##{existing_issue['number']}") unless edit_ok
+              end
+              comment_out, comment_ok = run_cmd(
+                "gh", "issue", "comment", existing_issue["number"].to_s,
+                "--repo", repo,
+                "--body", "Active advisories changed in #{run_url} (updated fingerprint: `#{fingerprint}`)."
+              )
+              puts comment_out
+              abort("Failed to comment on issue ##{existing_issue['number']}") unless comment_ok
+            end
+          else
+            with_temp_body(body) do |path|
+              create_out, create_ok = run_cmd(
+                "gh", "issue", "create",
+                "--repo", repo,
+                "--title", "Dependency audit found security advisories",
+                "--label", LABEL,
+                "--body-file", path
+              )
+              puts create_out
+              abort("Failed to create tracking issue") unless create_ok
+            end
+          end
+
+          exit 1
+          RUBY

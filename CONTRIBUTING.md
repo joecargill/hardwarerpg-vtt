@@ -133,7 +133,7 @@ Pull request titles **MUST** follow the same Conventional Commits v1.0.0 header 
 
 - Branch off `main` (direct pushes to `main` are blocked by branch protection rules).
 - Fill out [.github/pull_request_template.md](.github/pull_request_template.md) and link resolved issues with `Closes #N` when applicable.
-- Ensure all CI checks (`scan_ruby`, `scan_js`, `lint`, `test`, `system-test`) pass before merging.
+- Ensure all CI checks (`scan_ruby`, `lint`, `test`, `system-test`) pass before merging.
 
 ---
 
