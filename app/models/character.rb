@@ -114,6 +114,37 @@ class Character < ApplicationRecord
     pack.items.active.conditions.find(item_id).destroy!
   end
 
+  def fatigue_count
+    return 0 if pack.nil?
+
+    if pack.items.loaded?
+      pack.items.count { |item| item.active? && item.fatigue? }
+    else
+      pack.items.active.fatigues.count
+    end
+  end
+
+  def has_fatigue?
+    fatigue_count.positive?
+  end
+
+  def add_fatigue!
+    pack.add_fatigue!
+  end
+
+  def remove_fatigue!(item_id)
+    pack.items.active.fatigues.find(item_id).destroy!
+  end
+
+  def rest!
+    Item.transaction do
+      fatigues = pack.items.active.fatigues.to_a
+      fatigues.each(&:destroy!)
+      party.touch if fatigues.any?
+      fatigues.size
+    end
+  end
+
   private
     def user_must_be_party_player
       unless party&.player?(user)

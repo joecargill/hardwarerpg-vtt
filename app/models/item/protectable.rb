@@ -167,8 +167,8 @@ module Item::Protectable
     end
 
     def condition_cannot_have_protection
-      return unless condition? && (armor_kind.present? || armor_value.present? || buffer_kind.present? || buffer_value.present?)
+      return unless pack_bound? && (armor_kind.present? || armor_value.present? || buffer_kind.present? || buffer_value.present?)
 
-      errors.add(:base, "#{condition_label} cannot have protection")
+      errors.add(:base, "#{entry_label} cannot have protection")
     end
 end

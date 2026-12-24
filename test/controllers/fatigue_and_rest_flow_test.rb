@@ -1,0 +1,99 @@
+require "test_helper"
+
+class FatigueAndRestFlowTest < ActionDispatch::IntegrationTest
+  setup do
+    @alice = users(:alice)
+    @bob = users(:bob)
+    @gm = users(:gm)
+    @party = parties(:iron_lanterns)
+    @bram = characters(:bram)
+    @lyra = characters(:lyra)
+  end
+
+  test "owner can add, inspect, delete fatigue, and rest to clear all fatigue" do
+    sign_in_as(@alice)
+
+    assert_difference -> { @bram.pack.items.active.fatigues.count }, 1 do
+      post character_fatigues_path(@bram)
+    end
+    assert_redirected_to character_path(@bram)
+
+    fatigue = @bram.pack.items.active.fatigues.last
+    get character_fatigue_path(@bram, fatigue)
+    assert_response :success
+    assert_select "h2", "Fatigue"
+
+    assert_difference -> { @bram.pack.items.active.fatigues.count }, -1 do
+      delete character_fatigue_path(@bram, fatigue)
+    end
+    assert_redirected_to character_path(@bram)
+
+    2.times { @bram.add_fatigue! }
+    wound = @bram.add_condition!(:wound, value: 2, source: "cutting")
+
+    post character_rest_path(@bram)
+    assert_redirected_to character_path(@bram)
+    assert_equal 0, @bram.reload.fatigue_count
+    assert Item.exists?(wound.id)
+  end
+
+  test "turbo stream add and delete fatigue updates character card" do
+    sign_in_as(@alice)
+
+    post character_fatigues_path(@bram),
+         headers: { "Accept" => "text/vnd.turbo-stream.html" }
+    assert_response :success
+    assert_includes response.body, "Fatigue"
+
+    fatigue = @bram.pack.items.active.fatigues.last
+    delete character_fatigue_path(@bram, fatigue),
+           headers: { "Accept" => "text/vnd.turbo-stream.html" }
+    assert_response :success
+    assert_equal 0, @bram.reload.fatigue_count
+  end
+
+  test "other players cannot add, delete, or rest another player's character" do
+    sign_in_as(@bob)
+
+    assert_no_difference -> { @bram.pack.items.active.fatigues.count } do
+      post character_fatigues_path(@bram)
+    end
+    assert_redirected_to character_path(@bram)
+
+    fatigue = @bram.add_fatigue!
+    assert_no_difference -> { @bram.pack.items.active.fatigues.count } do
+      delete character_fatigue_path(@bram, fatigue)
+    end
+
+    post character_rest_path(@bram)
+    assert_redirected_to character_path(@bram)
+    assert_equal 1, @bram.reload.fatigue_count
+  end
+
+  test "gm can manage fatigue and rest for party characters" do
+    sign_in_as(@gm)
+
+    post character_fatigues_path(@bram)
+    assert_equal 1, @bram.reload.fatigue_count
+
+    post character_rest_path(@bram)
+    assert_equal 0, @bram.reload.fatigue_count
+  end
+
+  test "adding fatigue when pack is full fails cleanly and items controller guards fatigue" do
+    sign_in_as(@alice)
+    10.times { @bram.add_fatigue! }
+
+    assert_no_difference -> { @bram.pack.items.active.fatigues.count } do
+      post character_fatigues_path(@bram)
+    end
+    assert_redirected_to character_path(@bram)
+
+    fatigue = @bram.pack.items.active.fatigues.first
+    get item_path(fatigue)
+    assert_redirected_to party_path(@party)
+
+    get edit_item_move_path(fatigue)
+    assert_redirected_to party_path(@party)
+  end
+end

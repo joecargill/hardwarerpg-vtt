@@ -15,7 +15,7 @@ module Item::Trashable
   end
 
   def trash!
-    return destroy! if condition?
+    return destroy! if pack_bound?
 
     update!(trashed_at: Time.current, slot_position: nil)
   end

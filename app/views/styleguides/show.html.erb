@@ -74,6 +74,7 @@
       <span class="badge badge-md font-mono badge-buffer"><%= buffer_icon(classes: "h-3.5 w-3.5") %> +1 Buffer</span>
       <span class="badge badge-md badge-wound"><%= wound_icon(classes: "h-3.5 w-3.5") %> Wound (4)</span>
       <span class="badge badge-md badge-strain"><%= strain_icon(classes: "h-3.5 w-3.5") %> Strain (2)</span>
+      <span class="badge badge-md badge-fatigue"><%= fatigue_icon(classes: "h-3.5 w-3.5") %> Fatigue</span>
       <span class="badge badge-md badge-hack"><%= hack_icon(classes: "h-3.5 w-3.5") %> Hack d8</span>
       <span class="badge badge-md badge-weapon"><%= weapon_icon(classes: "h-3.5 w-3.5") %> Weapon d6</span>
       <span class="badge badge-md badge-trigger"><%= trigger_icon(classes: "h-3.5 w-3.5") %> Trigger d6</span>
@@ -98,6 +99,8 @@
         <button type="button" class="btn btn-danger-soft btn-md">Danger Soft</button>
         <button type="button" class="btn btn-wound btn-md">+ Wound</button>
         <button type="button" class="btn btn-strain btn-md">+ Strain</button>
+        <button type="button" class="btn btn-fatigue btn-md"><%= fatigue_icon(classes: "h-3.5 w-3.5") %> Fatigue</button>
+        <button type="button" class="btn btn-secondary btn-md"><%= rest_icon(classes: "h-3.5 w-3.5") %> Rest</button>
         <button type="button" class="btn btn-positive btn-md">Restore</button>
         <button type="button" class="btn btn-primary btn-md" disabled>Disabled</button>
       </div>
@@ -223,6 +226,19 @@
               </div>
               <p class="mt-0.5 truncate pl-5 text-[11px] text-strain-ink/80">Stress · Minor</p>
             </div>
+          </div>
+        </div>
+
+        <div class="h-16">
+          <div class="slot-card slot-card-fatigue">
+            <div class="min-w-0 flex-1 overflow-hidden">
+              <div class="flex items-center gap-1.5">
+                <span class="w-4 shrink-0 text-center font-mono text-[10px] font-semibold text-ink">8</span>
+                <%= fatigue_icon(classes: "h-3.5 w-3.5 shrink-0 text-ink") %>
+                <span class="truncate text-sm leading-5 font-medium text-ink">Fatigue</span>
+              </div>
+            </div>
+            <span class="item-move-handle" aria-hidden="true"><%= move_cross_icon(classes: "h-[18px] w-[18px]") %></span>
           </div>
         </div>
       </div>

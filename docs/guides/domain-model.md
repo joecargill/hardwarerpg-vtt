@@ -33,7 +33,7 @@ Quick reference for the core domain models and rules in **Hardware RPG VTT**. Se
   - Automatically creates two owned containers via `after_create :create_default_containers!`:
     - `has_one :pack` (`kind: "pack"`, `capacity: 10`)
     - `has_one :installed_cyberware` (`kind: "cyberware"`, internal `capacity: 30` — never displayed or exposed to players)
-  - Supports free-to-carry **petty items** (`petty: true`, `slot_position: nil`, `bulky: false`; mutually exclusive with Bulky, restricted to `gear` and `consumable`, no other tags), top-down pack-movable **Wound** and **Strain** conditions (`add_condition!` / `update_condition!` / `remove_condition!`, values `1..12`), and player adoption/unassignment (`adopt_by!`, `unassign!`).
+  - Supports free-to-carry **petty items** (`petty: true`, `slot_position: nil`, `bulky: false`; mutually exclusive with Bulky, restricted to `gear` and `consumable`, no other tags), top-down pack-movable **Wound** and **Strain** conditions (`add_condition!` / `update_condition!` / `remove_condition!`, values `1..12`), pack-movable **Fatigue** entries (`add_fatigue!` / `remove_fatigue!` / `rest!`), and player adoption/unassignment (`adopt_by!`, `unassign!`).
   - `effective_stamina` returns `0` when all 10 pack slots are full (`inventory_full?`) and restores the underlying `stamina` once a slot is freed.
   - `status_alert` (`Character::Stats#status_alert`) returns the highest-priority condition alert (`Dead` for `BOD = 0` > `Cyberpsychosis` for `CTL = 0` > `Paralyzed` for `AGL = 0` > `Encumbered` for full 10/10 inventory > `Exposed` for `Stamina = 0`).
   - `max_stat("control")` subtracts `installed_cyberware_count` from `control_max` (clamped at `>= 0`), and `can_install_cyberware?` requires `max_stat("control") > 0` (installing cyberware is blocked once Max CTL reaches `0`).
@@ -49,13 +49,14 @@ Quick reference for the core domain models and rules in **Hardware RPG VTT**. Se
 
 - **`Item`** (`app/models/item.rb`)
   - `belongs_to :party, touch: true`, `belongs_to :container, touch: true`.
-  - Includes `Item::Movable`, `Item::Trashable`, `Item::Conditionable`, `Item::Protectable`, `Item::Usable`, and `Item::Taggable` (16 ruleset tags).
+  - Includes `Item::Movable`, `Item::Trashable`, `Item::Conditionable`, `Item::Fatigable`, `Item::Protectable`, `Item::Usable`, and `Item::Taggable` (16 ruleset tags).
   - Persisted `item_category` (`gear`, `weapon`, `protection`, `consumable`, `cyberware`, `hack`; `nil` for conditions):
     - `weapon` and `hack`: `die_sides` (`4`, `6`, `8`, `10`, `12` -> `d4`–`d12`).
     - `protection`: independent `armor_option` and/or `buffer_option` (`1..3` base or `+1..+3` bonus, stored as `armor_kind`/`armor_value` and `buffer_kind`/`buffer_value`).
     - `consumable`: `uses` / `uses_max` (`1..999`).
     - `cyberware`: multi-select `cyberware_subtypes` (`utility`, `weapon`, `protection`, `trigger` with `trigger_die_sides` and `trigger_effect`).
   - Conditions (`wound` / `strain`) store `condition_kind`, `condition_value` (`1..12`), and `condition_source` (`gunshot`/`cutting`/`crushing` for wounds; `stress` for strain), exposing `condition_tier`, `condition_injury`, and `condition_effect`.
+  - Fatigue (`fatigue: true`) occupies 1 Pack slot with no severity, source, tags, or traits, and clears all active Fatigue entries on `Character#rest!`.
   - Uses optimistic locking (`lock_version`).
 
 ---
@@ -67,7 +68,7 @@ Quick reference for the core domain models and rules in **Hardware RPG VTT**. Se
 3. **Single Active Invite Per Party:** Enforced in SQLite via partial unique index on `party_invites.party_id WHERE revoked_at IS NULL`.
 4. **Active Slot Uniqueness:** Enforced in SQLite via partial unique index on `(container_id, slot_position) WHERE trashed_at IS NULL AND slot_position IS NOT NULL`, plus model-level overlap validation for 2-slot bulky items.
 5. **Same-Party Boundary & Cyberware Container Boundary:** Items can only move between containers in the same `Party`, only `cyberware` items can enter `Installed Cyberware`, and cyberware cannot be installed when Max CTL is `0` (in addition to the hidden internal `30`-slot ceiling).
-6. **Pack-Scoped Top-Down Conditions:** Wounds and Strain are added to `first_available_slot`, can be moved or swapped within their own character's Pack (`Item::Movable`), and cannot be moved into petty, Trash, or other containers.
+6. **Pack-Scoped Top-Down Conditions & Fatigue:** Wounds, Strain, and Fatigue are added to `first_available_slot`, can be moved or swapped within their own character's Pack (`Item::Movable`), cannot be moved into petty, Trash, or other containers, and are permanently deleted on removal (never sent to Party Trash).
 7. **Two-Tier Tap-to-Move:** Tap-to-move (no drag-to-move) lets players pick a specific slot or petty area within the item's current container, or select another container as a whole for automatic slot placement.
 8. **Soft-Delete Trash:** `trash!` sets `trashed_at` and clears `slot_position` while preserving `container_id`, `petty`, and `bulky` for restoration (respecting `Container#accepts_item?`). Deleting a shared container (`Container#destroy_and_trash_items!`) moves its items to Trash with `container_id: nil` and `trashed_from_label` set to the deleted container's label. Trashed items are read-only (no edit, uses changes, or individual delete) and can only be restored or moved (`Items::MovesController#edit` picker via `Item#move_destinations`). Permanent deletion happens only when the GM empties the whole trash (`Party#empty_trash!`, `Parties::TrashesController#destroy`).
 9. **Protection Caps (`3` Armor / `3` Buffer):** Base protection does not stack (highest wins); bonus protection stacks additively; each resource is capped at `3` independently. Non-cyberware pack protection items must be explicitly equipped (`equipped: true`); installed cyberware is always equipped.

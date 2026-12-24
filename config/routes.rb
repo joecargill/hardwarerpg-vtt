@@ -33,6 +33,8 @@ Rails.application.routes.draw do
     resource :gold, only: %i[ edit update ], module: :characters
     resources :stats, only: :update, module: :characters, param: :name
     resources :conditions, only: %i[ new show create update destroy ], module: :characters
+    resources :fatigues, only: %i[ show create destroy ], module: :characters
+    resource :rest, only: :create, module: :characters
   end
 
   resources :containers, only: [] do

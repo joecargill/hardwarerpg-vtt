@@ -68,10 +68,11 @@ This guide captures ruleset mechanics from `../hardwarerpg` that are essential f
 
 ---
 
-## 5. Wounds & Strain
+## 5. Wounds, Strain & Fatigue
 
-- **Wounds** and **Strain** occupy 1 Pack slot each and fill in normal top-down order (`first_available_slot`, slot 1 onward).
-- **Pack-Scoped Movement:** Players and GMs can move or swap Wounds and Strain within their character's own Pack (for example, to organize slots), but cannot move them into Petty or other containers. They also shift automatically when adding or toggling a **bulky** (2-slot) item requires contiguous space.
+- **Wounds**, **Strain**, and **Fatigue** occupy 1 Pack slot each and fill in normal top-down order (`first_available_slot`, slot 1 onward).
+- **Pack-Scoped Movement:** Players and GMs can move or swap Wounds, Strain, and Fatigue within their character's own Pack (for example, to organize slots), but cannot move them into Petty or other containers. They also shift automatically when adding or toggling a **bulky** (2-slot) item requires contiguous space.
+- **Fatigue & Rest:** Fatigue has no severity, source, or effect text; multiple Fatigue entries can accumulate in a Pack and count toward the 10-slot limit (`Encumbered` / `effective_stamina = 0` at 10/10). Clicking **Rest** on the character sheet permanently clears all active Fatigue entries while leaving Wounds, Strain, and normal items untouched.
 - **Severity, Source, and Effects:**
   - **Wound (`Wound (X)`):** Severity `1..12`, Source is `Gunshot`, `Cutting`, or `Crushing`.
   - **Strain (`Strain (X)`):** Severity `1..12`, Source is always `Stress`.

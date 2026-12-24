@@ -323,6 +323,7 @@
   .btn-elevated,
   .btn-wound,
   .btn-strain,
+  .btn-fatigue,
   .btn-positive,
   .btn-armor,
   .btn-cyberware {
@@ -335,6 +336,7 @@
   .btn-elevated:hover:not(:disabled),
   .btn-wound:hover:not(:disabled),
   .btn-strain:hover:not(:disabled),
+  .btn-fatigue:hover:not(:disabled),
   .btn-positive:hover:not(:disabled),
   .btn-armor:hover:not(:disabled),
   .btn-cyberware:hover:not(:disabled) {
@@ -508,6 +510,7 @@
   .badge-buffer,
   .badge-wound,
   .badge-strain,
+  .badge-fatigue,
   .badge-hack,
   .badge-weapon,
   .badge-trigger,
@@ -555,14 +558,16 @@
   }
 
   .slot-card-wound,
-  .slot-card-strain {
+  .slot-card-strain,
+  .slot-card-fatigue {
     border-style: dashed;
     border-color: var(--ds-line-strong);
     background-color: var(--ds-surface);
   }
 
   .slot-card-wound:hover,
-  .slot-card-strain:hover {
+  .slot-card-strain:hover,
+  .slot-card-fatigue:hover {
     background-color: var(--ds-control-hover);
   }
 

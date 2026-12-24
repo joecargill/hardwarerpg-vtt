@@ -2,6 +2,7 @@ class Item < ApplicationRecord
   include Item::Movable
   include Item::Trashable
   include Item::Conditionable
+  include Item::Fatigable
   include Item::Protectable
   include Item::Usable
   include Item::Taggable
@@ -43,8 +44,8 @@ class Item < ApplicationRecord
   validates :die_sides, inclusion: { in: DIE_SIDES }, allow_nil: true
   validates :trigger_die_sides, inclusion: { in: DIE_SIDES }, allow_nil: true
   validates :trigger_effect, length: { maximum: 1000 }, allow_nil: true
-  validates :item_category, inclusion: { in: CATEGORIES }, unless: :condition?
-  validates :item_category, absence: true, if: :condition?
+  validates :item_category, inclusion: { in: CATEGORIES }, unless: :pack_bound?
+  validates :item_category, absence: true, if: :pack_bound?
   validate :slot_within_container_capacity
   validate :no_slot_overlap_in_container
   validate :petty_only_in_supported_container
@@ -56,7 +57,17 @@ class Item < ApplicationRecord
   validate :valid_item_category_and_exclusivity
   validate :active_slotted_item_has_position
 
+  def pack_bound?
+    condition? || fatigue?
+  end
+
+  def entry_label
+    fatigue? ? "Fatigue" : condition_label
+  end
+
   def display_name
+    return "Fatigue" if fatigue?
+
     condition? ? "#{condition_label} (#{condition_value})" : name
   end
 
@@ -87,7 +98,7 @@ class Item < ApplicationRecord
   end
 
   def cyberware?
-    !condition? && item_category == "cyberware"
+    !pack_bound? && item_category == "cyberware"
   end
 
   def installed_cyberware?
@@ -102,7 +113,7 @@ class Item < ApplicationRecord
   end
 
   def hack?
-    !condition? && item_category == "hack"
+    !pack_bound? && item_category == "hack"
   end
 
   def cyberware_subtypes
@@ -168,8 +179,8 @@ class Item < ApplicationRecord
     uses_max: UNCHANGED,
     tag_names: UNCHANGED
   )
-    if condition?
-      errors.add(:base, "#{condition_label} cannot be renamed or edited")
+    if pack_bound?
+      errors.add(:base, "#{entry_label} cannot be renamed or edited")
       raise ActiveRecord::RecordInvalid, self
     end
 
@@ -267,7 +278,7 @@ class Item < ApplicationRecord
 
   private
     def normalize_item_category_and_exclusivity
-      if condition?
+      if pack_bound?
         self.item_category = nil
         self.cyberware_utility = false
         self.dual_wield = false
@@ -393,7 +404,7 @@ class Item < ApplicationRecord
     end
 
     def petty_category_must_be_gear_or_consumable
-      return unless petty? && !condition?
+      return unless petty? && !pack_bound?
       return if PETTY_CATEGORIES.include?(item_category)
 
       errors.add(:base, "Petty items can only be Gear or Consumable")
@@ -425,7 +436,7 @@ class Item < ApplicationRecord
     end
 
     def valid_item_category_and_exclusivity
-      return if condition?
+      return if pack_bound?
 
       case item_category
       when "weapon", "hack"

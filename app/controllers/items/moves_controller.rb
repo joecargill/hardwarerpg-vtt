@@ -2,8 +2,8 @@ class Items::MovesController < ApplicationController
   before_action :set_item
 
   def edit
-    if @item.condition?
-      redirect_back_or_to @item.party, alert: "#{@item.condition_label} cannot be moved"
+    if @item.pack_bound?
+      redirect_back_or_to @item.party, alert: "#{@item.entry_label} cannot be moved"
     elsif @item.installed_cyberware?
       redirect_back_or_to @item.party, alert: "Uninstall cyberware to move it out of Installed Cyberware"
     elsif @item.active? && !@item.manageable_by?(Current.user)
