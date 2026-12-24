@@ -10,7 +10,7 @@
            data-owner-pack-id="<%= character.pack.id %>"
            data-cyberware-manageable="<%= can_manage_cyberware %>"
            class="panel panel-edge relative flex flex-col overflow-hidden transition-all lg:absolute lg:inset-0">
-    <div class="cyberware-drop-contents flex min-h-0 flex-1 flex-col transition duration-150">
+    <div data-controller="scroll-fade" class="cyberware-drop-contents flex min-h-0 flex-1 flex-col transition duration-150">
       <header class="panel-header shrink-0">
         <div class="flex min-h-10 flex-wrap items-center justify-between gap-3 sm:min-h-8">
           <div class="flex flex-wrap items-baseline gap-1.5 leading-none">
@@ -33,9 +33,10 @@
         </div>
       </header>
 
-      <div data-controller="scroll-fade"
-           data-action="scroll->scroll-fade#sync"
-           class="scroll-fade px-2 py-3 sm:p-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+      <div class="relative lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
+        <div data-scroll-fade-target="content"
+             data-action="scroll->scroll-fade#sync"
+             class="scroll-fade overflow-panel-content max-h-[20rem] overflow-y-hidden px-2 py-3 sm:max-h-[20.75rem] sm:p-4 lg:max-h-none lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
         <% if installed_items.any? %>
           <div class="grid grid-cols-2 gap-1.5 sm:gap-2 lg:grid-cols-1">
             <% installed_items.each do |item| %>
@@ -98,6 +99,21 @@
             <% end %>
           </p>
         <% end %>
+        </div>
+
+        <div data-scroll-fade-target="toggleWrapper"
+             data-overflow-expanded="false"
+             style="--overflow-fade-bg: var(--ds-surface)"
+             class="overflow-expand-bar hidden lg:hidden">
+          <button type="button"
+                  data-scroll-fade-target="toggleButton"
+                  data-action="click->scroll-fade#toggle"
+                  aria-expanded="false"
+                  class="overflow-expand-btn">
+            <span data-scroll-fade-target="toggleLabel">Show more</span>
+            <%= chevron_down_icon(classes: "h-3.5 w-3.5 shrink-0") %>
+          </button>
+        </div>
       </div>
     </div>
 

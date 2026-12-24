@@ -60,64 +60,109 @@
   <% custom_trait_items = @character.custom_trait_list_items %>
   <% bond_items = @character.bond_list_items %>
   <div class="grid grid-cols-1 gap-8 pt-2 md:grid-cols-2">
-    <section id="<%= dom_id(@character, :traits) %>" aria-label="Traits" class="space-y-3">
+    <section id="<%= dom_id(@character, :traits) %>" aria-label="Traits" data-controller="scroll-fade" class="space-y-3">
       <h2 class="section-title border-b border-line pb-2">Traits</h2>
 
-      <div data-controller="scroll-fade"
-           data-action="scroll->scroll-fade#sync"
-           class="scroll-fade max-h-72 space-y-3 overflow-y-auto overscroll-contain pr-1">
-        <p class="text-sm leading-relaxed text-ink">
-          <%= character_traits_summary(@character) %>
-        </p>
+      <div class="relative">
+        <div data-scroll-fade-target="content"
+             data-action="scroll->scroll-fade#sync"
+             class="scroll-fade overflow-panel-content max-h-72 space-y-3 overflow-y-hidden lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
+          <p class="text-sm leading-relaxed text-ink">
+            <%= character_traits_summary(@character) %>
+          </p>
 
-        <% if custom_trait_items.any? %>
-          <ul class="space-y-2">
-            <% custom_trait_items.each do |entry| %>
-              <li class="text-sm text-ink"><%= entry %></li>
-            <% end %>
-          </ul>
-        <% end %>
+          <% if custom_trait_items.any? %>
+            <ul class="space-y-2">
+              <% custom_trait_items.each do |entry| %>
+                <li class="text-sm text-ink"><%= entry %></li>
+              <% end %>
+            </ul>
+          <% end %>
+        </div>
+
+        <div data-scroll-fade-target="toggleWrapper"
+             data-overflow-expanded="false"
+             class="overflow-expand-bar hidden lg:hidden">
+          <button type="button"
+                  data-scroll-fade-target="toggleButton"
+                  data-action="click->scroll-fade#toggle"
+                  aria-expanded="false"
+                  class="overflow-expand-btn">
+            <span data-scroll-fade-target="toggleLabel">Show more</span>
+            <%= chevron_down_icon(classes: "h-3.5 w-3.5 shrink-0") %>
+          </button>
+        </div>
       </div>
     </section>
 
-    <section id="<%= dom_id(@character, :bonds) %>" aria-label="Bonds" class="space-y-3">
+    <section id="<%= dom_id(@character, :bonds) %>" aria-label="Bonds" data-controller="scroll-fade" class="space-y-3">
       <h2 class="section-title border-b border-line pb-2">Bonds</h2>
 
-      <div data-controller="scroll-fade"
-           data-action="scroll->scroll-fade#sync"
-           class="scroll-fade max-h-72 overflow-y-auto overscroll-contain pr-1">
-        <% if bond_items.any? %>
-          <ul class="space-y-2">
-            <% bond_items.each do |entry| %>
-              <li class="text-sm text-ink"><%= entry %></li>
-            <% end %>
-          </ul>
-        <% else %>
-          <p class="text-sm text-ink-muted">No bonds set.</p>
-        <% end %>
+      <div class="relative">
+        <div data-scroll-fade-target="content"
+             data-action="scroll->scroll-fade#sync"
+             class="scroll-fade overflow-panel-content max-h-72 overflow-y-hidden lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
+          <% if bond_items.any? %>
+            <ul class="space-y-2">
+              <% bond_items.each do |entry| %>
+                <li class="text-sm text-ink"><%= entry %></li>
+              <% end %>
+            </ul>
+          <% else %>
+            <p class="text-sm text-ink-muted">No bonds set.</p>
+          <% end %>
+        </div>
+
+        <div data-scroll-fade-target="toggleWrapper"
+             data-overflow-expanded="false"
+             class="overflow-expand-bar hidden lg:hidden">
+          <button type="button"
+                  data-scroll-fade-target="toggleButton"
+                  data-action="click->scroll-fade#toggle"
+                  aria-expanded="false"
+                  class="overflow-expand-btn">
+            <span data-scroll-fade-target="toggleLabel">Show more</span>
+            <%= chevron_down_icon(classes: "h-3.5 w-3.5 shrink-0") %>
+          </button>
+        </div>
       </div>
     </section>
 
-    <section id="<%= dom_id(@character, :scars) %>" aria-label="Scars" class="space-y-3">
+    <section id="<%= dom_id(@character, :scars) %>" aria-label="Scars" data-controller="scroll-fade" class="space-y-3">
       <h2 class="section-title border-b border-line pb-2">Scars</h2>
 
-      <div data-controller="scroll-fade"
-           data-action="scroll->scroll-fade#sync"
-           class="scroll-fade max-h-72 overflow-y-auto overscroll-contain pr-1">
-        <% if @character.scars.any? %>
-          <ul class="space-y-2">
-            <% @character.scars.each do |scar| %>
-              <li class="flex items-center gap-2 text-sm text-ink">
-                <%= scar.strain? ? strain_icon(classes: "h-3.5 w-3.5 shrink-0 text-ink-muted") : wound_icon(classes: "h-3.5 w-3.5 shrink-0 text-ink-muted") %>
-                <span>
-                  <%= scar.description %><% if scar.stat_gain_label.present? %> <span class="font-mono text-xs text-ink-muted">(<%= scar.stat_gain_label %>)</span><% end %>
-                </span>
-              </li>
-            <% end %>
-          </ul>
-        <% else %>
-          <p class="text-sm text-ink-muted">None yet.</p>
-        <% end %>
+      <div class="relative">
+        <div data-scroll-fade-target="content"
+             data-action="scroll->scroll-fade#sync"
+             class="scroll-fade overflow-panel-content max-h-72 overflow-y-hidden lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
+          <% if @character.scars.any? %>
+            <ul class="space-y-2">
+              <% @character.scars.each do |scar| %>
+                <li class="flex items-center gap-2 text-sm text-ink">
+                  <%= scar.strain? ? strain_icon(classes: "h-3.5 w-3.5 shrink-0 text-ink-muted") : wound_icon(classes: "h-3.5 w-3.5 shrink-0 text-ink-muted") %>
+                  <span>
+                    <%= scar.description %><% if scar.stat_gain_label.present? %> <span class="font-mono text-xs text-ink-muted">(<%= scar.stat_gain_label %>)</span><% end %>
+                  </span>
+                </li>
+              <% end %>
+            </ul>
+          <% else %>
+            <p class="text-sm text-ink-muted">None yet.</p>
+          <% end %>
+        </div>
+
+        <div data-scroll-fade-target="toggleWrapper"
+             data-overflow-expanded="false"
+             class="overflow-expand-bar hidden lg:hidden">
+          <button type="button"
+                  data-scroll-fade-target="toggleButton"
+                  data-action="click->scroll-fade#toggle"
+                  aria-expanded="false"
+                  class="overflow-expand-btn">
+            <span data-scroll-fade-target="toggleLabel">Show more</span>
+            <%= chevron_down_icon(classes: "h-3.5 w-3.5 shrink-0") %>
+          </button>
+        </div>
       </div>
     </section>
   </div>

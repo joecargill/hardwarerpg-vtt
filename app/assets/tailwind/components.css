@@ -387,6 +387,63 @@
     );
   }
 
+  .overflow-expand-bar {
+    --overflow-fade-bg: var(--ds-canvas);
+  }
+
+  .overflow-expand-bar[data-overflow-expanded="false"] {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 10;
+    padding-top: 1.25rem;
+    background: linear-gradient(
+      to bottom,
+      transparent 0,
+      var(--overflow-fade-bg) 1.5rem,
+      var(--overflow-fade-bg) 100%
+    );
+    pointer-events: none;
+  }
+
+  .overflow-expand-bar[data-overflow-expanded="false"] .overflow-expand-btn {
+    pointer-events: auto;
+  }
+
+  .overflow-expand-bar[data-overflow-expanded="true"] {
+    position: static;
+    padding-top: 0.25rem;
+    background: var(--overflow-fade-bg);
+  }
+
+  .overflow-expand-btn {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    padding: 0.25rem 0.5rem 0.375rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1rem;
+    letter-spacing: 0.04em;
+    color: var(--ds-ink-muted);
+    transition: color 150ms ease;
+    cursor: pointer;
+  }
+
+  .overflow-expand-btn:hover {
+    color: var(--ds-ink);
+  }
+
+  .overflow-expand-btn svg {
+    transition: transform 150ms ease;
+  }
+
+  .overflow-expand-btn[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+  }
+
   /* Navigation & Links */
   .nav-link {
     display: inline-flex;

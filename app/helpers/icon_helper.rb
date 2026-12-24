@@ -286,4 +286,16 @@ module IconHelper
       )
     end
   end
+
+  def chevron_down_icon(classes: "h-3.5 w-3.5")
+    tag.svg(viewBox: "0 0 20 20", fill: "none", class: classes, "aria-hidden": true) do
+      tag.path(
+        d: "M5 7.5L10 12.5L15 7.5",
+        stroke: "currentColor",
+        "stroke-width": "1.75",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round"
+      )
+    end
+  end
 end
