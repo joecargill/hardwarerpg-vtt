@@ -22,8 +22,70 @@ bob = User.find_or_create_by!(email_address: "bob@hardwarerpg.test") do |u|
 end
 
 # Party 1: Sam (GM), Alice & Bob (Players)
-party = Party.find_or_create_by!(name: "The Neon Jackals") do |p|
+party = Party.find_or_create_by!(name: "The Neon Jackals", demo: false) do |p|
   p.gold = 2400
+end
+
+character_details = {
+  "Tomasz Kowalski" => {
+    custom_traits: [
+      "Former Onizuka dockside security with a faded badge tattoo on his forearm.",
+      "Cracks his knuckles whenever a negotiation starts going sideways."
+    ],
+    bonds: [
+      "Pulled Naomi Sato out of a blown data-vault raid and still watches her back when she jacks in.",
+      "Owes back-alley ripperdoc Dr. Chen 800 Creds for his Subdermal Armor maintenance.",
+      "Distrusts Elena Vance's quiet exits, though she has never left him pinned down."
+    ]
+  },
+  "Naomi Sato" => {
+    custom_traits: [
+      "Taps packet-timing rhythms against her Cyberdeck casing when thinking.",
+      "Keeps her late sister's encrypted data-locket tucked inside her collar."
+    ],
+    bonds: [
+      "Hunting the Kuang Systems security chief who burned her sister's neural rig.",
+      "Trusts Tomasz Kowalski to hold a doorway long enough for her to pull the payload.",
+      "Trades black-market ICE breakers with an anonymous broker known only as Vesper."
+    ]
+  },
+  "Elena Vance" => {
+    custom_traits: [
+      "Counts exits and rooftop sightlines before sitting down in any room.",
+      "Carries a fresh gunshot scar from a botched extraction in Sector 4."
+    ],
+    bonds: [
+      "Hiding a corporate extraction dossier that could sink her former DefTech handler.",
+      "Uses Naomi Sato's scrubbed identities to stay off orbital transit watchlists.",
+      "Owes Fixer Rook one unasked-for favor for the safe house in the lower sprawl."
+    ]
+  },
+  "Marcus Delgado" => {
+    custom_traits: [
+      "Keeps his Omnihand spotless while the rest of his gear stays battle-worn.",
+      "Refuses to sleep with his back to a door since the Orbital Dock 9 lockout."
+    ],
+    bonds: [
+      "Swore to track down the syndicate lieutenant who stranded his old crew on Dock 9.",
+      "Sends a cut of every haul to his younger brother's clinic in the industrial ring."
+    ]
+  }
+}
+
+backfill_character_details = ->(character) do
+  details = character_details.fetch(character.name)
+
+  if character.character_traits.empty?
+    details[:custom_traits].each_with_index do |value, position|
+      character.character_traits.create!(value: value, position: position)
+    end
+  end
+
+  if character.character_bonds.empty?
+    details[:bonds].each_with_index do |description, position|
+      character.character_bonds.create!(description: description, position: position)
+    end
+  end
 end
 
 party.party_memberships.find_or_create_by!(user: gm) { |m| m.role = :game_master }
@@ -68,6 +130,10 @@ if party.characters.empty?
     physique: "Athletic", skin: "Weathered", hair: "Wispy", face: "Chiseled",
     speech: "Whispery", clothing: "Elegant", virtue: "Cautious", vice: "Deceitful"
   )
+
+  backfill_character_details.call(heavy)
+  backfill_character_details.call(hacker)
+  backfill_character_details.call(infiltrator)
 
   # Tomasz Kowalski — Installed Cyberware (2 -> Max CTL 7) + Pack
   heavy.installed_cyberware.add_catalog_item!("subdermal-armor")
@@ -151,6 +217,7 @@ else
     if c.pack.items.active.with_protection.where(equipped: true).none?
       c.pack.items.active.where(name: [ "Combat Jacket", "Riot Shield" ]).find_each { |item| item.set_equipped!(true) }
     end
+    backfill_character_details.call(c)
   end
 
   party.characters.find_by(name: "Naomi Sato")&.then do |c|
@@ -158,17 +225,19 @@ else
     if c.pack.items.active.with_protection.where(equipped: true).none?
       c.pack.items.active.where(name: [ "Kuang MK.1 Cyberdeck", "Helmet" ]).find_each { |item| item.set_equipped!(true) }
     end
+    backfill_character_details.call(c)
   end
 
   party.characters.find_by(name: "Elena Vance")&.then do |c|
     if c.pack.items.active.with_protection.where(equipped: true).none?
       c.pack.items.active.where(name: "Helmet").find_each { |item| item.set_equipped!(true) }
     end
+    backfill_character_details.call(c)
   end
 end
 
 # Party 2: Alice (GM), Sam (Player) — cross-party roles
-syndicate = Party.find_or_create_by!(name: "The Chrome Drifters") do |p|
+syndicate = Party.find_or_create_by!(name: "The Chrome Drifters", demo: false) do |p|
   p.gold = 1200
 end
 
@@ -189,6 +258,8 @@ if syndicate.characters.empty?
     speech: "Blunt", clothing: "Bloody", virtue: "Disciplined", vice: "Bitter"
   )
 
+  backfill_character_details.call(delgado)
+
   delgado.installed_cyberware.add_catalog_item!("adrenal-booster")
   delgado.installed_cyberware.add_catalog_item!("omnihand")
 
@@ -204,6 +275,10 @@ if syndicate.characters.empty?
   syndicate_van = syndicate.create_container_from_preset!("van")
   syndicate_van.add_catalog_item!("mechanical-lockpick-kit", slot_position: 0)
   syndicate_van.add_catalog_item!("grappling-hook", slot_position: 1)
+else
+  syndicate.characters.find_by(name: "Marcus Delgado")&.then do |c|
+    backfill_character_details.call(c)
+  end
 end
 
 DemoSandbox.reset! if DemoSandbox.enabled?

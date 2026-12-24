@@ -39,6 +39,35 @@ class DemoSandboxTest < ActiveSupport::TestCase
     assert tomasz.petty_items.any? { |item| item.name == "Magnesium Strips" && item.uses == 2 }
   end
 
+  test "reset! populates age, traits, custom traits, and bonds for all demo characters" do
+    _, party = DemoSandbox.reset!
+
+    {
+      "Tomasz Kowalski" => 34,
+      "Naomi Sato" => 25,
+      "Elena Vance" => 29
+    }.each do |name, expected_age|
+      character = party.characters.find_by!(name: name)
+      assert_includes 12..50, character.age
+      assert_equal expected_age, character.age
+
+      Character::Traits::TRAITS.each do |trait|
+        value = character.public_send(trait)
+        assert_predicate value, :present?
+        assert_includes Character::Traits::TRAIT_TABLES.fetch(trait), value
+      end
+
+      assert_equal 2, character.character_traits.count
+      assert character.character_traits.all? { |t| t.label == CharacterTrait::DEFAULT_LABEL }
+      assert_equal 2, character.custom_trait_list_items.size
+      assert character.custom_trait_list_items.all? { |item| item.end_with?(".") }
+
+      assert_equal 3, character.character_bonds.count
+      assert_equal 3, character.bond_list_items.size
+      assert character.bond_list_items.all? { |item| item.end_with?(".") }
+    end
+  end
+
   test "reset! restores mutated demo state without touching real users, parties, or sessions" do
     real_user = users(:alice)
     real_party = parties(:iron_lanterns)
@@ -51,6 +80,8 @@ class DemoSandboxTest < ActiveSupport::TestCase
     party.characters.create!(Character.roll_profile.merge(name: "Temporary Hero", user: player))
     tomasz = party.characters.find_by!(name: "Tomasz Kowalski")
     tomasz.add_condition!(:wound, value: 4, source: "gunshot")
+    tomasz.character_traits.destroy_all
+    tomasz.character_bonds.destroy_all
     party.containers.find_by!(name: "Car").destroy_and_trash_items!
     player.update!(name: "Vandalized", theme: "dark")
 
@@ -59,6 +90,9 @@ class DemoSandboxTest < ActiveSupport::TestCase
     assert_not_equal party.id, new_party.id
     assert_equal 2400, new_party.gold
     assert_equal 3, new_party.characters.count
+    restored_tomasz = new_party.characters.find_by!(name: "Tomasz Kowalski")
+    assert_equal 2, restored_tomasz.character_traits.count
+    assert_equal 3, restored_tomasz.character_bonds.count
     assert_equal 4, new_party.containers.count
     assert_equal 1, new_party.trashed_items.count
     assert_equal "Demo Player", new_player.name

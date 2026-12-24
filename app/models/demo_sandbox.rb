@@ -78,7 +78,16 @@ class DemoSandbox
       stamina: 5, stamina_max: 5,
       age: 34,
       physique: "Brawny", skin: "Scarred", hair: "Bald", face: "Square",
-      speech: "Booming", clothing: "Frayed", virtue: "Courageous", vice: "Aggressive"
+      speech: "Booming", clothing: "Frayed", virtue: "Courageous", vice: "Aggressive",
+      character_traits_attributes: [
+        { value: "Former Onizuka dockside security with a faded badge tattoo on his forearm.", position: 0 },
+        { value: "Cracks his knuckles whenever a negotiation starts going sideways.", position: 1 }
+      ],
+      character_bonds_attributes: [
+        { description: "Pulled Naomi Sato out of a blown data-vault raid and still watches her back when she jacks in.", position: 0 },
+        { description: "Owes back-alley ripperdoc Dr. Chen 800 Creds for his Subdermal Armor maintenance.", position: 1 },
+        { description: "Distrusts Elena Vance's quiet exits, though she has never left him pinned down.", position: 2 }
+      ]
     )
 
     hacker = party.characters.create!(
@@ -91,7 +100,16 @@ class DemoSandbox
       stamina: 3, stamina_max: 3,
       age: 25,
       physique: "Lanky", skin: "Tattooed", hair: "Braided", face: "Sharp",
-      speech: "Precise", clothing: "Antique", virtue: "Serene", vice: "Vengeful"
+      speech: "Precise", clothing: "Antique", virtue: "Serene", vice: "Vengeful",
+      character_traits_attributes: [
+        { value: "Taps packet-timing rhythms against her Cyberdeck casing when thinking.", position: 0 },
+        { value: "Keeps her late sister's encrypted data-locket tucked inside her collar.", position: 1 }
+      ],
+      character_bonds_attributes: [
+        { description: "Hunting the Kuang Systems security chief who burned her sister's neural rig.", position: 0 },
+        { description: "Trusts Tomasz Kowalski to hold a doorway long enough for her to pull the payload.", position: 1 },
+        { description: "Trades black-market ICE breakers with an anonymous broker known only as Vesper.", position: 2 }
+      ]
     )
 
     infiltrator = party.characters.create!(
@@ -103,7 +121,16 @@ class DemoSandbox
       stamina: 4, stamina_max: 4,
       age: 29,
       physique: "Athletic", skin: "Weathered", hair: "Wispy", face: "Chiseled",
-      speech: "Whispery", clothing: "Elegant", virtue: "Cautious", vice: "Deceitful"
+      speech: "Whispery", clothing: "Elegant", virtue: "Cautious", vice: "Deceitful",
+      character_traits_attributes: [
+        { value: "Counts exits and rooftop sightlines before sitting down in any room.", position: 0 },
+        { value: "Carries a fresh gunshot scar from a botched extraction in Sector 4.", position: 1 }
+      ],
+      character_bonds_attributes: [
+        { description: "Hiding a corporate extraction dossier that could sink her former DefTech handler.", position: 0 },
+        { description: "Uses Naomi Sato's scrubbed identities to stay off orbital transit watchlists.", position: 1 },
+        { description: "Owes Fixer Rook one unasked-for favor for the safe house in the lower sprawl.", position: 2 }
+      ]
     )
 
     heavy.installed_cyberware.add_catalog_item!("subdermal-armor")
