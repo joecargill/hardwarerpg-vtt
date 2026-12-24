@@ -14,7 +14,9 @@ module Character::Recovery
     :recovered_wounds,
     :recovered_strains,
     :completed_wound_cycle_severity,
-    :completed_strain_cycle_severity
+    :completed_strain_cycle_severity,
+    :improvement_results,
+    :superficial_only_completions
   )
 
   included do
@@ -73,7 +75,9 @@ module Character::Recovery
       recovered_wounds: [],
       recovered_strains: [],
       completed_wound_cycle_severity: nil,
-      completed_strain_cycle_severity: nil
+      completed_strain_cycle_severity: nil,
+      improvement_results: [],
+      superficial_only_completions: []
     )
   end
 
@@ -101,11 +105,13 @@ module Character::Recovery
       recovered_wounds: [],
       recovered_strains: [],
       completed_wound_cycle_severity: nil,
-      completed_strain_cycle_severity: nil
+      completed_strain_cycle_severity: nil,
+      improvement_results: [],
+      superficial_only_completions: []
     )
   end
 
-  def recover!(days:, treatment: "home", restore_attributes: false)
+  def recover!(days:, treatment: "home", restore_attributes: false, rng: Random)
     days_count = Integer(days.to_s, 10)
     raise ArgumentError, "Days must be between 1 and #{MAX_RECOVERY_DAYS}" unless days_count.between?(1, MAX_RECOVERY_DAYS)
 
@@ -131,6 +137,8 @@ module Character::Recovery
     recovered_strains = []
     completed_wound_cycle_severity = nil
     completed_strain_cycle_severity = nil
+    improvement_results = []
+    superficial_only_completions = []
     stamina_restored = false
     attributes_restored = false
 
@@ -185,6 +193,25 @@ module Character::Recovery
       end
 
       save!
+
+      [
+        [ "wound", completed_wound_cycle_severity ],
+        [ "strain", completed_strain_cycle_severity ]
+      ].each do |kind, peak_severity|
+        next if peak_severity.nil?
+
+        if peak_severity >= Character::RecoveryImprovement::IMPROVEMENT_SEVERITY_RANGE.min
+          improvement_results << Character::RecoveryImprovement.apply!(
+            character: self,
+            condition_kind: kind,
+            severity: peak_severity,
+            rng: rng
+          )
+        else
+          superficial_only_completions << kind
+        end
+      end
+
       party.touch
     end
 
@@ -199,7 +226,9 @@ module Character::Recovery
       recovered_wounds: recovered_wounds,
       recovered_strains: recovered_strains,
       completed_wound_cycle_severity: completed_wound_cycle_severity,
-      completed_strain_cycle_severity: completed_strain_cycle_severity
+      completed_strain_cycle_severity: completed_strain_cycle_severity,
+      improvement_results: improvement_results,
+      superficial_only_completions: superficial_only_completions
     )
   rescue ArgumentError => e
     if e.message.start_with?("invalid value for Integer")

@@ -74,6 +74,9 @@ class RecoveryFlowTest < ApplicationSystemTestCase
       find("label", text: /Hospital/).click
       assert_text "Will fully recover"
       click_button "Apply"
+      assert_selector "h2", text: "Recovery Results"
+      assert_text "Wound · Minor"
+      click_button "Done"
     end
     assert_no_selector "dialog#item_editor_dialog[open]"
     assert_not Item.exists?(wound.id)

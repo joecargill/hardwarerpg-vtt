@@ -160,6 +160,43 @@ module Character::Stats
     update!(stat_name => new_value)
   end
 
+  def apply_base_attribute_improvement!(stat, amount)
+    stat_name = stat.to_s
+    raise ArgumentError, "Unknown base attribute: #{stat}" unless ATTRIBUTES.include?(stat_name)
+
+    old_base = public_send(:"#{stat_name}_base")
+    new_base = [ old_base + amount.to_i, MAX_BASE_ATTRIBUTE ].min
+    delta = new_base - old_base
+    return [ old_base, old_base ] if delta <= 0
+
+    was_at_max = (effective_stat(stat_name) == max_stat(stat_name))
+    new_max_col = public_send(:"#{stat_name}_max") + delta
+    new_effective_max = stat_name == "control" ? [ new_max_col - installed_cyberware_count, 0 ].max : new_max_col
+    new_current = was_at_max ? new_effective_max : [ public_send(stat_name), new_effective_max ].min
+
+    update!(
+      :"#{stat_name}_base" => new_base,
+      :"#{stat_name}_max" => new_max_col,
+      stat_name => new_current
+    )
+
+    [ old_base, new_base ]
+  end
+
+  def apply_stamina_max_improvement!(new_max)
+    old_max = stamina_max
+    target_max = new_max.to_i
+    return [ old_max, old_max ] if target_max <= old_max
+
+    was_at_max = (stamina == old_max)
+    update!(
+      stamina_max: target_max,
+      stamina: was_at_max ? target_max : stamina
+    )
+
+    [ old_max, target_max ]
+  end
+
   private
     def capture_at_max_stats
       {
