@@ -356,6 +356,38 @@
     color: var(--ds-ink);
   }
 
+  /* Scrollable Edge Fades */
+  .scroll-fade {
+    --scroll-fade-size: 3.5rem;
+  }
+
+  .scroll-fade[data-scroll-fade-bottom="true"]:not([data-scroll-fade-top="true"]) {
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--scroll-fade-size)), transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - var(--scroll-fade-size)), transparent 100%);
+  }
+
+  .scroll-fade[data-scroll-fade-top="true"]:not([data-scroll-fade-bottom="true"]) {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--scroll-fade-size));
+    mask-image: linear-gradient(to bottom, transparent 0, #000 var(--scroll-fade-size));
+  }
+
+  .scroll-fade[data-scroll-fade-top="true"][data-scroll-fade-bottom="true"] {
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      transparent 0,
+      #000 var(--scroll-fade-size),
+      #000 calc(100% - var(--scroll-fade-size)),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0,
+      #000 var(--scroll-fade-size),
+      #000 calc(100% - var(--scroll-fade-size)),
+      transparent 100%
+    );
+  }
+
   /* Navigation & Links */
   .nav-link {
     display: inline-flex;

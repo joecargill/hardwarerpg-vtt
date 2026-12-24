@@ -8,6 +8,7 @@ const CONDITION_MAX = 12
 export default class extends Controller {
   static targets = [
     "kindRadio",
+    "detailsPanel",
     "woundSourcePanel",
     "strainSourcePanel",
     "severityInput",
@@ -61,24 +62,31 @@ export default class extends Controller {
   }
 
   #selectedKind() {
-    if (!this.hasKindRadioTarget) return "wound"
+    if (!this.hasKindRadioTarget) return "fatigue"
 
-    return this.kindRadioTargets.find((radio) => radio.checked)?.value || "wound"
+    return this.kindRadioTargets.find((radio) => radio.checked)?.value || "fatigue"
   }
 
   #syncKind() {
     if (!this.hasKindRadioTarget) return
 
     const kind = this.#selectedKind()
+    const isFatigue = kind === "fatigue"
+    const isWound = kind === "wound"
     const isStrain = kind === "strain"
 
+    if (this.hasDetailsPanelTarget) {
+      this.#togglePanel(this.detailsPanelTarget, !isFatigue)
+    }
+    if (isFatigue) return
+
     if (this.hasWoundSourcePanelTarget) {
-      this.#togglePanel(this.woundSourcePanelTarget, !isStrain)
+      this.#togglePanel(this.woundSourcePanelTarget, isWound)
     }
     if (this.hasStrainSourcePanelTarget) {
       this.#togglePanel(this.strainSourcePanelTarget, isStrain)
     }
-    if (!isStrain && this.hasSourceRadioTarget) {
+    if (isWound && this.hasSourceRadioTarget) {
       const anyChecked = this.sourceRadioTargets.some((radio) => radio.checked)
       if (!anyChecked) {
         const gunshot = this.sourceRadioTargets.find((radio) => radio.value === "gunshot")

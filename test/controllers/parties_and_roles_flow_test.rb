@@ -210,7 +210,8 @@ class PartiesAndRolesFlowTest < ActionDispatch::IntegrationTest
     assert_select "#installed_cyberware_character_#{@lyra.id} a[href='#{new_character_cyberware_installation_path(@lyra)}']", count: 0
     assert_select "#card_item_#{lyra_petty.id} [data-controller='swipe-delete']", count: 0
     assert_select "#stats_character_#{@lyra.id} .min-h-10.sm\\:min-h-7", count: 4
-    assert_select "#character_#{@lyra.id} header .min-h-\\[5\\.5rem\\]", count: 1
+    assert_select "#character_#{@lyra.id} header .grid", count: 0
+    assert_select "#character_#{@lyra.id} header .justify-between", count: 1
     assert_select "#installed_cyberware_character_#{@lyra.id} header .min-h-10.sm\\:min-h-8", count: 1
     assert_select "#character_#{@lyra.id} [data-petty-list].min-h-12.sm\\:min-h-9", count: 1
 

@@ -1,7 +1,8 @@
 <%= turbo_frame_tag "item_editor_frame" do %>
   <%
+    is_fatigue = @kind == "fatigue"
     is_strain = @kind == "strain"
-    label = @kind.capitalize
+    is_wound = @kind == "wound"
     initial_value = @condition.condition_value || 1
     initial_wound_source = Item::Conditionable::WOUND_SOURCES.include?(@condition.condition_source) ? @condition.condition_source : "gunshot"
     tables_payload = {
@@ -42,8 +43,8 @@
 
       <div>
         <span class="field-label">Type</span>
-        <div class="mt-2 grid grid-cols-2 gap-2">
-          <% Item::Conditionable::CONDITION_KINDS.each do |kind| %>
+        <div class="mt-2 grid grid-cols-3 gap-2">
+          <% Characters::ConditionsController::MODAL_KINDS.each do |kind| %>
             <label class="cursor-pointer select-none">
               <%= radio_button_tag :kind, kind, @kind == kind,
                     id: "condition_kind_#{kind}",
@@ -52,8 +53,14 @@
                       condition_form_target: "kindRadio",
                       action: "change->condition-form#selectKind"
                     } %>
-              <span class="flex min-h-11 items-center justify-center gap-1.5 rounded-inner border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink-muted transition hover:border-line-strong hover:text-ink peer-checked:border-accent peer-checked:bg-accent peer-checked:text-accent-ink peer-checked:hover:border-accent peer-checked:hover:text-accent-ink">
-                <%= kind == "strain" ? strain_icon(classes: "h-3.5 w-3.5") : wound_icon(classes: "h-3.5 w-3.5") %>
+              <span class="flex min-h-11 items-center justify-center gap-1.5 rounded-inner border border-line bg-surface px-2.5 py-2 text-xs font-semibold text-ink-muted transition hover:border-line-strong hover:text-ink peer-checked:border-accent peer-checked:bg-accent peer-checked:text-accent-ink peer-checked:hover:border-accent peer-checked:hover:text-accent-ink">
+                <% if kind == "fatigue" %>
+                  <%= fatigue_icon(classes: "h-3.5 w-3.5 shrink-0") %>
+                <% elsif kind == "strain" %>
+                  <%= strain_icon(classes: "h-3.5 w-3.5 shrink-0") %>
+                <% else %>
+                  <%= wound_icon(classes: "h-3.5 w-3.5 shrink-0") %>
+                <% end %>
                 <span><%= kind.capitalize %></span>
               </span>
             </label>
@@ -61,97 +68,102 @@
         </div>
       </div>
 
-      <div data-controller="stepper"
-           data-stepper-min-value="<%= Item::Conditionable::CONDITION_VALUE_RANGE.min %>"
-           data-stepper-max-value="<%= Item::Conditionable::CONDITION_VALUE_RANGE.max %>"
-           data-action="stepper:change->condition-form#syncPreview">
-        <%= hidden_field_tag :condition_value,
-              initial_value,
-              data: {
-                stepper_target: "input",
-                condition_form_target: "severityInput"
-              } %>
+      <div data-condition-form-target="detailsPanel" class="<%= 'hidden' if is_fatigue %>">
+        <div class="space-y-4">
+          <div data-controller="stepper"
+               data-stepper-min-value="<%= Item::Conditionable::CONDITION_VALUE_RANGE.min %>"
+               data-stepper-max-value="<%= Item::Conditionable::CONDITION_VALUE_RANGE.max %>"
+               data-action="stepper:change->condition-form#syncPreview">
+            <%= hidden_field_tag :condition_value,
+                  initial_value,
+                  disabled: is_fatigue,
+                  data: {
+                    stepper_target: "input",
+                    condition_form_target: "severityInput"
+                  } %>
 
-        <div class="flex items-center justify-between gap-4 py-2">
-          <button type="button"
-                  data-stepper-target="decrement"
-                  data-action="click->stepper#decrement"
-                  <%= "disabled" if initial_value <= Item::Conditionable::CONDITION_VALUE_RANGE.min %>
-                  title="Decrease severity"
-                  aria-label="Decrease severity"
-                  class="btn btn-stepper-lg btn-wound">
-            −
-          </button>
+            <div class="flex items-center justify-between gap-4 py-2">
+              <button type="button"
+                      data-stepper-target="decrement"
+                      data-action="click->stepper#decrement"
+                      <%= "disabled" if initial_value <= Item::Conditionable::CONDITION_VALUE_RANGE.min %>
+                      title="Decrease severity"
+                      aria-label="Decrease severity"
+                      class="btn btn-stepper-lg btn-wound">
+                −
+              </button>
 
-          <div class="select-none text-center font-mono">
-            <div>
-              <span data-stepper-target="display" class="text-3xl font-bold text-wound-ink"><%= initial_value %></span>
-              <span class="text-sm text-ink-subtle"> / <%= Item::Conditionable::CONDITION_VALUE_RANGE.max %></span>
+              <div class="select-none text-center font-mono">
+                <div>
+                  <span data-stepper-target="display" class="text-3xl font-bold text-wound-ink"><%= initial_value %></span>
+                  <span class="text-sm text-ink-subtle"> / <%= Item::Conditionable::CONDITION_VALUE_RANGE.max %></span>
+                </div>
+                <span class="mt-0.5 block font-sans text-[11px] uppercase tracking-wider text-ink-muted">Severity</span>
+              </div>
+
+              <button type="button"
+                      data-stepper-target="increment"
+                      data-action="click->stepper#increment"
+                      <%= "disabled" if initial_value >= Item::Conditionable::CONDITION_VALUE_RANGE.max %>
+                      title="Increase severity"
+                      aria-label="Increase severity"
+                      class="btn btn-stepper-lg btn-wound">
+                +
+              </button>
             </div>
-            <span class="mt-0.5 block font-sans text-[11px] uppercase tracking-wider text-ink-muted">Severity</span>
           </div>
 
-          <button type="button"
-                  data-stepper-target="increment"
-                  data-action="click->stepper#increment"
-                  <%= "disabled" if initial_value >= Item::Conditionable::CONDITION_VALUE_RANGE.max %>
-                  title="Increase severity"
-                  aria-label="Increase severity"
-                  class="btn btn-stepper-lg btn-wound">
-            +
-          </button>
-        </div>
-      </div>
+          <div data-condition-form-target="woundSourcePanel" class="<%= 'hidden' unless is_wound %>">
+            <span class="field-label">Source</span>
+            <div class="mt-2 grid grid-cols-3 gap-2">
+              <% Item::Conditionable::WOUND_SOURCES.each do |src| %>
+                <label class="cursor-pointer select-none">
+                  <%= radio_button_tag :condition_source, src, initial_wound_source == src,
+                        id: "condition_source_#{src}",
+                        disabled: !is_wound,
+                        class: "peer sr-only",
+                        data: {
+                          condition_form_target: "sourceRadio",
+                          action: "change->condition-form#selectSource"
+                        } %>
+                  <span class="flex min-h-11 items-center justify-center rounded-inner border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink-muted transition hover:border-line-strong hover:text-ink peer-checked:border-accent peer-checked:bg-accent peer-checked:text-accent-ink peer-checked:hover:border-accent peer-checked:hover:text-accent-ink">
+                    <%= Item::Conditionable::CONDITION_SOURCE_LABELS[src] %>
+                  </span>
+                </label>
+              <% end %>
+            </div>
+          </div>
 
-      <div data-condition-form-target="woundSourcePanel" class="<%= 'hidden' if is_strain %>">
-        <span class="field-label">Source</span>
-        <div class="mt-2 grid grid-cols-3 gap-2">
-          <% Item::Conditionable::WOUND_SOURCES.each do |src| %>
-            <label class="cursor-pointer select-none">
-              <%= radio_button_tag :condition_source, src, initial_wound_source == src,
-                    id: "condition_source_#{src}",
-                    disabled: is_strain,
-                    class: "peer sr-only",
-                    data: {
-                      condition_form_target: "sourceRadio",
-                      action: "change->condition-form#selectSource"
-                    } %>
-              <span class="flex min-h-11 items-center justify-center rounded-inner border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink-muted transition hover:border-line-strong hover:text-ink peer-checked:border-accent peer-checked:bg-accent peer-checked:text-accent-ink peer-checked:hover:border-accent peer-checked:hover:text-accent-ink">
-                <%= Item::Conditionable::CONDITION_SOURCE_LABELS[src] %>
+          <div data-condition-form-target="strainSourcePanel" class="<%= 'hidden' unless is_strain %>">
+            <span class="field-label">Source</span>
+            <div class="mt-2 grid grid-cols-1 gap-2">
+              <label class="cursor-default select-none">
+                <%= radio_button_tag :condition_source, "stress", true,
+                      id: "condition_source_stress",
+                      disabled: !is_strain,
+                      class: "peer sr-only" %>
+                <span class="flex min-h-11 items-center justify-center rounded-inner border border-accent bg-accent px-3 py-2 text-xs font-semibold text-accent-ink">
+                  Stress
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <div class="space-y-1.5 border-t border-line pt-3">
+            <div class="flex items-center justify-between gap-2">
+              <span data-condition-form-target="previewInjury" class="text-xs font-semibold text-ink">
+                <%= @condition.condition_injury %>
               </span>
-            </label>
-          <% end %>
+              <span data-condition-form-target="previewTier"
+                    class="font-mono text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+                <%= @condition.condition_tier %>
+              </span>
+            </div>
+            <p data-condition-form-target="previewEffect" class="text-xs leading-relaxed text-ink-muted">
+              <%= @condition.condition_effect %>
+            </p>
+          </div>
         </div>
-      </div>
-
-      <div data-condition-form-target="strainSourcePanel" class="<%= 'hidden' unless is_strain %>">
-        <span class="field-label">Source</span>
-        <div class="mt-2 grid grid-cols-1 gap-2">
-          <label class="cursor-default select-none">
-            <%= radio_button_tag :condition_source, "stress", true,
-                  id: "condition_source_stress",
-                  disabled: !is_strain,
-                  class: "peer sr-only" %>
-            <span class="flex min-h-11 items-center justify-center rounded-inner border border-accent bg-accent px-3 py-2 text-xs font-semibold text-accent-ink">
-              Stress
-            </span>
-          </label>
-        </div>
-      </div>
-
-      <div class="space-y-1.5 border-t border-line pt-3">
-        <div class="flex items-center justify-between gap-2">
-          <span data-condition-form-target="previewInjury" class="text-xs font-semibold text-ink">
-            <%= @condition.condition_injury %>
-          </span>
-          <span data-condition-form-target="previewTier"
-                class="font-mono text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
-            <%= @condition.condition_tier %>
-          </span>
-        </div>
-        <p data-condition-form-target="previewEffect" class="text-xs leading-relaxed text-ink-muted">
-          <%= @condition.condition_effect %>
-        </p>
       </div>
 
       <footer class="flex items-center justify-end gap-2 border-t border-line pt-3">

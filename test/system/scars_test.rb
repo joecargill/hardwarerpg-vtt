@@ -45,7 +45,15 @@ class ScarsTest < ApplicationSystemTestCase
     end
   end
 
-  test "traits, bonds, and scars sections cap height at 18rem and scroll on overflow" do
+  test "traits, bonds, scars, and cyberware sections show scroll fades only when scrollable" do
+    @bram.update!(control_base: 18, control_max: 18, control: 18)
+    8.times do |idx|
+      @bram.installed_cyberware.add_item!(
+        name: "Implant #{idx + 1}",
+        item_category: "cyberware",
+        cyberware_subtypes: %w[ utility ]
+      )
+    end
     12.times do |idx|
       @bram.scars.create!(
         condition_kind: "wound",
@@ -66,7 +74,9 @@ class ScarsTest < ApplicationSystemTestCase
           maxHeight: style.maxHeight,
           overflowY: style.overflowY,
           scrollHeight: container.scrollHeight,
-          clientHeight: container.clientHeight
+          clientHeight: container.clientHeight,
+          fadeTop: container.dataset.scrollFadeTop || null,
+          fadeBottom: container.dataset.scrollFadeBottom || null
         };
       })
     JS
@@ -76,7 +86,58 @@ class ScarsTest < ApplicationSystemTestCase
       assert_equal "auto", entry["overflowY"]
     end
 
+    bonds_entry = metrics.find { |entry| entry["section"] == "Bonds" }
+    assert_nil bonds_entry["fadeTop"]
+    assert_nil bonds_entry["fadeBottom"]
+
     scars_entry = metrics.find { |entry| entry["section"] == "Scars" }
     assert_operator scars_entry["scrollHeight"], :>, scars_entry["clientHeight"]
+    assert_nil scars_entry["fadeTop"]
+    assert_equal "true", scars_entry["fadeBottom"]
+
+    mid_fades = evaluate_script(<<~JS)
+      (() => {
+        const el = document.querySelector('section[aria-label="Scars"] > div');
+        el.scrollTop = Math.floor((el.scrollHeight - el.clientHeight) / 2);
+        el.dispatchEvent(new Event("scroll"));
+        return { top: el.dataset.scrollFadeTop || null, bottom: el.dataset.scrollFadeBottom || null };
+      })()
+    JS
+    assert_equal({ "top" => "true", "bottom" => "true" }, mid_fades)
+
+    bottom_fades = evaluate_script(<<~JS)
+      (() => {
+        const el = document.querySelector('section[aria-label="Scars"] > div');
+        el.scrollTop = el.scrollHeight;
+        el.dispatchEvent(new Event("scroll"));
+        return { top: el.dataset.scrollFadeTop || null, bottom: el.dataset.scrollFadeBottom || null };
+      })()
+    JS
+    assert_equal({ "top" => "true", "bottom" => nil }, bottom_fades)
+
+    cyberware_fades = evaluate_script(<<~JS)
+      (() => {
+        const el = document.querySelector('#installed_cyberware_character_#{@bram.id} [data-controller="scroll-fade"]');
+        const initial = {
+          scrollHeight: el.scrollHeight,
+          clientHeight: el.clientHeight,
+          top: el.dataset.scrollFadeTop || null,
+          bottom: el.dataset.scrollFadeBottom || null
+        };
+        el.scrollTop = el.scrollHeight;
+        el.dispatchEvent(new Event("scroll"));
+        return {
+          initial,
+          afterScroll: {
+            top: el.dataset.scrollFadeTop || null,
+            bottom: el.dataset.scrollFadeBottom || null
+          }
+        };
+      })()
+    JS
+    assert_operator cyberware_fades["initial"]["scrollHeight"], :>, cyberware_fades["initial"]["clientHeight"]
+    assert_nil cyberware_fades["initial"]["top"]
+    assert_equal "true", cyberware_fades["initial"]["bottom"]
+    assert_equal({ "top" => "true", "bottom" => nil }, cyberware_fades["afterScroll"])
   end
 end

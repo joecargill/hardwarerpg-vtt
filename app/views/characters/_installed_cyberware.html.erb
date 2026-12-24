@@ -13,9 +13,9 @@
     <div class="cyberware-drop-contents flex min-h-0 flex-1 flex-col transition duration-150">
       <header class="panel-header shrink-0">
         <div class="flex min-h-10 flex-wrap items-center justify-between gap-3 sm:min-h-8">
-          <div class="flex flex-wrap items-center gap-2">
-            <h2 class="section-title">Cyberware</h2>
-            <span class="font-mono text-xs text-ink-muted">
+          <div class="flex flex-wrap items-baseline gap-1.5 leading-none">
+            <h2 class="font-sans text-base font-bold leading-none text-ink">Cyberware</h2>
+            <span class="font-mono text-sm font-semibold leading-none text-ink-muted">
               <%= installed_count %> installed
             </span>
           </div>
@@ -33,7 +33,9 @@
         </div>
       </header>
 
-      <div class="px-2 py-3 sm:p-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+      <div data-controller="scroll-fade"
+           data-action="scroll->scroll-fade#sync"
+           class="scroll-fade px-2 py-3 sm:p-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
         <% if installed_items.any? %>
           <div class="grid grid-cols-2 gap-1.5 sm:gap-2 lg:grid-cols-1">
             <% installed_items.each do |item| %>

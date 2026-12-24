@@ -1,16 +1,19 @@
 class Characters::ConditionsController < ApplicationController
   include CharacterCardRefresh
 
+  MODAL_KINDS = %w[ fatigue wound strain ].freeze
+
   before_action :set_character
   before_action :require_character_manager, except: :show
 
   def new
-    @kind = Item::Conditionable::CONDITION_KINDS.include?(params[:kind].to_s) ? params[:kind].to_s : "wound"
+    @kind = MODAL_KINDS.include?(params[:kind].to_s) ? params[:kind].to_s : "fatigue"
+    preview_kind = @kind == "strain" ? "strain" : "wound"
     @condition = @character.pack.items.build(
       party: @character.party,
-      condition_kind: @kind,
+      condition_kind: preview_kind,
       condition_value: 1,
-      condition_source: @kind == "strain" ? "stress" : "gunshot"
+      condition_source: preview_kind == "strain" ? "stress" : "gunshot"
     )
   end
 
@@ -20,15 +23,18 @@ class Characters::ConditionsController < ApplicationController
 
   def create
     kind = params[:kind].presence || params.dig(:item, :condition_kind)
-    value = (params[:condition_value].presence || params.dig(:item, :condition_value) || 1).to_i
-    source = params[:condition_source].presence || params.dig(:item, :condition_source)
-
-    @character.add_condition!(kind, value: value, source: source)
+    if kind.to_s == "fatigue"
+      @character.add_fatigue!
+    else
+      value = (params[:condition_value].presence || params.dig(:item, :condition_value) || 1).to_i
+      source = params[:condition_source].presence || params.dig(:item, :condition_source)
+      @character.add_condition!(kind, value: value, source: source)
+    end
     respond_to_character_card_change
   rescue ArgumentError, ActiveRecord::RecordInvalid => e
     if turbo_frame_request? && e.respond_to?(:record) && e.record
       @condition = e.record
-      @kind = @condition.condition_kind || "wound"
+      @kind = kind.to_s == "fatigue" ? "fatigue" : (@condition.condition_kind || "wound")
       render :new, status: :unprocessable_entity
     else
       message = e.respond_to?(:record) && e.record ? e.record.errors.full_messages.to_sentence : e.message
