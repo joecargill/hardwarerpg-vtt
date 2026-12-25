@@ -1087,4 +1087,31 @@ class InventoryTest < ActiveSupport::TestCase
     assert_equal @bram.pack, implant_b.reload.container
     assert_equal @car, implant_d.reload.container
   end
+
+  test "destroy_and_trash_items! clears equipped flag on trashed items" do
+    jacket = @car.add_item!(name: "Combat Jacket", slot_position: 0, item_category: "protection", armor_option: "1")
+    jacket.update_column(:equipped, true)
+
+    @car.destroy_and_trash_items!
+
+    jacket.reload
+    assert jacket.trashed?
+    assert_nil jacket.container_id
+    assert_not jacket.equipped?
+  end
+
+  test "add_item! and update_details! accept attributes hashes as well as keyword arguments" do
+    medkit = @bram.pack.add_item!({ "name" => "Medkit", "item_category" => "consumable", "uses_max" => "3", "slot_position" => "0" })
+    assert_equal "Medkit", medkit.name
+    assert_equal 3, medkit.uses
+    assert_equal 3, medkit.uses_max
+    assert_equal 0, medkit.slot_position
+
+    medkit.update_details!({ "name" => "Trauma Kit", "item_category" => "consumable", "uses_max" => "2", "tag_names" => [ "concealed" ] })
+    medkit.reload
+    assert_equal "Trauma Kit", medkit.name
+    assert_equal 2, medkit.uses
+    assert_equal 2, medkit.uses_max
+    assert_equal [ "concealed" ], medkit.tag_names
+  end
 end

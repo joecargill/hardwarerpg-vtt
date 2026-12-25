@@ -36,7 +36,7 @@ class ItemsController < ApplicationController
                                 status: :see_other
     end
 
-    @container.add_item!(**create_item_attributes)
+    @container.add_item!(item_params)
     redirect_back_or_to @container.party
   rescue ActiveRecord::RecordInvalid => e
     @item = e.record
@@ -66,7 +66,7 @@ class ItemsController < ApplicationController
                                 status: :see_other
     end
 
-    @item.update_details!(**update_item_attributes)
+    @item.update_details!(item_params)
     redirect_back_or_to @item.party
   rescue ActiveRecord::RecordInvalid => e
     @item = e.record
@@ -92,39 +92,6 @@ class ItemsController < ApplicationController
   end
 
   private
-    def create_item_attributes
-      attrs = {
-        name: item_params[:name],
-        slot_position: item_params[:slot_position],
-        petty: item_params[:petty],
-        bulky: item_params[:bulky]
-      }
-      assign_optional_trait_attributes(attrs)
-    end
-
-    def update_item_attributes
-      attrs = { name: item_params[:name] }
-      attrs[:petty] = item_params[:petty] if item_params.key?(:petty)
-      attrs[:bulky] = item_params[:bulky] if item_params.key?(:bulky)
-      assign_optional_trait_attributes(attrs)
-    end
-
-    def assign_optional_trait_attributes(attrs)
-      attrs[:description] = item_params[:description] if item_params.key?(:description)
-      attrs[:item_category] = item_params[:item_category] if item_params.key?(:item_category)
-      attrs[:cyberware_subtypes] = item_params[:cyberware_subtypes] if item_params.key?(:cyberware_subtypes)
-      attrs[:armor_option] = item_params[:armor_option] if item_params.key?(:armor_option)
-      attrs[:buffer_option] = item_params[:buffer_option] if item_params.key?(:buffer_option)
-      attrs[:die_sides] = item_params[:die_sides] if item_params.key?(:die_sides)
-      attrs[:dual_wield] = item_params[:dual_wield] if item_params.key?(:dual_wield)
-      attrs[:trigger_die_sides] = item_params[:trigger_die_sides] if item_params.key?(:trigger_die_sides)
-      attrs[:trigger_effect] = item_params[:trigger_effect] if item_params.key?(:trigger_effect)
-      attrs[:uses] = item_params[:uses] if item_params.key?(:uses)
-      attrs[:uses_max] = item_params[:uses_max] if item_params.key?(:uses_max)
-      attrs[:tag_names] = item_params[:tag_names] if item_params.key?(:tag_names)
-      attrs
-    end
-
     def item_params
       params.require(:item).permit(
         :name,
