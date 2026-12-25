@@ -207,50 +207,30 @@ class Container < ApplicationRecord
     plan.bulky_slot
   end
 
-  def add_item!(
-    name:,
-    slot_position: nil,
-    petty: false,
-    bulky: false,
-    dual_wield: false,
-    description: nil,
-    item_category: nil,
-    armor_option: nil,
-    buffer_option: nil,
-    cyberware_subtypes: nil,
-    die_sides: nil,
-    trigger_die_sides: nil,
-    trigger_effect: nil,
-    uses: nil,
-    uses_max: nil,
-    tag_names: nil,
-    equipped: false
-  )
-    raw_petty = ActiveModel::Type::Boolean.new.cast(petty) == true
-    raw_bulky = ActiveModel::Type::Boolean.new.cast(bulky) == true
+  def add_item!(attributes = {}, **keyword_attributes)
+    attrs = attributes.to_h.symbolize_keys.merge(keyword_attributes)
+    slot_position = attrs[:slot_position]
+    raw_petty = ActiveModel::Type::Boolean.new.cast(attrs[:petty]) == true
+    raw_bulky = ActiveModel::Type::Boolean.new.cast(attrs[:bulky]) == true
     is_petty = raw_petty
     is_bulky = character_cyberware? ? false : raw_bulky
 
-    item_attributes = {
+    item_attributes = Item.normalize_trait_attributes(attrs).merge(
       party: party,
-      name: name.to_s.strip,
+      name: attrs[:name].to_s.strip,
       petty: is_petty,
       bulky: is_bulky,
-      dual_wield: ActiveModel::Type::Boolean.new.cast(dual_wield) == true,
-      equipped: ActiveModel::Type::Boolean.new.cast(equipped) == true,
-      description: description,
-      armor_option: armor_option,
-      buffer_option: buffer_option,
-      die_sides: die_sides.presence,
-      trigger_die_sides: trigger_die_sides.presence,
-      trigger_effect: trigger_effect,
-      uses: uses.presence,
-      uses_max: uses_max.presence
-    }
-    resolved_category = item_category.presence || (character_cyberware? ? "cyberware" : nil)
-    item_attributes[:item_category] = resolved_category if resolved_category.present?
-    item_attributes[:cyberware_subtypes] = cyberware_subtypes unless cyberware_subtypes.nil?
-    item_attributes[:tag_names] = tag_names unless tag_names.nil?
+      dual_wield: ActiveModel::Type::Boolean.new.cast(attrs[:dual_wield]) == true,
+      equipped: ActiveModel::Type::Boolean.new.cast(attrs[:equipped]) == true
+    )
+    item_attributes.delete(:cyberware_subtypes) if item_attributes[:cyberware_subtypes].nil?
+    item_attributes.delete(:tag_names) if item_attributes[:tag_names].nil?
+    resolved_category = attrs[:item_category].presence || (character_cyberware? ? "cyberware" : nil)
+    if resolved_category.present?
+      item_attributes[:item_category] = resolved_category
+    else
+      item_attributes.delete(:item_category)
+    end
 
     if raw_petty && raw_bulky
       invalid_item = items.build(**item_attributes, slot_position: slot_position.presence&.to_i)
@@ -353,6 +333,7 @@ class Container < ApplicationRecord
       items.active.update_all(
         container_id: nil,
         slot_position: nil,
+        equipped: false,
         trashed_at: now,
         trashed_from_label: label,
         updated_at: now
