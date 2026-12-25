@@ -1,6 +1,4 @@
 class Characters::ConditionsController < ApplicationController
-  include CharacterCardRefresh
-
   MODAL_KINDS = %w[ fatigue wound strain ].freeze
 
   before_action :set_character
@@ -30,7 +28,7 @@ class Characters::ConditionsController < ApplicationController
       source = params[:condition_source].presence || params.dig(:item, :condition_source)
       @character.add_condition!(kind, value: value, source: source)
     end
-    respond_to_character_card_change
+    redirect_back_or_to @character
   rescue ArgumentError, ActiveRecord::RecordInvalid => e
     if turbo_frame_request? && e.respond_to?(:record) && e.record
       @condition = e.record
@@ -54,7 +52,7 @@ class Characters::ConditionsController < ApplicationController
     if turbo_frame_request?
       render :show
     else
-      respond_to_character_card_change
+      redirect_back_or_to @character
     end
   rescue ActiveRecord::RecordInvalid => e
     redirect_back_or_to @character, alert: e.record.errors.full_messages.to_sentence
@@ -62,6 +60,17 @@ class Characters::ConditionsController < ApplicationController
 
   def destroy
     @character.remove_condition!(params[:id])
-    respond_to_character_card_change(html_status: :see_other)
+    redirect_back_or_to @character, status: :see_other
   end
+
+  private
+    def set_character
+      @character = Current.user.accessible_characters.find(params[:character_id])
+    end
+
+    def require_character_manager
+      return if @character.manageable_by?(Current.user)
+
+      redirect_back_or_to @character, alert: "You can only modify your own character.", status: :see_other
+    end
 end

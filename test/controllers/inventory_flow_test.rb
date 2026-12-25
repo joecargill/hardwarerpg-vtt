@@ -413,60 +413,57 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_redirected_to character_path(@bram)
   end
 
-  test "conditions controller returns targeted turbo streams for party and character views" do
+  test "conditions controller redirects back to party and character views for Turbo 8 morphing" do
     post character_conditions_path(@bram),
          params: { kind: "wound", condition_value: 1, condition_source: "gunshot" },
-         headers: { "HTTP_REFERER" => party_path(@party) },
-         as: :turbo_stream
+         headers: { "HTTP_REFERER" => party_path(@party) }
+    assert_redirected_to party_path(@party)
+    follow_redirect!
     assert_response :success
-    assert_equal "text/vnd.turbo-stream.html", response.media_type
-    assert_select "turbo-stream[action='replace'][target='character_#{@bram.id}']"
-    assert_select "turbo-stream[action='replace'][target='stats_character_#{@bram.id}']", count: 0
+    assert_select "#character_#{@bram.id}", text: /Wound \(1\)/
 
     wound = @bram.pack.items.active.wounds.first!
     patch character_condition_path(@bram, wound),
           params: { condition_value: 7, condition_source: "crushing" },
-          headers: { "HTTP_REFERER" => party_path(@party) },
-          as: :turbo_stream
+          headers: { "HTTP_REFERER" => party_path(@party) }
+    assert_redirected_to party_path(@party)
+    follow_redirect!
     assert_response :success
-    assert_select "turbo-stream[action='replace'][target='character_#{@bram.id}']"
+    assert_select "#character_#{@bram.id}", text: /Wound \(7\)/
     assert_equal 7, wound.reload.condition_value
     assert_equal "crushing", wound.condition_source
 
     delete character_condition_path(@bram, wound),
-           headers: { "HTTP_REFERER" => party_path(@party) },
-           as: :turbo_stream
+           headers: { "HTTP_REFERER" => party_path(@party) }
+    assert_redirected_to party_path(@party)
+    assert_response :see_other
+    follow_redirect!
     assert_response :success
-    assert_select "turbo-stream[action='replace'][target='character_#{@bram.id}']"
+    assert_select "#character_#{@bram.id} a", text: /Wound \(7\)/, count: 0
 
     9.times { |i| @bram.pack.add_item!(name: "Gear #{i}", slot_position: i) }
     post character_conditions_path(@bram),
          params: { kind: "strain" },
-         headers: { "HTTP_REFERER" => character_path(@bram) },
-         as: :turbo_stream
+         headers: { "HTTP_REFERER" => character_path(@bram) }
+    assert_redirected_to character_path(@bram)
+    follow_redirect!
     assert_response :success
-    assert_select "turbo-stream[action='replace'][target='character_#{@bram.id}']" do
+    assert_select "#character_#{@bram.id}" do
       assert_select "h3", count: 0
       assert_select "a[href='#{party_trash_path(@party, character_id: @bram.id)}']", text: "Trash (1)"
     end
-    assert_select "turbo-stream[action='replace'][target='stats_character_#{@bram.id}']" do
-      assert_select "#stamina_character_#{@bram.id} [data-stat-current]", text: "0"
-    end
-    assert_select "turbo-stream[action='replace'][target='status_alert_character_#{@bram.id}']" do
-      assert_select "[role='status'][data-character-status].order-last.w-full", text: "Encumbered"
-    end
+    assert_select "#stats_character_#{@bram.id} #stamina_character_#{@bram.id} [data-stat-current]", text: "0"
+    assert_select "#status_alert_character_#{@bram.id}[role='status'][data-character-status].order-last.w-full", text: "Encumbered"
 
     strain = @bram.pack.items.active.strains.first!
     delete character_condition_path(@bram, strain),
-           headers: { "HTTP_REFERER" => character_path(@bram) },
-           as: :turbo_stream
+           headers: { "HTTP_REFERER" => character_path(@bram) }
+    assert_redirected_to character_path(@bram)
+    assert_response :see_other
+    follow_redirect!
     assert_response :success
-    assert_select "turbo-stream[action='replace'][target='stats_character_#{@bram.id}']" do
-      assert_select "#stamina_character_#{@bram.id} [data-stat-current]", text: @bram.stamina.to_s
-    end
-    assert_select "turbo-stream[action='replace'][target='status_alert_character_#{@bram.id}']" do
-      assert_select "[role='status'][data-character-status]", count: 0
-    end
+    assert_select "#stats_character_#{@bram.id} #stamina_character_#{@bram.id} [data-stat-current]", text: @bram.stamina.to_s
+    assert_select "#status_alert_character_#{@bram.id}[role='status'][data-character-status]", count: 0
   end
 
   test "condition modal renders auto-saving touch stepper, source selector, and ruleset effect" do
