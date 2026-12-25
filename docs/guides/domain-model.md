@@ -37,7 +37,7 @@ Quick reference for the core domain models and rules in **Hardware RPG VTT**. Se
   - Includes `Character::Deprivation`: a manual **Deprived** character status stored as `characters.deprived` (boolean, default `false`; `deprive!` / `undeprive!`), toggled via `Characters::DeprivationsController` (`resource :deprivation`, create/destroy, owner or GM). It is deliberately separate from the Wound/Strain/Fatigue `Item::Conditionable` concept (avoid the word "condition"). While deprived, `short_rest!`, `nights_rest!`, and `recover!` skip Stamina, Attribute, and Fatigue recovery (`recovery_blocked_by_deprivation?`); `RecoveryResult#deprived` drives UI feedback.
   - `effective_stamina` returns `0` when all 10 pack slots are full (`inventory_full?`) and restores the underlying `stamina` once a slot is freed.
   - `status_alert` (`Character::Stats#status_alert`) returns the highest-priority condition alert (`Dead` for `BOD = 0` > `Cyberpsychosis` for `CTL = 0` > `Paralyzed` for `AGL = 0` > `Encumbered` for full 10/10 inventory > `Exposed` for `Stamina = 0`).
-  - `max_stat("control")` subtracts `installed_cyberware_count` from `control_max` (clamped at `>= 0`), and `can_install_cyberware?` requires `max_stat("control") > 0` (installing cyberware is blocked once Max CTL reaches `0`).
+  - `max_stat(stat)` computes dynamic attribute ceilings from `*_max` plus active `Item::Modifiable` modifiers (`set` then `delta`) and, for `control`, subtracts `installed_cyberware_ctl_cost` (the signed sum of `effective_cyberware_ctl_cost` clamped at `>= 0`, and clamped overall at `>= 0`). `can_install_cyberware?(item)` / `can_install_cyberware_items?(items)` enforce that installing cyberware does not push Max CTL below `0` (while allowing `0`-cost or offsetting negative-cost implants even at Max CTL `0`).
   - `armor` and `buffer` compute `[highest_base + sum_bonus, 3].min` independently across active equipped non-cyberware pack items (`equipped: true`) and active `installed_cyberware` items (`MAX_ARMOR = 3`, `MAX_BUFFER = 3`).
   - Supports blank or generated full-page character creation (`new_party_character_path` / `?mode=generated`) with per-field roll buttons and editable stats/creds/traits (without starter inventory or cyberware), plus owner/GM Character Edit (`edit_character_path`, `Character#update_profile`) accessible from the Character View.
 
@@ -50,12 +50,12 @@ Quick reference for the core domain models and rules in **Hardware RPG VTT**. Se
 
 - **`Item`** (`app/models/item.rb`)
   - `belongs_to :party, touch: true`, `belongs_to :container, touch: true`.
-  - Includes `Item::Movable`, `Item::Trashable`, `Item::Conditionable`, `Item::Fatigable`, `Item::Protectable`, `Item::Usable`, and `Item::Taggable` (16 ruleset tags).
+  - Includes `Item::Movable`, `Item::Trashable`, `Item::Conditionable`, `Item::Fatigable`, `Item::Protectable`, `Item::Usable`, `Item::Taggable` (16 ruleset tags), `Item::Modifiable` (`BOD`/`AGL`/`CTL` `delta`/`set` modifiers and `cyberware_ctl_cost`), and `Item::Categorizable`.
   - Persisted `item_category` (`gear`, `weapon`, `protection`, `consumable`, `cyberware`, `hack`; `nil` for conditions):
     - `weapon` and `hack`: `die_sides` (`4`, `6`, `8`, `10`, `12` -> `d4`–`d12`).
     - `protection`: independent `armor_option` and/or `buffer_option` (`1..3` base or `+1..+3` bonus, stored as `armor_kind`/`armor_value` and `buffer_kind`/`buffer_value`).
     - `consumable`: `uses` / `uses_max` (`1..999`).
-    - `cyberware`: multi-select `cyberware_subtypes` (`utility`, `weapon`, `protection`, `trigger` with `trigger_die_sides` and `trigger_effect`).
+    - `cyberware`: optional multi-select `cyberware_subtypes` (`weapon`, `protection`, `trigger` with `trigger_die_sides` and `trigger_effect`, `advanced` for custom `cyberware_ctl_cost` and `BOD`/`AGL`/`CTL` modifiers; non-`advanced` cyberware always costs `1` Max CTL).
   - Conditions (`wound` / `strain`) store `condition_kind`, `condition_value` (`1..12`), `condition_source` (`gunshot`/`cutting`/`crushing` for wounds; `stress` for strain), and normalized `recovery_progress` (`condition_value * 7` points required), exposing `condition_tier`, `condition_injury`, `condition_effect`, and `advance_recovery!`.
   - Fatigue (`fatigue: true`) occupies 1 Pack slot with no severity, source, tags, or traits, and clears all active Fatigue entries on `Character#rest!`.
   - Uses optimistic locking (`lock_version`).

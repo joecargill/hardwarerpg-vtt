@@ -59,22 +59,25 @@ class Character < ApplicationRecord
     items = Array(items)
     return if items.empty?
 
-    remaining_ctl = max_stat("control")
-    if remaining_ctl <= 0
+    unless can_install_cyberware_items?(items)
+      remaining_ctl = max_stat("control")
       invalid = items.first
-      invalid.errors.add(:base, "Cannot install cyberware when Max CTL is 0")
-      raise ActiveRecord::RecordInvalid, invalid
-    end
-
-    if items.size > remaining_ctl
-      invalid = items.first
-      invalid.errors.add(:base, "Can install at most #{remaining_ctl} more cyberware before Max CTL reaches 0")
+      message = if remaining_ctl <= 0
+        "Cannot install cyberware when Max CTL is 0"
+      elsif items.all? { |item| item.effective_cyberware_ctl_cost == Item::Modifiable::DEFAULT_CYBERWARE_CTL_COST }
+        "Can install at most #{remaining_ctl} more cyberware before Max CTL reaches 0"
+      else
+        "Not enough Max CTL to install selected cyberware (#{remaining_ctl} remaining)"
+      end
+      invalid.errors.add(:base, message)
       raise ActiveRecord::RecordInvalid, invalid
     end
 
     Item.transaction do
-      items.each do |item|
+      # Install negative-cost (offsetting) cyberware first so high-cost implants succeed in the same batch.
+      items.sort_by(&:effective_cyberware_ctl_cost).each do |item|
         item.move_to!(target_container: installed_cyberware)
+        installed_cyberware.items.reset
       end
     end
   end

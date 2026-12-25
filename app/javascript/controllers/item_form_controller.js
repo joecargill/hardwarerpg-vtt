@@ -1,5 +1,5 @@
-// Coordinates item category, size/petty, cyberware subtype, dual-wield, and protection form state.
-// Listens for: catalog-autocomplete:select -> applyCatalogItem, stepper:change -> syncDieDisplay / syncArmor / syncBuffer
+// Coordinates item category, size/petty, cyberware subtype, CTL cost, attribute modifiers, dual-wield, and protection form state.
+// Listens for: catalog-autocomplete:select -> applyCatalogItem, stepper:change -> syncDieDisplay / syncArmor / syncBuffer / syncCtlCost
 import { Controller } from "@hotwired/stimulus"
 
 const DIE_SIDES = [4, 6, 8, 10, 12]
@@ -12,6 +12,14 @@ export default class extends Controller {
     "nonPettyCategoryOption",
     "cyberwareSubtypesPanel",
     "cyberwareSubtypeCheckbox",
+    "advancedPanel",
+    "ctlCostInput",
+    "ctlCostDisplay",
+    "modifierOptionInput",
+    "modifierToggle",
+    "modifierStepperPanel",
+    "modifierValueInput",
+    "modifierDisplay",
     "diePanel",
     "dieSidesInput",
     "dieDisplay",
@@ -63,9 +71,7 @@ export default class extends Controller {
       })
     }
 
-    const subtypes = Array.isArray(item.cyberware_subtypes) && item.cyberware_subtypes.length > 0
-      ? item.cyberware_subtypes
-      : ["utility"]
+    const subtypes = Array.isArray(item.cyberware_subtypes) ? item.cyberware_subtypes : []
     this.cyberwareSubtypeCheckboxTargets.forEach((checkbox) => {
       checkbox.checked = subtypes.includes(checkbox.value)
     })
@@ -123,6 +129,14 @@ export default class extends Controller {
       this.#setStepperInput(this.usesMaxInputTarget, item.uses_max != null ? item.uses_max : 1)
     }
 
+    if (this.hasCtlCostInputTarget && category === "cyberware") {
+      const ctlCost = item.cyberware_ctl_cost != null ? item.cyberware_ctl_cost : 1
+      this.#setStepperInput(this.ctlCostInputTarget, ctlCost)
+      this.syncCtlCost()
+    }
+
+    this.#applyCatalogAttributeModifiers(item)
+
     const itemSize = item.petty ? "petty" : (item.bulky ? "bulky" : "standard")
     if (this.hasSizeRadioTarget) {
       this.sizeRadioTargets.forEach((radio) => {
@@ -147,11 +161,6 @@ export default class extends Controller {
   }
 
   selectCyberwareSubtype() {
-    const anyChecked = this.cyberwareSubtypeCheckboxTargets.some((cb) => cb.checked)
-    if (!anyChecked && this.hasCyberwareSubtypeCheckboxTarget) {
-      const utility = this.cyberwareSubtypeCheckboxTargets.find((cb) => cb.value === "utility")
-      if (utility) utility.checked = true
-    }
     this.#syncCategoryPanels()
   }
 
@@ -190,6 +199,43 @@ export default class extends Controller {
 
   syncBuffer() {
     this.#syncDefense("buffer")
+  }
+
+  syncCtlCost() {
+    if (!this.hasCtlCostInputTarget || !this.hasCtlCostDisplayTarget) return
+
+    const cost = parseInt(this.ctlCostInputTarget.value, 10)
+    const normalized = Number.isNaN(cost) ? 1 : cost
+    this.ctlCostDisplayTarget.textContent = `${normalized} CTL`
+  }
+
+  toggleAttributeModifier(event) {
+    const toggle = event.currentTarget
+    const attr = toggle?.dataset?.modifierAttr
+    const kind = toggle?.dataset?.modifierKind
+    if (!attr || !kind) return
+
+    const valueInput = this.modifierValueInputTargets.find(
+      (el) => el.dataset.modifierAttr === attr && el.dataset.modifierKind === kind
+    )
+    if (valueInput) {
+      if (toggle.checked) {
+        const parsed = parseInt(valueInput.value, 10)
+        const defaultVal = kind === "set"
+          ? (Number.isNaN(parsed) || parsed < 1 || parsed > 30 ? 10 : parsed)
+          : (Number.isNaN(parsed) || parsed === 0 ? 1 : parsed)
+        this.#setStepperInput(valueInput, defaultVal)
+      } else {
+        this.#setStepperInput(valueInput, kind === "set" ? 10 : 1)
+      }
+    }
+
+    this.#syncAttributeModifierFor(attr)
+  }
+
+  syncAttributeModifier(event) {
+    const attr = event.currentTarget?.dataset?.modifierAttr
+    if (attr) this.#syncAttributeModifierFor(attr)
   }
 
   #selectedSize() {
@@ -258,6 +304,20 @@ export default class extends Controller {
 
     if (this.hasCyberwareSubtypesPanelTarget) {
       this.#togglePanel(this.cyberwareSubtypesPanelTarget, isCyberware)
+    }
+
+    const showAdvanced = isCyberware && activeSubtypes.includes("advanced")
+    if (this.hasAdvancedPanelTarget) {
+      this.#togglePanel(this.advancedPanelTarget, showAdvanced)
+      if (showAdvanced) {
+        if (this.hasCtlCostInputTarget) {
+          const parsed = parseInt(this.ctlCostInputTarget.value, 10)
+          this.#setStepperInput(this.ctlCostInputTarget, Number.isNaN(parsed) ? 1 : parsed)
+        }
+        this.syncCtlCost()
+        const modifierAttrs = ["agility", "body", "control"]
+        modifierAttrs.forEach((attr) => this.#syncAttributeModifierFor(attr))
+      }
     }
 
     const showDie = selected === "weapon" || selected === "hack" || (isCyberware && activeSubtypes.includes("weapon"))
@@ -398,6 +458,113 @@ export default class extends Controller {
     input.value = String(value)
     // Trigger stepper#sync so display and bounds update without re-emitting stepper:change.
     input.dispatchEvent(new Event("change"))
+  }
+
+  #applyCatalogAttributeModifiers(item) {
+    const attrs = {
+      agility: item.agility_modifier_option,
+      body: item.body_modifier_option,
+      control: item.control_modifier_option
+    }
+
+    Object.entries(attrs).forEach(([attr, rawOption]) => {
+      const deltaToggle = this.modifierToggleTargets.find(
+        (el) => el.dataset.modifierAttr === attr && el.dataset.modifierKind === "delta"
+      )
+      const setToggle = this.modifierToggleTargets.find(
+        (el) => el.dataset.modifierAttr === attr && el.dataset.modifierKind === "set"
+      )
+      const deltaValueInput = this.modifierValueInputTargets.find(
+        (el) => el.dataset.modifierAttr === attr && el.dataset.modifierKind === "delta"
+      )
+      const setValueInput = this.modifierValueInputTargets.find(
+        (el) => el.dataset.modifierAttr === attr && el.dataset.modifierKind === "set"
+      )
+      if (!deltaToggle || !setToggle || !deltaValueInput || !setValueInput) return
+
+      if (!rawOption) {
+        deltaToggle.checked = false
+        setToggle.checked = false
+        this.#setStepperInput(deltaValueInput, 1)
+        this.#setStepperInput(setValueInput, 10)
+      } else if (String(rawOption).startsWith("=")) {
+        const val = parseInt(String(rawOption).slice(1), 10)
+        deltaToggle.checked = false
+        setToggle.checked = true
+        this.#setStepperInput(deltaValueInput, 1)
+        this.#setStepperInput(setValueInput, Number.isNaN(val) ? 10 : Math.min(30, Math.max(1, val)))
+      } else {
+        const val = parseInt(rawOption, 10)
+        deltaToggle.checked = true
+        setToggle.checked = false
+        this.#setStepperInput(deltaValueInput, Number.isNaN(val) || val === 0 ? 1 : val)
+        this.#setStepperInput(setValueInput, 10)
+      }
+
+      this.#syncAttributeModifierFor(attr)
+    })
+  }
+
+  #syncAttributeModifierFor(attr) {
+    const optionInput = this.modifierOptionInputTargets.find((el) => el.dataset.modifierAttr === attr)
+    const deltaToggle = this.modifierToggleTargets.find(
+      (el) => el.dataset.modifierAttr === attr && el.dataset.modifierKind === "delta"
+    )
+    const setToggle = this.modifierToggleTargets.find(
+      (el) => el.dataset.modifierAttr === attr && el.dataset.modifierKind === "set"
+    )
+    const deltaPanel = this.modifierStepperPanelTargets.find(
+      (el) => el.dataset.modifierAttr === attr && el.dataset.modifierKind === "delta"
+    )
+    const setPanel = this.modifierStepperPanelTargets.find(
+      (el) => el.dataset.modifierAttr === attr && el.dataset.modifierKind === "set"
+    )
+    const deltaValueInput = this.modifierValueInputTargets.find(
+      (el) => el.dataset.modifierAttr === attr && el.dataset.modifierKind === "delta"
+    )
+    const setValueInput = this.modifierValueInputTargets.find(
+      (el) => el.dataset.modifierAttr === attr && el.dataset.modifierKind === "set"
+    )
+    const deltaDisplay = this.modifierDisplayTargets.find(
+      (el) => el.dataset.modifierAttr === attr && el.dataset.modifierKind === "delta"
+    )
+    const setDisplay = this.modifierDisplayTargets.find(
+      (el) => el.dataset.modifierAttr === attr && el.dataset.modifierKind === "set"
+    )
+    if (!optionInput || !deltaToggle || !setToggle || !deltaPanel || !setPanel || !deltaValueInput || !setValueInput) {
+      return
+    }
+
+    if (deltaToggle.checked && setToggle.checked) {
+      deltaToggle.checked = false
+    }
+
+    const panelVisible = this.hasAdvancedPanelTarget && !this.advancedPanelTarget.classList.contains("hidden")
+    if (panelVisible) {
+      setToggle.disabled = deltaToggle.checked
+      deltaToggle.disabled = setToggle.checked
+    }
+
+    this.#togglePanel(deltaPanel, panelVisible && deltaToggle.checked)
+    this.#togglePanel(setPanel, panelVisible && setToggle.checked)
+
+    const shortLabels = { agility: "AGL", body: "BOD", control: "CTL" }
+    const shortLabel = shortLabels[attr] || attr.toUpperCase()
+
+    if (deltaToggle.checked) {
+      const parsed = parseInt(deltaValueInput.value, 10)
+      const val = Number.isNaN(parsed) || parsed === 0 ? 1 : Math.min(18, Math.max(-18, parsed))
+      const signed = val > 0 ? `+${val}` : String(val)
+      if (deltaDisplay) deltaDisplay.textContent = `${signed} ${shortLabel}`
+      optionInput.value = signed
+    } else if (setToggle.checked) {
+      const parsed = parseInt(setValueInput.value, 10)
+      const val = Number.isNaN(parsed) ? 10 : Math.min(30, Math.max(1, parsed))
+      if (setDisplay) setDisplay.textContent = `${val} ${shortLabel}`
+      optionInput.value = `=${val}`
+    } else {
+      optionInput.value = ""
+    }
   }
 
   #togglePanel(panel, active) {

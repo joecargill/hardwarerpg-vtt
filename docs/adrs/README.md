@@ -55,3 +55,4 @@ Proposed ──▶ Accepted ──┬──▶ Superseded by [ADR NNNN](NNNN-sho
 | [0009](0009-css-first-design-system-and-theming.md) | CSS-First Design System and Native Light/Dark Theming | Accepted | 2026-12-22 |
 | [0010](0010-shared-demo-sandbox-and-daily-reset.md) | Shared Demo Sandbox and Daily 00:00 UTC Reset | Accepted | 2026-12-22 |
 | [0011](0011-ghcr-and-github-actions-automated-deploys.md) | GHCR and GitHub Actions Automated Deploys | Accepted | 2026-12-24 |
+| [0012](0012-item-attribute-modifiers-and-cyberware-ctl-costs.md) | Item Attribute Modifiers and Cyberware Max CTL Costs | Accepted | 2026-12-25 |

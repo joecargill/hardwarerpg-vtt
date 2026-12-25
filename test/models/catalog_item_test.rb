@@ -25,6 +25,10 @@ class CatalogItemTest < ActiveSupport::TestCase
         trigger_effect: entry.trigger_effect,
         armor_option: entry.armor_option,
         buffer_option: entry.buffer_option,
+        body_modifier_option: entry.body_modifier_option,
+        agility_modifier_option: entry.agility_modifier_option,
+        control_modifier_option: entry.control_modifier_option,
+        cyberware_ctl_cost: entry.cyberware_ctl_cost,
         uses_max: entry.uses_max,
         bulky: entry.bulky,
         petty: entry.petty,
@@ -52,6 +56,10 @@ class CatalogItemTest < ActiveSupport::TestCase
         trigger_effect: entry.trigger_effect,
         armor_option: entry.armor_option,
         buffer_option: entry.buffer_option,
+        body_modifier_option: entry.body_modifier_option,
+        agility_modifier_option: entry.agility_modifier_option,
+        control_modifier_option: entry.control_modifier_option,
+        cyberware_ctl_cost: entry.cyberware_ctl_cost,
         slot_position: 0,
         tag_names: entry.tag_names
       )
@@ -184,7 +192,7 @@ class CatalogItemTest < ActiveSupport::TestCase
     assert_equal %w[ concealed ], CatalogItem.find("arm-blades").tag_names
     rebreather = CatalogItem.find("rebreather-maw")
     assert_equal "cyberware", rebreather.item_category
-    assert_equal %w[ utility ], rebreather.cyberware_subtypes
+    assert_equal [], rebreather.cyberware_subtypes
     assert_equal 1000, rebreather.price
 
     # Hacks
@@ -198,7 +206,7 @@ class CatalogItemTest < ActiveSupport::TestCase
     assert_equal "gear", CatalogItem.find("flatline-engram").item_category
     exp_speed = CatalogItem.find("experimental-speedware")
     assert_equal "cyberware", exp_speed.item_category
-    assert_equal %w[ utility trigger ], exp_speed.cyberware_subtypes
+    assert_equal %w[ trigger ], exp_speed.cyberware_subtypes
     assert_equal 8, exp_speed.trigger_die_sides
     assert_equal "cyberware", CatalogItem.find("chrome-compressor").item_category
     assert_equal "cyberware", CatalogItem.find("personality-cloak").item_category

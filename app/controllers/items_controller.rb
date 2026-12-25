@@ -23,8 +23,7 @@ class ItemsController < ApplicationController
       name: params[:name].to_s,
       slot_position: params[:slot_position].presence&.to_i,
       petty: is_petty,
-      item_category: @container.character_cyberware? ? "cyberware" : nil,
-      cyberware_utility: @container.character_cyberware?
+      item_category: @container.character_cyberware? ? "cyberware" : nil
     )
   end
 
@@ -102,6 +101,10 @@ class ItemsController < ApplicationController
         :bulky,
         :armor_option,
         :buffer_option,
+        :body_modifier_option,
+        :agility_modifier_option,
+        :control_modifier_option,
+        :cyberware_ctl_cost,
         :die_sides,
         :dual_wield,
         :trigger_die_sides,

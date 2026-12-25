@@ -11,12 +11,12 @@ module Item::Categorizable
     "cyberware" => "Cyberware",
     "hack" => "Hack"
   }.freeze
-  CYBERWARE_SUBTYPES = %w[ utility weapon protection trigger ].freeze
+  CYBERWARE_SUBTYPES = %w[ weapon protection trigger advanced ].freeze
   CYBERWARE_SUBTYPE_LABELS = {
-    "utility" => "Utility",
     "weapon" => "Weapon",
     "protection" => "Protection",
-    "trigger" => "Trigger"
+    "trigger" => "Trigger",
+    "advanced" => "Advanced"
   }.freeze
 
   included do
@@ -49,10 +49,10 @@ module Item::Categorizable
       @pending_cyberware_subtypes
     else
       subtypes = []
-      subtypes << "utility" if cyberware_utility?
       subtypes << "weapon" if die_sides.present?
       subtypes << "protection" if protection?
       subtypes << "trigger" if trigger_die_sides.present? || trigger_effect.present?
+      subtypes << "advanced" if custom_cyberware_ctl_cost? || has_attribute_modifiers?
       subtypes
     end
   end
@@ -80,10 +80,11 @@ module Item::Categorizable
     def normalize_item_category_and_exclusivity
       if pack_bound?
         self.item_category = nil
-        self.cyberware_utility = false
+        self.cyberware_ctl_cost = nil
         self.dual_wield = false
         self.trigger_die_sides = nil
         self.trigger_effect = nil
+        clear_attribute_modifier_fields
         return
       end
 
@@ -105,45 +106,51 @@ module Item::Categorizable
       when "gear"
         clear_protection_fields
         clear_trigger_fields
+        clear_attribute_modifier_fields
         self.die_sides = nil
         self.dual_wield = false
         self.uses = nil
         self.uses_max = nil
-        self.cyberware_utility = false
+        self.cyberware_ctl_cost = nil
       when "weapon", "hack"
         clear_protection_fields
         clear_trigger_fields
+        clear_attribute_modifier_fields
         self.uses = nil
         self.uses_max = nil
-        self.cyberware_utility = false
+        self.cyberware_ctl_cost = nil
         self.dual_wield = false if normalized_category == "hack"
       when "protection"
         clear_trigger_fields
+        clear_attribute_modifier_fields
         self.die_sides = nil
         self.dual_wield = false
         self.uses = nil
         self.uses_max = nil
-        self.cyberware_utility = false
+        self.cyberware_ctl_cost = nil
       when "consumable"
         clear_protection_fields
         clear_trigger_fields
+        clear_attribute_modifier_fields
         self.die_sides = nil
         self.dual_wield = false
-        self.cyberware_utility = false
+        self.cyberware_ctl_cost = nil
       when "cyberware"
         self.uses = nil
         self.uses_max = nil
         if @pending_cyberware_subtypes_assigned
-          self.cyberware_utility = @pending_cyberware_subtypes.include?("utility")
           unless @pending_cyberware_subtypes.include?("weapon")
             self.die_sides = nil
             self.dual_wield = false
           end
           clear_protection_fields unless @pending_cyberware_subtypes.include?("protection")
           clear_trigger_fields unless @pending_cyberware_subtypes.include?("trigger")
-        elsif !cyberware_utility? && die_sides.blank? && !protection? && !has_trigger?
-          self.cyberware_utility = true
+          unless @pending_cyberware_subtypes.include?("advanced")
+            clear_attribute_modifier_fields
+            self.cyberware_ctl_cost = Item::Modifiable::DEFAULT_CYBERWARE_CTL_COST
+          end
         end
+        self.cyberware_ctl_cost = Item::Modifiable::DEFAULT_CYBERWARE_CTL_COST if cyberware_ctl_cost.nil?
       end
 
       self.dual_wield = false if die_sides.blank?
@@ -178,8 +185,14 @@ module Item::Categorizable
       return unless active? && container&.character_cyberware?
       return unless entering_cyberware_container?
 
-      if container.cyberware_control_exhausted?(excluding: self)
-        errors.add(:base, "Cannot install cyberware when Max CTL is 0")
+      if container.cyberware_control_exhausted?(excluding: self, adding: self)
+        remaining_ctl = container.owner.max_stat("control")
+        message = if remaining_ctl <= 0
+          "Cannot install cyberware when Max CTL is 0"
+        else
+          "Not enough Max CTL to install #{name} (costs #{effective_cyberware_ctl_cost}, #{remaining_ctl} remaining)"
+        end
+        errors.add(:base, message)
       end
     end
 
@@ -199,15 +212,14 @@ module Item::Categorizable
         errors.add(:uses_max, "must be set for a consumable") if uses_max.blank?
       when "cyberware"
         subtypes = cyberware_subtypes
-        if subtypes.empty?
-          errors.add(:base, "Select at least one Cyberware subtype (Utility, Weapon, Protection, or Trigger)")
-        else
-          errors.add(:die_sides, "must be selected for weapon cyberware") if subtypes.include?("weapon") && die_sides.blank?
-          errors.add(:base, "Protection cyberware must grant Armor or Buffer") if subtypes.include?("protection") && !protection?
-          if subtypes.include?("trigger")
-            errors.add(:trigger_die_sides, "must be selected for trigger cyberware") if trigger_die_sides.blank?
-            errors.add(:trigger_effect, "must be entered for trigger cyberware") if trigger_effect.blank?
-          end
+        errors.add(:die_sides, "must be selected for weapon cyberware") if subtypes.include?("weapon") && die_sides.blank?
+        errors.add(:base, "Protection cyberware must grant Armor or Buffer") if subtypes.include?("protection") && !protection?
+        if subtypes.include?("trigger")
+          errors.add(:trigger_die_sides, "must be selected for trigger cyberware") if trigger_die_sides.blank?
+          errors.add(:trigger_effect, "must be entered for trigger cyberware") if trigger_effect.blank?
+        end
+        if subtypes.include?("advanced") && !custom_cyberware_ctl_cost? && !has_attribute_modifiers?
+          errors.add(:base, "Advanced cyberware must set a custom Max CTL cost or an attribute modifier")
         end
       end
     end

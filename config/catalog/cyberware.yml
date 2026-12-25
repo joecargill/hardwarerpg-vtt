@@ -29,7 +29,7 @@
   name: "Neural Implant"
   group: "Protection"
   item_category: cyberware
-  cyberware_subtypes: [protection, utility]
+  cyberware_subtypes: [protection]
   buffer_option: "+1"
   bulky: false
   petty: false
@@ -92,7 +92,7 @@
   name: "Anchor Arms"
   group: "Weaponry"
   item_category: cyberware
-  cyberware_subtypes: [weapon, utility]
+  cyberware_subtypes: [weapon]
   die_sides: 6
   bulky: false
   petty: false
@@ -117,7 +117,7 @@
   name: "Smartlink"
   group: "Enhancements"
   item_category: cyberware
-  cyberware_subtypes: [utility]
+  cyberware_subtypes: []
   bulky: false
   petty: false
   tag_names: []
@@ -128,7 +128,7 @@
   name: "Reinforced Tendons"
   group: "Enhancements"
   item_category: cyberware
-  cyberware_subtypes: [utility, trigger]
+  cyberware_subtypes: [trigger]
   trigger_die_sides: 4
   trigger_effect: "Launch into the air."
   bulky: false
@@ -141,7 +141,7 @@
   name: "Adrenal Booster"
   group: "Enhancements"
   item_category: cyberware
-  cyberware_subtypes: [utility]
+  cyberware_subtypes: []
   bulky: false
   petty: false
   tag_names: []
@@ -152,7 +152,7 @@
   name: "Cybereyes"
   group: "Enhancements"
   item_category: cyberware
-  cyberware_subtypes: [utility, trigger]
+  cyberware_subtypes: [trigger]
   trigger_die_sides: 4
   trigger_effect: "Target-lock, gaining an Edge on your next attack."
   bulky: false
@@ -165,7 +165,7 @@
   name: "Rebreather Maw"
   group: "Enhancements"
   item_category: cyberware
-  cyberware_subtypes: [utility]
+  cyberware_subtypes: []
   bulky: false
   petty: false
   tag_names: []
@@ -189,7 +189,7 @@
   name: "Subpocket"
   group: "Enhancements"
   item_category: cyberware
-  cyberware_subtypes: [utility]
+  cyberware_subtypes: []
   bulky: false
   petty: false
   tag_names: [concealed]
@@ -200,7 +200,7 @@
   name: "Omnihand"
   group: "Enhancements"
   item_category: cyberware
-  cyberware_subtypes: [utility]
+  cyberware_subtypes: []
   bulky: false
   petty: false
   tag_names: []
@@ -211,7 +211,7 @@
   name: "Surgical Claw"
   group: "Enhancements"
   item_category: cyberware
-  cyberware_subtypes: [utility]
+  cyberware_subtypes: []
   bulky: false
   petty: false
   tag_names: []
@@ -222,7 +222,7 @@
   name: "Active Camo"
   group: "Enhancements"
   item_category: cyberware
-  cyberware_subtypes: [utility, trigger]
+  cyberware_subtypes: [trigger]
   trigger_die_sides: 4
   trigger_effect: "Retain effect while moving."
   bulky: false
@@ -261,7 +261,7 @@
   name: "Speedware"
   group: "Enhancements"
   item_category: cyberware
-  cyberware_subtypes: [utility, trigger]
+  cyberware_subtypes: [trigger]
   trigger_die_sides: 6
   trigger_effect: "Take an extra action."
   bulky: false
@@ -274,7 +274,7 @@
   name: "Chronoware"
   group: "Enhancements"
   item_category: cyberware
-  cyberware_subtypes: [utility, trigger]
+  cyberware_subtypes: [trigger]
   trigger_die_sides: 6
   trigger_effect: "Avoid taking blast damage, or succeed a save to avoid harm."
   bulky: false
@@ -287,8 +287,10 @@
   name: "Full Body Conversion"
   group: "Enhancements"
   item_category: cyberware
-  cyberware_subtypes: [protection, utility]
+  cyberware_subtypes: [protection, advanced]
   armor_option: "3"
+  body_modifier_option: "=19"
+  cyberware_ctl_cost: 5
   bulky: false
   petty: false
   tag_names: []
@@ -300,7 +302,7 @@
   name: "Cybernetic Limb"
   group: "Cosmetic"
   item_category: cyberware
-  cyberware_subtypes: [utility]
+  cyberware_subtypes: []
   bulky: false
   petty: false
   tag_names: []
@@ -311,7 +313,7 @@
   name: "Synthetic Skin"
   group: "Cosmetic"
   item_category: cyberware
-  cyberware_subtypes: [utility]
+  cyberware_subtypes: []
   bulky: false
   petty: false
   tag_names: []
@@ -322,7 +324,7 @@
   name: "Glamour Hair"
   group: "Cosmetic"
   item_category: cyberware
-  cyberware_subtypes: [utility]
+  cyberware_subtypes: []
   bulky: false
   petty: false
   tag_names: []

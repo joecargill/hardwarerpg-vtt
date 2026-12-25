@@ -84,18 +84,48 @@ module Character::Stats
     pack.present? && pack.occupied_slot_count >= pack.capacity
   end
 
-  def installed_cyberware_count
-    return 0 if installed_cyberware.nil?
+  def installed_cyberware_items(excluding: nil)
+    return [] if installed_cyberware.nil?
 
-    if installed_cyberware.items.loaded?
-      installed_cyberware.items.count(&:active?)
+    excluded_ids = Array(excluding).compact.filter_map(&:id)
+    items = if installed_cyberware.items.loaded?
+      installed_cyberware.items.select(&:active?)
     else
-      installed_cyberware.items.active.count
+      installed_cyberware.items.active.to_a
     end
+    excluded_ids.any? ? items.reject { |item| excluded_ids.include?(item.id) } : items
   end
 
-  def can_install_cyberware?
-    max_stat("control") > 0
+  def installed_cyberware_count(excluding: nil)
+    installed_cyberware_items(excluding: excluding).size
+  end
+
+  def installed_cyberware_raw_ctl_cost(excluding: nil)
+    installed_cyberware_items(excluding: excluding).sum(&:effective_cyberware_ctl_cost)
+  end
+
+  def installed_cyberware_ctl_cost(excluding: nil)
+    [ installed_cyberware_raw_ctl_cost(excluding: excluding), 0 ].max
+  end
+
+  def can_install_cyberware?(item = nil)
+    item.nil? ? max_stat("control") > 0 : can_install_cyberware_items?(item)
+  end
+
+  def can_install_cyberware_items?(items, excluding: nil)
+    candidate_items = Array(items).compact
+    return true if candidate_items.empty?
+
+    excluded = Array(excluding).compact + candidate_items
+    current_net_cost = installed_cyberware_ctl_cost(excluding: excluded)
+    projected_raw_cost = installed_cyberware_raw_ctl_cost(excluding: excluded) + candidate_items.sum(&:effective_cyberware_ctl_cost)
+    projected_net_cost = [ projected_raw_cost, 0 ].max
+
+    # Allow 0-cost or net-negative (offsetting) cyberware even when Max CTL is already 0.
+    return true if projected_net_cost <= current_net_cost
+
+    projected_ceiling = attribute_max_before_cyberware_cost("control", additional_items: candidate_items, excluding: excluded)
+    projected_net_cost <= projected_ceiling
   end
 
   def effective_stamina
@@ -133,23 +163,44 @@ module Character::Stats
 
   def effective_stat(stat)
     stat_name = validate_stat_name!(stat)
-    case stat_name
-    when "stamina"
-      effective_stamina
-    when "control"
-      [ control, max_stat("control") ].min
-    else
-      public_send(stat_name)
-    end
+    return effective_stamina if stat_name == "stamina"
+
+    [ public_send(stat_name), max_stat(stat_name) ].min
   end
 
   def max_stat(stat)
     stat_name = validate_stat_name!(stat)
-    if stat_name == "control"
-      [ control_max - installed_cyberware_count, 0 ].max
-    else
-      public_send(:"#{stat_name}_max")
+    return stamina_max if stat_name == "stamina"
+
+    ceiling = attribute_max_before_cyberware_cost(stat_name)
+    ceiling -= installed_cyberware_ctl_cost if stat_name == "control"
+    [ ceiling, 0 ].max
+  end
+
+  def attribute_max_before_cyberware_cost(stat, additional_items: [], excluding: nil)
+    stat_name = stat.to_s
+    raise ArgumentError, "Unknown attribute: #{stat_name}" unless ATTRIBUTES.include?(stat_name)
+
+    stored_max = public_send(:"#{stat_name}_max")
+    modifier_items = active_attribute_modifier_items(excluding: excluding) + Array(additional_items).compact
+    kind_attr = :"#{stat_name}_modifier_kind"
+    value_attr = :"#{stat_name}_modifier_value"
+
+    set_values = []
+    delta_sum = 0
+    modifier_items.each do |item|
+      kind = item.public_send(kind_attr)
+      value = item.public_send(value_attr)
+      next if kind.blank? || value.nil?
+
+      if kind == "set"
+        set_values << value
+      else
+        delta_sum += value
+      end
     end
+
+    ([ stored_max ] + set_values).max + delta_sum
   end
 
   def adjust_stat!(stat, delta)
@@ -171,7 +222,8 @@ module Character::Stats
 
     was_at_max = (effective_stat(stat_name) == max_stat(stat_name))
     new_max_col = public_send(:"#{stat_name}_max") + delta
-    new_effective_max = stat_name == "control" ? [ new_max_col - installed_cyberware_count, 0 ].max : new_max_col
+    self[:"#{stat_name}_max"] = new_max_col
+    new_effective_max = max_stat(stat_name)
     new_current = was_at_max ? new_effective_max : [ public_send(stat_name), new_effective_max ].min
 
     update!(
@@ -200,8 +252,8 @@ module Character::Stats
   private
     def capture_at_max_stats
       {
-        "body" => body == body_max,
-        "agility" => agility == agility_max,
+        "body" => effective_stat("body") == max_stat("body"),
+        "agility" => effective_stat("agility") == max_stat("agility"),
         "control" => effective_stat("control") == max_stat("control"),
         "stamina" => stamina == stamina_max
       }
@@ -219,7 +271,7 @@ module Character::Stats
           if new_record?
             self[stat] = new_base
           else
-            effective_max = stat == "control" ? [ new_base - installed_cyberware_count, 0 ].max : new_base
+            effective_max = max_stat(stat)
             self[stat] = was_at_max[stat] ? effective_max : [ public_send(stat), effective_max ].min
           end
         elsif new_record?
@@ -277,14 +329,20 @@ module Character::Stats
 
     def current_stats_within_max
       STATS.each do |stat|
+        next if persisted? && !will_save_change_to_attribute?(stat)
+
         current = public_send(stat)
-        maximum = public_send(:"#{stat}_max")
+        maximum = stat == "stamina" ? stamina_max : [ public_send(:"#{stat}_max"), max_stat(stat) ].max
         next if current.nil? || maximum.nil?
 
         if current > maximum
           errors.add(stat, "cannot exceed #{stat.humanize} max (#{maximum})")
         end
       end
+    end
+
+    def active_attribute_modifier_items(excluding: nil)
+      installed_cyberware_items(excluding: excluding).select(&:has_attribute_modifiers?)
     end
 
     def calculate_protection(type, cap)

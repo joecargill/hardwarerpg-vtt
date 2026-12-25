@@ -209,8 +209,8 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
 
   test "install cyberware modal supports multi-select up to remaining Max CTL" do
     @bram.update!(control_max: 2, control: 2)
-    implant_a = @bram.pack.add_item!(name: "Optic Implant", slot_position: 0, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
-    implant_b = @bram.pack.add_item!(name: "Pain Editor", slot_position: 1, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
+    implant_a = @bram.pack.add_item!(name: "Optic Implant", slot_position: 0, item_category: "cyberware")
+    implant_b = @bram.pack.add_item!(name: "Pain Editor", slot_position: 1, item_category: "cyberware")
     implant_c = containers(:car).add_item!(name: "Subdermal Armor", slot_position: 0, item_category: "cyberware", cyberware_subtypes: %w[ protection ], armor_option: "+1")
 
     sign_in_as(@user)
@@ -244,6 +244,129 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
     assert_equal @bram.installed_cyberware, implant_b.reload.container
     assert_equal @bram.installed_cyberware, implant_c.reload.container
     assert_equal @bram.pack, implant_a.reload.container
+  end
+
+  test "item form autofills Full Body Conversion modifiers and Install modal accounts for Chrome Compressor offset" do
+    @bram.update!(control_max: 4, control: 4)
+    fbc = @bram.pack.add_catalog_item!("full-body-conversion", slot_position: 0)
+    compressor = @bram.pack.add_catalog_item!("chrome-compressor", slot_position: 1)
+
+    sign_in_as(@user)
+    visit party_path(@party)
+
+    within("##{dom_id(@bram)}") do
+      find("a[aria-label='Add item to slot 3']").click
+    end
+
+    assert_selector "dialog#item_editor_dialog[open]"
+    within("dialog#item_editor_dialog") do
+      fill_in "Name", with: "Chrome Compressor"
+      within("#catalog_suggestions_listbox") do
+        find("button", text: /Chrome Compressor/i, match: :first).click
+      end
+
+      assert_no_selector "input#item_cyberware_subtype_utility", visible: :all
+      assert_selector "input#item_cyberware_subtype_advanced:checked", visible: :all
+      assert_selector "[data-item-form-target='advancedPanel']"
+      assert_selector "[data-item-form-target='advancedPanel']", text: /Install Cost/i
+      assert_selector "[data-item-form-target='ctlCostDisplay']", text: "-3 CTL"
+
+      # Toggling Advanced off hides the Advanced panel
+      find("label", text: /\AAdvanced\z/).click
+      assert_no_selector "[data-item-form-target='advancedPanel']"
+
+      fill_in "Name", with: "Full Body Conversion"
+      within("#catalog_suggestions_listbox") do
+        find("button", text: /Full Body Conversion/i, match: :first).click
+      end
+
+      assert_selector "input#item_cyberware_subtype_protection:checked", visible: :all
+      assert_selector "input#item_cyberware_subtype_advanced:checked", visible: :all
+      assert_selector "[data-item-form-target='advancedPanel']"
+      assert_selector "[data-item-form-target='ctlCostDisplay']", text: "5 CTL"
+      assert_selector "input#item_modifier_set_body:checked", visible: :all
+      assert_selector "input#item_modifier_delta_body[disabled]", visible: :all
+      assert_selector "[data-item-form-target='modifierDisplay'][data-modifier-attr='body'][data-modifier-kind='set']", text: "19 BOD"
+      find("button[aria-label='Close']").click
+    end
+
+    visit character_path(@bram)
+    find("a[aria-label='Install cyberware']").click
+    assert_selector "dialog#item_editor_dialog[open]"
+
+    within("dialog#item_editor_dialog") do
+      # FBC alone costs 5 > 4 Max CTL, so it starts disabled
+      assert_selector "input#install_cyberware_item_#{fbc.id}[disabled]", visible: :all
+
+      # Selecting Chrome Compressor (-3) unlocks FBC (net cost 2 <= 4)
+      find("label", text: "Chrome Compressor").click
+      assert_selector "[data-cyberware-install-target='selectionSummary']", text: "Installing 1 cyberware (Max CTL → 4)"
+      assert_selector "input#install_cyberware_item_#{fbc.id}:not([disabled])", visible: :all
+
+      find("label", text: "Full Body Conversion").click
+      assert_selector "[data-cyberware-install-target='selectionSummary']", text: "Installing 2 cyberware (Max CTL → 2)"
+      find("input[type='submit']").click
+    end
+
+    assert_no_selector "dialog#item_editor_dialog[open]"
+    assert_equal @bram.installed_cyberware, fbc.reload.container
+    assert_equal @bram.installed_cyberware, compressor.reload.container
+    assert_equal 19, @bram.reload.max_stat("body")
+    assert_equal 2, @bram.max_stat("control")
+  end
+
+  test "advanced cyberware modal toggles modifier and override steppers in AGL BOD CTL order with mutual exclusion" do
+    sign_in_as(@user)
+    visit party_path(@party)
+
+    within("##{dom_id(@bram)}") do
+      find("a[aria-label='Add item to slot 2']").click
+    end
+
+    assert_selector "dialog#item_editor_dialog[open]"
+    within("dialog#item_editor_dialog") do
+      fill_in "Name", with: "Reflex Booster"
+      find("label", text: /\ACyberware\z/).click
+      find("label", text: /\AAdvanced\z/).click
+
+      assert_selector "[data-item-form-target='advancedPanel']"
+      assert_selector "[data-item-form-target='ctlCostDisplay']", text: "1 CTL"
+
+      # Verify alphabetical AGL, BOD, CTL order in both sections
+      delta_labels = all("input[data-item-form-target='modifierToggle'][data-modifier-kind='delta']", visible: :all).map { |el| el.find(:xpath, "..").text.strip }
+      set_labels = all("input[data-item-form-target='modifierToggle'][data-modifier-kind='set']", visible: :all).map { |el| el.find(:xpath, "..").text.strip }
+      assert_equal %w[ AGL BOD CTL ], delta_labels
+      assert_equal %w[ AGL BOD CTL ], set_labels
+
+      # Toggling AGL in Attribute Modifiers reveals +1 AGL stepper and disables AGL in Attribute Overrides
+      find("input#item_modifier_delta_agility", visible: :all).find(:xpath, "..").click
+      assert_selector "[data-item-form-target='modifierDisplay'][data-modifier-attr='agility'][data-modifier-kind='delta']", text: "+1 AGL"
+      assert_selector "input#item_modifier_set_agility[disabled]", visible: :all
+
+      # Stepping down from +1 AGL skips 0 to -1 AGL
+      find("button[aria-label='Decrease AGL modifier']").click
+      assert_selector "[data-item-form-target='modifierDisplay'][data-modifier-attr='agility'][data-modifier-kind='delta']", text: "-1 AGL"
+
+      # Toggling AGL back off hides the stepper and re-enables AGL in Attribute Overrides
+      find("input#item_modifier_delta_agility", visible: :all).find(:xpath, "..").click
+      assert_no_selector "[data-item-form-target='modifierDisplay'][data-modifier-attr='agility'][data-modifier-kind='delta']"
+      assert_selector "input#item_modifier_set_agility:not([disabled])", visible: :all
+
+      # Select AGL -1 modifier and BOD 11 override, then submit
+      find("input#item_modifier_delta_agility", visible: :all).find(:xpath, "..").click
+      find("button[aria-label='Decrease AGL modifier']").click
+      find("input#item_modifier_set_body", visible: :all).find(:xpath, "..").click
+      assert_selector "input#item_modifier_delta_body[disabled]", visible: :all
+      assert_selector "[data-item-form-target='modifierDisplay'][data-modifier-attr='body'][data-modifier-kind='set']", text: "10 BOD"
+      find("button[aria-label='Increase BOD override']").click
+      assert_selector "[data-item-form-target='modifierDisplay'][data-modifier-attr='body'][data-modifier-kind='set']", text: "11 BOD"
+
+      click_button "Add Item"
+    end
+
+    assert_no_selector "dialog#item_editor_dialog[open]"
+    booster = @bram.pack.items.active.find_by!(name: "Reflex Booster")
+    assert_equal "-1 AGL, Max BOD 11", booster.attribute_modifier_label
   end
 
   test "opening a modal dialog locks background page scroll until closed" do

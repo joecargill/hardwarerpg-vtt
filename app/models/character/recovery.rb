@@ -227,8 +227,8 @@ module Character::Recovery
       end
 
       if restore_attributes && !recovery_blocked_by_deprivation? && damaged_attributes?
-        self.body = body_max
-        self.agility = agility_max
+        self.body = max_stat("body")
+        self.agility = max_stat("agility")
         self.control = max_stat("control")
         attributes_restored = true
       end

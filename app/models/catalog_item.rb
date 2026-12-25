@@ -10,6 +10,10 @@ class CatalogItem < Data.define(
   :trigger_effect,
   :armor_option,
   :buffer_option,
+  :body_modifier_option,
+  :agility_modifier_option,
+  :control_modifier_option,
+  :cyberware_ctl_cost,
   :cyberware_subtypes,
   :uses_max,
   :bulky,
@@ -65,6 +69,10 @@ class CatalogItem < Data.define(
           trigger_effect: attrs["trigger_effect"],
           armor_option: attrs["armor_option"],
           buffer_option: attrs["buffer_option"],
+          body_modifier_option: attrs["body_modifier_option"],
+          agility_modifier_option: attrs["agility_modifier_option"],
+          control_modifier_option: attrs["control_modifier_option"],
+          cyberware_ctl_cost: attrs["cyberware_ctl_cost"],
           cyberware_subtypes: Array(attrs["cyberware_subtypes"]).map(&:to_s).freeze,
           uses_max: attrs["uses_max"],
           bulky: attrs.fetch("bulky", false) == true,
@@ -94,6 +102,18 @@ class CatalogItem < Data.define(
     traits << "Trigger d#{trigger_die_sides}" if trigger_die_sides.present?
     traits << "#{armor_option} Armor" if armor_option.present?
     traits << "#{buffer_option} Buffer" if buffer_option.present?
+    [
+      [ agility_modifier_option, "AGL" ],
+      [ body_modifier_option, "BOD" ],
+      [ control_modifier_option, "CTL" ]
+    ].each do |option, short_label|
+      next if option.blank?
+
+      traits << (option.to_s.start_with?("=") ? "Max #{short_label} #{option.to_s.delete_prefix('=')}" : "#{option} #{short_label}")
+    end
+    if item_category == "cyberware" && !cyberware_ctl_cost.nil? && cyberware_ctl_cost != Item::Modifiable::DEFAULT_CYBERWARE_CTL_COST
+      traits << "#{cyberware_ctl_cost} CTL Cost"
+    end
     traits << "x#{uses_max}" if uses_max.present?
     traits << "bulky" if bulky
     traits << "petty" if petty
@@ -125,6 +145,10 @@ class CatalogItem < Data.define(
       trigger_effect: trigger_effect,
       armor_option: armor_option,
       buffer_option: buffer_option,
+      body_modifier_option: body_modifier_option,
+      agility_modifier_option: agility_modifier_option,
+      control_modifier_option: control_modifier_option,
+      cyberware_ctl_cost: cyberware_ctl_cost,
       uses_max: uses_max,
       bulky: bulky,
       petty: petty,

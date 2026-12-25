@@ -924,8 +924,7 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     )
     installed_utility = @bram.installed_cyberware.add_item!(
       name: "Smartlink",
-      item_category: "cyberware",
-      cyberware_subtypes: [ "utility" ]
+      item_category: "cyberware"
     )
 
     get party_path(@party)

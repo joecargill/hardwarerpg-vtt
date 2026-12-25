@@ -32,7 +32,7 @@ module Item::Trashable
     needed_size = bulky? ? 2 : 1
     can_restore_to = ->(c) do
       c.accepts_item?(self) &&
-        !c.cyberware_control_exhausted?(excluding: self) &&
+        !c.cyberware_control_exhausted?(excluding: self, adding: self) &&
         c.has_space_for?(needed_size) &&
         (!restrict_to_manageable || c.manageable_by?(for_user))
     end

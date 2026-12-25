@@ -6,6 +6,7 @@ class Item < ApplicationRecord
   include Item::Protectable
   include Item::Usable
   include Item::Taggable
+  include Item::Modifiable
   # Include last so normalize_item_category_and_exclusivity (prepend: true) runs before Protectable/Usable callbacks.
   include Item::Categorizable
 
@@ -15,6 +16,10 @@ class Item < ApplicationRecord
     description
     item_category
     cyberware_subtypes
+    cyberware_ctl_cost
+    body_modifier_option
+    agility_modifier_option
+    control_modifier_option
     armor_option
     buffer_option
     die_sides
@@ -25,7 +30,7 @@ class Item < ApplicationRecord
     uses_max
     tag_names
   ].freeze
-  PRESENCE_ATTRIBUTES = %i[ die_sides trigger_die_sides uses uses_max ].freeze
+  PRESENCE_ATTRIBUTES = %i[ die_sides trigger_die_sides uses uses_max cyberware_ctl_cost ].freeze
 
   def self.normalize_trait_attributes(attrs)
     OPTIONAL_TRAIT_ATTRIBUTES.each_with_object({}) do |key, result|
