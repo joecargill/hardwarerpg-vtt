@@ -139,7 +139,7 @@
                         item_form_target: "categoryRadio",
                         action: "change->item-form#selectCategory"
                       } %>
-                <span class="inline-flex min-h-10 sm:min-h-8 items-center rounded-inner border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink-muted transition hover:border-line-strong hover:text-ink peer-checked:border-accent peer-checked:bg-accent peer-checked:text-accent-ink peer-focus-visible:outline-2 peer-focus-visible:outline-accent">
+                <span class="inline-flex min-h-10 sm:min-h-8 items-center rounded-inner border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink-muted transition hover:border-line-strong hover:text-ink peer-checked:border-accent peer-checked:bg-accent peer-checked:text-accent-ink peer-checked:hover:border-accent peer-checked:hover:text-accent-ink peer-focus-visible:outline-2 peer-focus-visible:outline-accent">
                   <%= Item::CATEGORY_LABELS[category] %>
                 </span>
               </label>
@@ -170,7 +170,7 @@
                     action: "change->item-form#selectCyberwareSubtype"
                   },
                   class: "peer sr-only" %>
-            <span class="inline-flex min-h-10 sm:min-h-8 cursor-pointer items-center rounded-inner border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink-muted transition hover:border-line-strong hover:text-ink peer-checked:border-accent peer-checked:bg-accent peer-checked:text-accent-ink peer-focus-visible:outline-2 peer-focus-visible:outline-accent peer-disabled:cursor-not-allowed peer-disabled:opacity-45 peer-disabled:hover:border-line peer-disabled:hover:text-ink-muted">
+            <span class="inline-flex min-h-10 sm:min-h-8 cursor-pointer items-center rounded-inner border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink-muted transition hover:border-line-strong hover:text-ink peer-checked:border-accent peer-checked:bg-accent peer-checked:text-accent-ink peer-checked:hover:border-accent peer-checked:hover:text-accent-ink peer-focus-visible:outline-2 peer-focus-visible:outline-accent peer-disabled:cursor-not-allowed peer-disabled:opacity-45 peer-disabled:hover:border-line peer-disabled:hover:text-ink-muted">
               <%= Item::CYBERWARE_SUBTYPE_LABELS[subtype] %>
             </span>
           </label>
@@ -284,7 +284,7 @@
                     action: "change->item-form#toggleProtectionType"
                   },
                   class: "peer sr-only" %>
-            <span class="flex min-h-10 items-center justify-center rounded-inner border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink-muted transition hover:border-line-strong hover:text-ink peer-checked:border-accent peer-checked:bg-accent peer-checked:text-accent-ink peer-focus-visible:outline-2 peer-focus-visible:outline-accent">
+            <span class="flex min-h-10 items-center justify-center rounded-inner border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink-muted transition hover:border-line-strong hover:text-ink peer-checked:border-accent peer-checked:bg-accent peer-checked:text-accent-ink peer-checked:hover:border-accent peer-checked:hover:text-accent-ink peer-focus-visible:outline-2 peer-focus-visible:outline-accent">
               <%= label %>
             </span>
           </label>
@@ -594,7 +594,7 @@
                         action: "change->item-form#toggleAttributeModifier"
                       },
                       class: "peer sr-only" %>
-                <span class="flex min-h-10 cursor-pointer items-center justify-center rounded-inner border border-line bg-surface px-3 py-2 font-mono text-xs font-semibold text-ink-muted transition hover:border-line-strong hover:text-ink peer-checked:border-accent peer-checked:bg-accent peer-checked:text-accent-ink peer-focus-visible:outline-2 peer-focus-visible:outline-accent peer-disabled:cursor-not-allowed peer-disabled:opacity-45 peer-disabled:hover:border-line peer-disabled:hover:text-ink-muted">
+                <span class="flex min-h-10 cursor-pointer items-center justify-center rounded-inner border border-line bg-surface px-3 py-2 font-mono text-xs font-semibold text-ink-muted transition hover:border-line-strong hover:text-ink peer-checked:border-accent peer-checked:bg-accent peer-checked:text-accent-ink peer-checked:hover:border-accent peer-checked:hover:text-accent-ink peer-focus-visible:outline-2 peer-focus-visible:outline-accent peer-disabled:cursor-not-allowed peer-disabled:opacity-45 peer-disabled:hover:border-line peer-disabled:hover:text-ink-muted">
                   <%= short_label %>
                 </span>
               </label>
@@ -703,7 +703,7 @@
                       item_form_target: "sizeRadio",
                       action: "change->item-form#selectSize"
                     } %>
-              <span class="inline-flex min-h-10 sm:min-h-8 items-center rounded-inner border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink-muted transition hover:border-line-strong hover:text-ink peer-checked:border-accent peer-checked:bg-accent peer-checked:text-accent-ink peer-focus-visible:outline-2 peer-focus-visible:outline-accent">
+              <span class="inline-flex min-h-10 sm:min-h-8 items-center rounded-inner border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink-muted transition hover:border-line-strong hover:text-ink peer-checked:border-accent peer-checked:bg-accent peer-checked:text-accent-ink peer-checked:hover:border-accent peer-checked:hover:text-accent-ink peer-focus-visible:outline-2 peer-focus-visible:outline-accent">
                 <%= label %>
               </span>
             </label>
@@ -723,7 +723,7 @@
                   disabled: is_petty,
                   data: { item_form_target: "tagCheckbox" },
                   class: "peer sr-only" %>
-            <span class="inline-flex min-h-10 sm:min-h-8 items-center rounded-inner border border-line bg-surface px-3 py-1.5 text-xs font-medium italic text-ink-muted transition hover:border-line-strong hover:text-ink peer-checked:border-accent peer-checked:bg-accent peer-checked:text-accent-ink peer-focus-visible:outline-2 peer-focus-visible:outline-accent">
+            <span class="inline-flex min-h-10 sm:min-h-8 items-center rounded-inner border border-line bg-surface px-3 py-1.5 text-xs font-medium italic text-ink-muted transition hover:border-line-strong hover:text-ink peer-checked:border-accent peer-checked:bg-accent peer-checked:text-accent-ink peer-checked:hover:border-accent peer-checked:hover:text-accent-ink peer-focus-visible:outline-2 peer-focus-visible:outline-accent">
               <%= item.tag_label(tag) %>
             </span>
           </label>

@@ -44,7 +44,7 @@
                   <% if destination.selectable? %>
                     <label class="block cursor-pointer select-none">
                       <%= radio_button_tag :container_id, container.id, false, required: true, class: "peer sr-only" %>
-                      <span class="flex min-h-12 w-full items-center justify-between gap-3 rounded-inner border border-line bg-surface-well px-4 py-2.5 text-left text-sm text-ink transition hover:border-line-strong peer-checked:border-accent peer-checked:bg-accent peer-checked:text-accent-ink peer-focus-visible:outline-2 peer-focus-visible:outline-accent">
+                      <span class="flex min-h-12 w-full items-center justify-between gap-3 rounded-inner border border-line bg-surface-well px-4 py-2.5 text-left text-sm text-ink transition hover:border-line-strong peer-checked:border-accent peer-checked:bg-accent peer-checked:text-accent-ink peer-checked:hover:border-accent peer-checked:hover:text-accent-ink peer-focus-visible:outline-2 peer-focus-visible:outline-accent">
                         <span class="font-medium"><%= name %></span>
                         <span class="font-mono text-xs opacity-75"><%= usage %></span>
                       </span>

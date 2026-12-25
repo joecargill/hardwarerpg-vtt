@@ -68,7 +68,7 @@
               <%= form.radio_button :theme, value,
                     class: "peer sr-only",
                     data: { action: "change->theme#preview" } %>
-              <span class="flex min-h-10 sm:min-h-8 w-full items-center justify-center rounded-inner border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink-muted transition hover:border-line-strong hover:text-ink peer-checked:border-accent peer-checked:bg-accent peer-checked:text-accent-ink peer-focus-visible:outline-2 peer-focus-visible:outline-accent">
+              <span class="flex min-h-10 sm:min-h-8 w-full items-center justify-center rounded-inner border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink-muted transition hover:border-line-strong hover:text-ink peer-checked:border-accent peer-checked:bg-accent peer-checked:text-accent-ink peer-checked:hover:border-accent peer-checked:hover:text-accent-ink peer-focus-visible:outline-2 peer-focus-visible:outline-accent">
                 <% if value == "system" %>
                   <span data-theme-target="systemLabel"><%= label %></span>
                 <% else %>
