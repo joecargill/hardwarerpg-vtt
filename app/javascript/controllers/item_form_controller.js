@@ -206,7 +206,7 @@ export default class extends Controller {
 
     const cost = parseInt(this.ctlCostInputTarget.value, 10)
     const normalized = Number.isNaN(cost) ? 1 : cost
-    this.ctlCostDisplayTarget.textContent = `${normalized} Max CTL`
+    this.ctlCostDisplayTarget.textContent = `${normalized} CTL`
   }
 
   toggleAttributeModifier(event) {
@@ -560,7 +560,7 @@ export default class extends Controller {
     } else if (setToggle.checked) {
       const parsed = parseInt(setValueInput.value, 10)
       const val = Number.isNaN(parsed) ? 10 : Math.min(30, Math.max(1, parsed))
-      if (setDisplay) setDisplay.textContent = `Max ${shortLabel} ${val}`
+      if (setDisplay) setDisplay.textContent = `${val} ${shortLabel}`
       optionInput.value = `=${val}`
     } else {
       optionInput.value = ""

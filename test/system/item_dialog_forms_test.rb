@@ -260,7 +260,7 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
       assert_selector "input#item_cyberware_subtype_advanced:checked", visible: :all
       assert_selector "[data-item-form-target='advancedPanel']"
       assert_selector "[data-item-form-target='advancedPanel']", text: /Install Cost/i
-      assert_selector "[data-item-form-target='ctlCostDisplay']", text: "-3 Max CTL"
+      assert_selector "[data-item-form-target='ctlCostDisplay']", text: "-3 CTL"
 
       # Toggling Advanced off hides the Advanced panel
       find("label", text: /\AAdvanced\z/).click
@@ -274,10 +274,10 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
       assert_selector "input#item_cyberware_subtype_protection:checked", visible: :all
       assert_selector "input#item_cyberware_subtype_advanced:checked", visible: :all
       assert_selector "[data-item-form-target='advancedPanel']"
-      assert_selector "[data-item-form-target='ctlCostDisplay']", text: "5 Max CTL"
+      assert_selector "[data-item-form-target='ctlCostDisplay']", text: "5 CTL"
       assert_selector "input#item_modifier_set_body:checked", visible: :all
       assert_selector "input#item_modifier_delta_body[disabled]", visible: :all
-      assert_selector "[data-item-form-target='modifierDisplay'][data-modifier-attr='body'][data-modifier-kind='set']", text: "Max BOD 19"
+      assert_selector "[data-item-form-target='modifierDisplay'][data-modifier-attr='body'][data-modifier-kind='set']", text: "19 BOD"
       find("button[aria-label='Close']").click
     end
 
@@ -321,7 +321,7 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
       find("label", text: /\AAdvanced\z/).click
 
       assert_selector "[data-item-form-target='advancedPanel']"
-      assert_selector "[data-item-form-target='ctlCostDisplay']", text: "1 Max CTL"
+      assert_selector "[data-item-form-target='ctlCostDisplay']", text: "1 CTL"
 
       # Verify alphabetical AGL, BOD, CTL order in both sections
       delta_labels = all("input[data-item-form-target='modifierToggle'][data-modifier-kind='delta']", visible: :all).map { |el| el.find(:xpath, "..").text.strip }
@@ -348,9 +348,9 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
       find("button[aria-label='Decrease AGL modifier']").click
       find("input#item_modifier_set_body", visible: :all).find(:xpath, "..").click
       assert_selector "input#item_modifier_delta_body[disabled]", visible: :all
-      assert_selector "[data-item-form-target='modifierDisplay'][data-modifier-attr='body'][data-modifier-kind='set']", text: "Max BOD 10"
+      assert_selector "[data-item-form-target='modifierDisplay'][data-modifier-attr='body'][data-modifier-kind='set']", text: "10 BOD"
       find("button[aria-label='Increase BOD override']").click
-      assert_selector "[data-item-form-target='modifierDisplay'][data-modifier-attr='body'][data-modifier-kind='set']", text: "Max BOD 11"
+      assert_selector "[data-item-form-target='modifierDisplay'][data-modifier-attr='body'][data-modifier-kind='set']", text: "11 BOD"
 
       click_button "Add Item"
     end
