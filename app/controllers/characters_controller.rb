@@ -1,4 +1,6 @@
 class CharactersController < ApplicationController
+  include PartyAuthorization
+
   PROFILE_ATTRIBUTES = %i[
     name
     body_base
@@ -17,7 +19,7 @@ class CharactersController < ApplicationController
   ].freeze
 
   before_action :set_party, only: %i[ new create destroy ]
-  before_action :require_game_master, only: :destroy
+  before_action -> { require_game_master(alert: "Only the Game Master can remove characters.") }, only: :destroy
   before_action :set_character, only: %i[ edit update ]
   before_action :require_character_manager, only: %i[ edit update ]
 
@@ -90,26 +92,10 @@ class CharactersController < ApplicationController
   end
 
   private
-    def set_party
-      @party = Current.user.parties.find(params[:party_id])
-    end
-
     def set_character
       @character = Current.user.accessible_characters
                           .includes(:character_traits, :character_bonds, :installed_cyberware, party: :party_memberships)
                           .find(params[:id])
-    end
-
-    def require_game_master
-      return if @party.game_master?(Current.user)
-
-      redirect_to @party, alert: "Only the Game Master can remove characters.", status: :see_other
-    end
-
-    def require_character_manager
-      return if @character.manageable_by?(Current.user)
-
-      redirect_to @character, alert: "You can only modify your own character.", status: :see_other
     end
 
     def create_character_params

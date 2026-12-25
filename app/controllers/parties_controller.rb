@@ -1,4 +1,6 @@
 class PartiesController < ApplicationController
+  include PartyAuthorization
+
   def index
     @memberships = Current.user.party_memberships
                           .includes(
@@ -43,9 +45,7 @@ class PartiesController < ApplicationController
 
   def update
     @party = Current.user.parties.find(params[:id])
-    unless @party.game_master?(Current.user)
-      return redirect_to(@party, alert: "Only the Game Master can rename this party.", status: :see_other)
-    end
+    return unless require_game_master(alert: "Only the Game Master can rename this party.")
 
     if @party.update(party_update_params)
       if turbo_frame_request?
