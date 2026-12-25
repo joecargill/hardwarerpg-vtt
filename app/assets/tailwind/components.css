@@ -523,6 +523,17 @@
     outline: none;
   }
 
+  .field-number-stepper {
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+
+  .field-number-stepper::-webkit-inner-spin-button,
+  .field-number-stepper::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
   .field-readonly {
     padding: 0.25rem 0;
     font-family: var(--font-mono);
