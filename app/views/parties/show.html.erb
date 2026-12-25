@@ -100,9 +100,7 @@
                 aria-label="Toggle Party Members"
                 title="Collapse or expand Party Members"
                 class="btn btn-secondary btn-icon h-10 w-10 sm:h-7 sm:w-7 shrink-0">
-          <svg data-section-toggle-target="icon" class="h-4 w-4 transition-transform duration-150" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
-          </svg>
+          <%= chevron_down_icon(classes: "h-4 w-4 transition-transform duration-150", data: { section_toggle_target: "icon" }) %>
         </button>
 
         <h2 class="section-title flex items-center gap-2">
@@ -184,9 +182,7 @@
                   aria-label="Toggle Shared Storage"
                   title="Collapse or expand Shared Storage"
                   class="btn btn-secondary btn-icon h-10 w-10 sm:h-7 sm:w-7 shrink-0">
-            <svg data-section-toggle-target="icon" class="h-4 w-4 transition-transform duration-150" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-              <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
-            </svg>
+            <%= chevron_down_icon(classes: "h-4 w-4 transition-transform duration-150", data: { section_toggle_target: "icon" }) %>
           </button>
 
           <% shared_occupied = @party.containers.sum(&:occupied_slot_count) %>
