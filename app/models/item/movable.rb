@@ -126,8 +126,14 @@ module Item::Movable
     end
 
     def place_in_open_slot!(target_container, requested_slot, needed_size, effective_bulky)
-      if target_container.character_cyberware? && (container_id != target_container.id || trashed?) && target_container.cyberware_control_exhausted?(excluding: self)
-        errors.add(:base, "Cannot install cyberware when Max CTL is 0")
+      if target_container.character_cyberware? && (container_id != target_container.id || trashed?) && target_container.cyberware_control_exhausted?(excluding: self, adding: self)
+        remaining_ctl = target_container.owner.max_stat("control")
+        message = if remaining_ctl <= 0
+          "Cannot install cyberware when Max CTL is 0"
+        else
+          "Not enough Max CTL to install #{name} (costs #{effective_cyberware_ctl_cost}, #{remaining_ctl} remaining)"
+        end
+        errors.add(:base, message)
         raise ActiveRecord::RecordInvalid, self
       end
 
@@ -172,8 +178,14 @@ module Item::Movable
       end
 
       if trashed?
-        if target_container.character_cyberware? && target_container.cyberware_control_exhausted?(excluding: self)
-          errors.add(:base, "Cannot install cyberware when Max CTL is 0")
+        if target_container.character_cyberware? && target_container.cyberware_control_exhausted?(excluding: self, adding: self)
+          remaining_ctl = target_container.owner.max_stat("control")
+          message = if remaining_ctl <= 0
+            "Cannot install cyberware when Max CTL is 0"
+          else
+            "Not enough Max CTL to install #{name} (costs #{effective_cyberware_ctl_cost}, #{remaining_ctl} remaining)"
+          end
+          errors.add(:base, message)
           raise ActiveRecord::RecordInvalid, self
         end
 

@@ -70,13 +70,14 @@ class Container < ApplicationRecord
     character_cyberware? ? item.cyberware? : true
   end
 
-  def cyberware_control_exhausted?(excluding: nil)
+  def cyberware_control_exhausted?(excluding: nil, adding: nil)
     return false unless character_cyberware?
 
-    scope = items.active
-    excluded_ids = Array(excluding).compact.map(&:id).compact
-    scope = scope.where.not(id: excluded_ids) if excluded_ids.any?
-    scope.count >= owner.control_max
+    if adding.present?
+      !owner.can_install_cyberware_items?(adding, excluding: excluding)
+    else
+      owner.max_stat("control") <= 0
+    end
   end
 
   def manageable_by?(other_user)
@@ -239,10 +240,18 @@ class Container < ApplicationRecord
     end
 
     transaction do
-      if character_cyberware? && resolved_category == "cyberware" && cyberware_control_exhausted?
-        invalid_item = items.build(**item_attributes)
-        invalid_item.errors.add(:base, "Cannot install cyberware when Max CTL is 0")
-        raise ActiveRecord::RecordInvalid, invalid_item
+      if character_cyberware? && resolved_category == "cyberware"
+        candidate = items.build(**item_attributes)
+        if cyberware_control_exhausted?(adding: candidate)
+          remaining_ctl = owner.max_stat("control")
+          message = if remaining_ctl <= 0
+            "Cannot install cyberware when Max CTL is 0"
+          else
+            "Not enough Max CTL to install #{candidate.name} (costs #{candidate.effective_cyberware_ctl_cost}, #{remaining_ctl} remaining)"
+          end
+          candidate.errors.add(:base, message)
+          raise ActiveRecord::RecordInvalid, candidate
+        end
       end
 
       resolved_slot = if is_petty
@@ -282,6 +291,10 @@ class Container < ApplicationRecord
       description: entry.description,
       item_category: entry.item_category,
       cyberware_subtypes: entry.cyberware_subtypes,
+      cyberware_ctl_cost: entry.cyberware_ctl_cost,
+      body_modifier_option: entry.body_modifier_option,
+      agility_modifier_option: entry.agility_modifier_option,
+      control_modifier_option: entry.control_modifier_option,
       die_sides: entry.die_sides,
       dual_wield: entry.dual_wield,
       trigger_die_sides: entry.trigger_die_sides,

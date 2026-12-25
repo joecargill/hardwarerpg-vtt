@@ -81,9 +81,11 @@ module Item::Categorizable
       if pack_bound?
         self.item_category = nil
         self.cyberware_utility = false
+        self.cyberware_ctl_cost = nil
         self.dual_wield = false
         self.trigger_die_sides = nil
         self.trigger_effect = nil
+        clear_attribute_modifier_fields
         return
       end
 
@@ -110,12 +112,14 @@ module Item::Categorizable
         self.uses = nil
         self.uses_max = nil
         self.cyberware_utility = false
+        self.cyberware_ctl_cost = nil
       when "weapon", "hack"
         clear_protection_fields
         clear_trigger_fields
         self.uses = nil
         self.uses_max = nil
         self.cyberware_utility = false
+        self.cyberware_ctl_cost = nil
         self.dual_wield = false if normalized_category == "hack"
       when "protection"
         clear_trigger_fields
@@ -124,15 +128,18 @@ module Item::Categorizable
         self.uses = nil
         self.uses_max = nil
         self.cyberware_utility = false
+        self.cyberware_ctl_cost = nil
       when "consumable"
         clear_protection_fields
         clear_trigger_fields
         self.die_sides = nil
         self.dual_wield = false
         self.cyberware_utility = false
+        self.cyberware_ctl_cost = nil
       when "cyberware"
         self.uses = nil
         self.uses_max = nil
+        self.cyberware_ctl_cost = Item::Modifiable::DEFAULT_CYBERWARE_CTL_COST if cyberware_ctl_cost.nil?
         if @pending_cyberware_subtypes_assigned
           self.cyberware_utility = @pending_cyberware_subtypes.include?("utility")
           unless @pending_cyberware_subtypes.include?("weapon")
@@ -178,8 +185,14 @@ module Item::Categorizable
       return unless active? && container&.character_cyberware?
       return unless entering_cyberware_container?
 
-      if container.cyberware_control_exhausted?(excluding: self)
-        errors.add(:base, "Cannot install cyberware when Max CTL is 0")
+      if container.cyberware_control_exhausted?(excluding: self, adding: self)
+        remaining_ctl = container.owner.max_stat("control")
+        message = if remaining_ctl <= 0
+          "Cannot install cyberware when Max CTL is 0"
+        else
+          "Not enough Max CTL to install #{name} (costs #{effective_cyberware_ctl_cost}, #{remaining_ctl} remaining)"
+        end
+        errors.add(:base, message)
       end
     end
 

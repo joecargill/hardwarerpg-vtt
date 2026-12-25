@@ -1,5 +1,5 @@
-// Coordinates item category, size/petty, cyberware subtype, dual-wield, and protection form state.
-// Listens for: catalog-autocomplete:select -> applyCatalogItem, stepper:change -> syncDieDisplay / syncArmor / syncBuffer
+// Coordinates item category, size/petty, cyberware subtype, CTL cost, attribute modifiers, dual-wield, and protection form state.
+// Listens for: catalog-autocomplete:select -> applyCatalogItem, stepper:change -> syncDieDisplay / syncArmor / syncBuffer / syncCtlCost
 import { Controller } from "@hotwired/stimulus"
 
 const DIE_SIDES = [4, 6, 8, 10, 12]
@@ -12,6 +12,13 @@ export default class extends Controller {
     "nonPettyCategoryOption",
     "cyberwareSubtypesPanel",
     "cyberwareSubtypeCheckbox",
+    "cyberwareCtlCostPanel",
+    "ctlCostInput",
+    "ctlCostDisplay",
+    "attributeModifiersDetails",
+    "modifierOptionInput",
+    "modifierModeSelect",
+    "modifierValueInput",
     "diePanel",
     "dieSidesInput",
     "dieDisplay",
@@ -123,6 +130,14 @@ export default class extends Controller {
       this.#setStepperInput(this.usesMaxInputTarget, item.uses_max != null ? item.uses_max : 1)
     }
 
+    if (this.hasCtlCostInputTarget && category === "cyberware") {
+      const ctlCost = item.cyberware_ctl_cost != null ? item.cyberware_ctl_cost : 1
+      this.#setStepperInput(this.ctlCostInputTarget, ctlCost)
+      this.syncCtlCost()
+    }
+
+    this.#applyCatalogAttributeModifiers(item)
+
     const itemSize = item.petty ? "petty" : (item.bulky ? "bulky" : "standard")
     if (this.hasSizeRadioTarget) {
       this.sizeRadioTargets.forEach((radio) => {
@@ -192,6 +207,21 @@ export default class extends Controller {
     this.#syncDefense("buffer")
   }
 
+  syncCtlCost() {
+    if (!this.hasCtlCostInputTarget || !this.hasCtlCostDisplayTarget) return
+
+    const cost = parseInt(this.ctlCostInputTarget.value, 10)
+    const normalized = Number.isNaN(cost) ? 1 : cost
+    this.ctlCostDisplayTarget.textContent = normalized < 0
+      ? `+${Math.abs(normalized)} CTL Offset`
+      : `${normalized} Max CTL`
+  }
+
+  syncAttributeModifier(event) {
+    const attr = event.currentTarget?.dataset?.modifierAttr
+    if (attr) this.#syncAttributeModifierFor(attr)
+  }
+
   #selectedSize() {
     if (!this.hasSizeRadioTarget) return "standard"
 
@@ -258,6 +288,10 @@ export default class extends Controller {
 
     if (this.hasCyberwareSubtypesPanelTarget) {
       this.#togglePanel(this.cyberwareSubtypesPanelTarget, isCyberware)
+    }
+    if (this.hasCyberwareCtlCostPanelTarget) {
+      this.#togglePanel(this.cyberwareCtlCostPanelTarget, isCyberware)
+      if (isCyberware) this.syncCtlCost()
     }
 
     const showDie = selected === "weapon" || selected === "hack" || (isCyberware && activeSubtypes.includes("weapon"))
@@ -398,6 +432,74 @@ export default class extends Controller {
     input.value = String(value)
     // Trigger stepper#sync so display and bounds update without re-emitting stepper:change.
     input.dispatchEvent(new Event("change"))
+  }
+
+  #applyCatalogAttributeModifiers(item) {
+    let anyActive = false
+    const attrs = {
+      body: item.body_modifier_option,
+      agility: item.agility_modifier_option,
+      control: item.control_modifier_option
+    }
+
+    Object.entries(attrs).forEach(([attr, rawOption]) => {
+      const modeSelect = this.modifierModeSelectTargets.find((el) => el.dataset.modifierAttr === attr)
+      const valueInput = this.modifierValueInputTargets.find((el) => el.dataset.modifierAttr === attr)
+      if (!modeSelect || !valueInput) return
+
+      if (!rawOption) {
+        modeSelect.value = ""
+        valueInput.value = ""
+      } else if (String(rawOption).startsWith("=")) {
+        modeSelect.value = "set"
+        valueInput.value = String(rawOption).slice(1)
+        anyActive = true
+      } else {
+        modeSelect.value = "delta"
+        valueInput.value = String(parseInt(rawOption, 10))
+        anyActive = true
+      }
+
+      this.#syncAttributeModifierFor(attr)
+    })
+
+    if (this.hasAttributeModifiersDetailsTarget && anyActive) {
+      this.attributeModifiersDetailsTarget.open = true
+    }
+  }
+
+  #syncAttributeModifierFor(attr) {
+    const optionInput = this.modifierOptionInputTargets.find((el) => el.dataset.modifierAttr === attr)
+    const modeSelect = this.modifierModeSelectTargets.find((el) => el.dataset.modifierAttr === attr)
+    const valueInput = this.modifierValueInputTargets.find((el) => el.dataset.modifierAttr === attr)
+    if (!optionInput || !modeSelect || !valueInput) return
+
+    const mode = modeSelect.value
+    if (!mode) {
+      valueInput.disabled = true
+      valueInput.value = ""
+      optionInput.value = ""
+      return
+    }
+
+    valueInput.disabled = false
+    if (mode === "set") {
+      valueInput.min = "1"
+      valueInput.max = "30"
+      if (!valueInput.value) valueInput.value = "1"
+      const val = parseInt(valueInput.value, 10)
+      optionInput.value = Number.isNaN(val) ? "" : `=${val}`
+    } else {
+      valueInput.min = "-18"
+      valueInput.max = "18"
+      if (!valueInput.value) valueInput.value = "1"
+      const val = parseInt(valueInput.value, 10)
+      if (Number.isNaN(val) || val === 0) {
+        optionInput.value = ""
+      } else {
+        optionInput.value = val > 0 ? `+${val}` : String(val)
+      }
+    }
   }
 
   #togglePanel(panel, active) {

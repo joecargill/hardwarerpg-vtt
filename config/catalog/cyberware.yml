@@ -289,6 +289,8 @@
   item_category: cyberware
   cyberware_subtypes: [protection, utility]
   armor_option: "3"
+  body_modifier_option: "=19"
+  cyberware_ctl_cost: 5
   bulky: false
   petty: false
   tag_names: []

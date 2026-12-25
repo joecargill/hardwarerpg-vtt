@@ -279,6 +279,19 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
          headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_response :unprocessable_entity
     assert_select "[role='alert']", text: /Cannot install cyberware when Max CTL is 0/
+
+    # Chrome Compressor (-3 CTL offset) can still be installed when Max CTL is 0
+    compressor = @bram.pack.add_catalog_item!("chrome-compressor", slot_position: 1)
+    get new_character_cyberware_installation_path(@bram),
+        headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :success
+    assert_select "input#install_cyberware_item_#{compressor.id}"
+
+    post character_cyberware_installation_path(@bram),
+         params: { item_ids: [ compressor.id ] }
+    assert_redirected_to character_path(@bram)
+    assert_equal @bram.installed_cyberware, compressor.reload.container
+    assert_equal 3, @bram.reload.max_stat("control")
   end
 
   test "uninstalling cyberware replaces move button, lists only owner pack and shared storage, and enforces permissions" do

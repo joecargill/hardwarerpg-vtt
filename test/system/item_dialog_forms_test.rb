@@ -237,6 +237,57 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
     assert_equal @bram.pack, implant_a.reload.container
   end
 
+  test "item form autofills Full Body Conversion modifiers and Install modal accounts for Chrome Compressor offset" do
+    @bram.update!(control_max: 4, control: 4)
+    fbc = @bram.pack.add_catalog_item!("full-body-conversion", slot_position: 0)
+    compressor = @bram.pack.add_catalog_item!("chrome-compressor", slot_position: 1)
+
+    sign_in_as(@user)
+    visit party_path(@party)
+
+    within("##{dom_id(@bram)}") do
+      find("a[aria-label='Add item to slot 3']").click
+    end
+
+    assert_selector "dialog#item_editor_dialog[open]"
+    within("dialog#item_editor_dialog") do
+      fill_in "Name", with: "Full Body Conversion"
+      within("#catalog_suggestions_listbox") do
+        find("button", text: /Full Body Conversion/i, match: :first).click
+      end
+
+      assert_selector "[data-item-form-target='ctlCostDisplay']", text: "5 Max CTL"
+      assert_selector "details[open]"
+      assert_equal "set", find("select[name='body_modifier_mode']").value
+      assert_equal "19", find("input[name='body_modifier_value']").value
+      find("button[aria-label='Close']").click
+    end
+
+    visit character_path(@bram)
+    find("a[aria-label='Install cyberware']").click
+    assert_selector "dialog#item_editor_dialog[open]"
+
+    within("dialog#item_editor_dialog") do
+      # FBC alone costs 5 > 4 Max CTL, so it starts disabled
+      assert_selector "input#install_cyberware_item_#{fbc.id}[disabled]", visible: :all
+
+      # Selecting Chrome Compressor (-3) unlocks FBC (net cost 2 <= 4)
+      find("label", text: "Chrome Compressor").click
+      assert_selector "[data-cyberware-install-target='selectionSummary']", text: "Installing 1 cyberware (Max CTL → 4)"
+      assert_selector "input#install_cyberware_item_#{fbc.id}:not([disabled])", visible: :all
+
+      find("label", text: "Full Body Conversion").click
+      assert_selector "[data-cyberware-install-target='selectionSummary']", text: "Installing 2 cyberware (Max CTL → 2)"
+      find("input[type='submit']").click
+    end
+
+    assert_no_selector "dialog#item_editor_dialog[open]"
+    assert_equal @bram.installed_cyberware, fbc.reload.container
+    assert_equal @bram.installed_cyberware, compressor.reload.container
+    assert_equal 19, @bram.reload.max_stat("body")
+    assert_equal 2, @bram.max_stat("control")
+  end
+
   test "opening a modal dialog locks background page scroll until closed" do
     sign_in_as(@user)
     visit party_path(@party)

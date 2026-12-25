@@ -100,11 +100,11 @@ module Item::Protectable
   end
 
   def equippable?
-    active? && protection? && !cyberware? && container&.character_pack? == true
+    active? && (protection? || has_attribute_modifiers?) && !cyberware? && container&.character_pack? == true
   end
 
   def always_equipped?
-    active? && protection? && container&.character_cyberware? == true
+    active? && (protection? || has_attribute_modifiers?) && container&.character_cyberware? == true
   end
 
   def effectively_equipped?
@@ -115,7 +115,7 @@ module Item::Protectable
     return true if always_equipped?
 
     unless equippable?
-      errors.add(:base, "Only protection items in a character's inventory can be equipped")
+      errors.add(:base, "Only protection or stat-modifying items in a character's inventory can be equipped")
       raise ActiveRecord::RecordInvalid, self
     end
 
@@ -145,7 +145,7 @@ module Item::Protectable
     end
 
     def normalize_equipped
-      if !protection? || trashed? || container&.party_storage? || (cyberware? && !container&.character_cyberware?)
+      if (!protection? && !has_attribute_modifiers?) || trashed? || container&.party_storage? || (cyberware? && !container&.character_cyberware?)
         self.equipped = false
       elsif container&.character_cyberware?
         self.equipped = true

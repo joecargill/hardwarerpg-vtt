@@ -1,7 +1,8 @@
 <%= turbo_frame_tag "item_editor_frame" do %>
   <div data-item-dialog-content
        data-controller="cyberware-install"
-       data-cyberware-install-max-selectable-value="<%= @character.max_stat("control") %>"
+       data-cyberware-install-base-ctl-max-value="<%= @character.attribute_max_before_cyberware_cost("control") %>"
+       data-cyberware-install-current-raw-cost-value="<%= @character.installed_cyberware_raw_ctl_cost %>"
        class="space-y-4 p-5">
     <header class="flex items-start justify-between gap-3 border-b border-line pb-3">
       <div class="min-w-0">
@@ -20,7 +21,7 @@
       </button>
     </header>
 
-    <% can_install = @character.can_install_cyberware? %>
+    <% can_install = @character.can_install_cyberware? || @sources.any? { |_, items| items.any? { |item| @character.can_install_cyberware?(item) } } %>
     <% selected_ids = Array(@selected_item_ids) %>
     <% if flash.now[:alert].present? %>
       <p role="alert" class="alert-danger font-medium"><%= flash.now[:alert] %></p>
@@ -42,12 +43,15 @@
                             id: "install_cyberware_item_#{item.id}",
                             data: {
                               cyberware_install_target: "checkbox",
+                              ctl_cost: item.effective_cyberware_ctl_cost,
+                              ctl_modifier_kind: item.control_modifier_kind,
+                              ctl_modifier_value: item.control_modifier_value,
                               action: "change->cyberware-install#sync"
                             },
                             class: "peer sr-only" %>
                       <span class="flex min-h-12 w-full items-center justify-between gap-3 rounded-inner border border-line bg-surface-well px-4 py-2.5 text-left text-sm text-ink transition hover:border-line-strong peer-checked:border-accent peer-checked:bg-accent peer-checked:text-accent-ink peer-focus-visible:outline-2 peer-focus-visible:outline-accent peer-disabled:cursor-not-allowed peer-disabled:opacity-45 peer-disabled:hover:border-line">
                         <span class="min-w-0 truncate font-medium"><%= item.name %></span>
-                        <% if item.protection? || item.has_die? || item.has_trigger? %>
+                        <% if item.protection? || item.has_attribute_modifiers? || item.custom_cyberware_ctl_cost? || item.has_die? || item.has_trigger? %>
                           <span class="flex shrink-0 items-center gap-1">
                             <%= render "items/badges", item: item, installed: true %>
                           </span>

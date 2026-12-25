@@ -70,6 +70,18 @@
           <span><%= entry.label %></span>
         </span>
       <% end %>
+
+      <% @item.attribute_modifier_entries.each do |entry| %>
+        <span class="badge badge-md badge-cyberware font-mono">
+          <%= entry.label %>
+        </span>
+      <% end %>
+
+      <% if @item.custom_cyberware_ctl_cost? %>
+        <span class="badge badge-md badge-cyberware font-mono">
+          <%= @item.cyberware_ctl_cost_label %>
+        </span>
+      <% end %>
     </div>
 
     <% can_manage = @item.manageable_by?(Current.user) %>

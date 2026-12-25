@@ -26,6 +26,7 @@
   group: null
   item_category: cyberware
   cyberware_subtypes: [utility]
+  cyberware_ctl_cost: -3
   bulky: false
   petty: false
   tag_names: []

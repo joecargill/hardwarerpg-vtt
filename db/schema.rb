@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_200000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_25_110000) do
   create_table "character_bonds", force: :cascade do |t|
     t.integer "character_id", null: false
     t.string "description", null: false
@@ -19,6 +19,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_200000) do
     t.datetime "updated_at", null: false
     t.index ["character_id", "position"], name: "index_character_bonds_on_character_id_and_position"
     t.index ["character_id"], name: "index_character_bonds_on_character_id"
+  end
+
+  create_table "character_recovery_rolls", force: :cascade do |t|
+    t.integer "character_id", null: false
+    t.string "condition_kind", null: false
+    t.integer "severity", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.integer "character_scar_id"
+    t.index ["character_id"], name: "index_character_recovery_rolls_on_character_id"
+    t.index ["character_scar_id"], name: "index_character_recovery_rolls_on_character_scar_id"
   end
 
   create_table "character_scars", force: :cascade do |t|
@@ -136,6 +147,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_200000) do
     t.integer "buffer_value"
     t.boolean "fatigue", default: false, null: false
     t.integer "recovery_progress", default: 0, null: false
+    t.string "body_modifier_kind"
+    t.integer "body_modifier_value"
+    t.string "agility_modifier_kind"
+    t.integer "agility_modifier_value"
+    t.string "control_modifier_kind"
+    t.integer "control_modifier_value"
+    t.integer "cyberware_ctl_cost"
     t.index ["container_id", "slot_position"], name: "index_items_on_active_container_slot", unique: true, where: "trashed_at IS NULL AND slot_position IS NOT NULL"
     t.index ["container_id"], name: "index_items_on_container_id"
     t.index ["party_id"], name: "index_items_on_party_id"
@@ -194,6 +212,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_200000) do
   end
 
   add_foreign_key "character_bonds", "characters"
+  add_foreign_key "character_recovery_rolls", "character_scars", on_delete: :nullify
+  add_foreign_key "character_recovery_rolls", "characters"
   add_foreign_key "character_scars", "characters"
   add_foreign_key "character_traits", "characters"
   add_foreign_key "characters", "character_scars", column: "peak_recovered_strain_scar_id", on_delete: :nullify

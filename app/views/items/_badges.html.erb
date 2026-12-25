@@ -22,6 +22,25 @@
     <span><%= entry.label %></span>
   <% end %>
 <% end %>
+<% item.attribute_modifier_entries.each do |entry| %>
+  <% mod_data = overflow_target ? { tag_overflow_target: "tag", tag_label: entry.label } : {} %>
+  <%= tag.span(
+        entry.label,
+        class: "badge badge-cyberware font-mono",
+        title: entry.label,
+        data: mod_data
+      ) %>
+<% end %>
+<% if item.custom_cyberware_ctl_cost? %>
+  <% ctl_label = item.cyberware_ctl_cost_label %>
+  <% ctl_data = overflow_target ? { tag_overflow_target: "tag", tag_label: ctl_label } : {} %>
+  <%= tag.span(
+        ctl_label,
+        class: "badge badge-cyberware font-mono",
+        title: ctl_label,
+        data: ctl_data
+      ) %>
+<% end %>
 <% if show_uses && item.has_uses? %>
   <% uses_text = pluralize(item.uses, "use") %>
   <% uses_data = overflow_target ? { tag_overflow_target: "tag", tag_label: uses_text } : {} %>
