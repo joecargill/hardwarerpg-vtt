@@ -111,8 +111,11 @@ class CatalogItem < Data.define(
 
       traits << (option.to_s.start_with?("=") ? "Max #{short_label} #{option.to_s.delete_prefix('=')}" : "#{option} #{short_label}")
     end
-    if item_category == "cyberware" && !cyberware_ctl_cost.nil? && cyberware_ctl_cost != Item::Modifiable::DEFAULT_CYBERWARE_CTL_COST
-      traits << "#{cyberware_ctl_cost} CTL Cost"
+    if item_category == "cyberware"
+      traits << "Cosmetic" if cyberware_subtypes.include?("cosmetic")
+      if !cyberware_ctl_cost.nil? && cyberware_ctl_cost != Item::Modifiable::DEFAULT_CYBERWARE_CTL_COST
+        traits << "#{cyberware_ctl_cost} CTL Cost"
+      end
     end
     traits << "x#{uses_max}" if uses_max.present?
     traits << "bulky" if bulky

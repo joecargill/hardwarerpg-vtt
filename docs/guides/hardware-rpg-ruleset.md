@@ -53,12 +53,13 @@ This guide captures ruleset mechanics from `../hardwarerpg` that are essential f
   - **Protection** (`armor_kind` + `armor_value`, `buffer_kind` + `buffer_value`): Grants Armor, Buffer, or both when installed.
   - **Trigger** (`trigger_die_sides` + `trigger_effect`): Active trigger die (`d4`–`d12`) and stress-activated effect text.
   - **Advanced** (`cyberware_ctl_cost` + `BOD`/`AGL`/`CTL` modifiers): Custom Max CTL cost (default `1` when `Advanced` is not chosen) and attribute modifiers (only supported on Cyberware).
+  - **Cosmetic** (`cyberware_cosmetic: true`): Cosmetic implant (`cybernetic-limb`, `synthetic-skin`, `glamour-hair`, or custom) defaulting to `0 CTL Cost`.
 - **Installed Cyberware Container:**
   - Every character has a dedicated `Installed Cyberware` container (`kind: "cyberware"`), shown **only on the PC sheet** (`/characters/:id`), not on the Party view.
   - Installed cyberware does **not** occupy Pack inventory slots.
   - Only `cyberware` items can be placed in `Installed Cyberware` (enforced on create, move, swap, and trash restore).
-  - **By default, each active item in `Installed Cyberware` costs `1` Max CTL** (`cyberware_ctl_cost: 1`), while specialized implants can specify custom costs (e.g., `5` for Full Body Conversion, `-3` offset for Chrome Compressor), with net cost clamped at `>= 0` and Max CTL clamped at `>= 0`.
-  - Positive-cost cyberware cannot be installed if it would push Max CTL below `0`; offsetting (negative-cost) cyberware can be installed even at Max CTL `0`.
+  - **By default, each active item in `Installed Cyberware` costs `1` Max CTL** (`cyberware_ctl_cost: 1`), while specialized implants can specify custom costs (e.g., `0` for Cosmetic, `5` for Full Body Conversion, `-3` offset for Chrome Compressor), with net cost clamped at `>= 0` and Max CTL clamped at `>= 0`.
+  - Positive-cost cyberware cannot be installed if it would push Max CTL below `0`; `0`-cost cosmetic cyberware and offsetting (negative-cost) cyberware can be installed even at Max CTL `0` (and cosmetic cyberware does not consume Chrome Compressor's offset).
 
 ---
 

@@ -90,8 +90,10 @@ module Item::Modifiable
 
   def effective_cyberware_ctl_cost
     return 0 unless cyberware?
+    return cyberware_ctl_cost unless cyberware_ctl_cost.nil?
 
-    cyberware_ctl_cost.nil? ? DEFAULT_CYBERWARE_CTL_COST : cyberware_ctl_cost
+    cosmetic = @pending_cyberware_subtypes_assigned ? @pending_cyberware_subtypes.include?("cosmetic") : cyberware_cosmetic?
+    cosmetic ? 0 : DEFAULT_CYBERWARE_CTL_COST
   end
 
   def custom_cyberware_ctl_cost?

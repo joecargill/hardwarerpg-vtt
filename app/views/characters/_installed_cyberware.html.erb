@@ -60,7 +60,7 @@
                                 title: item.name,
                                 class: "truncate text-[13px] leading-5 sm:text-sm font-medium text-ink transition hover:text-ink-muted" %>
 
-                          <% if item.protection? || item.has_attribute_modifiers? || item.custom_cyberware_ctl_cost? || item.has_die? || item.has_trigger? || item.tag_names.any? %>
+                          <% if item.protection? || item.has_attribute_modifiers? || item.cyberware_cosmetic? || item.custom_cyberware_ctl_cost? || item.has_die? || item.has_trigger? || item.tag_names.any? %>
                             <div data-controller="tag-overflow"
                                  class="mt-1 flex items-center gap-1 overflow-hidden">
                               <%= render "items/badges", item: item, overflow_target: true, installed: true %>

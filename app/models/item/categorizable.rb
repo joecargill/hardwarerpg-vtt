@@ -11,11 +11,12 @@ module Item::Categorizable
     "cyberware" => "Cyberware",
     "hack" => "Hack"
   }.freeze
-  CYBERWARE_SUBTYPES = %w[ weapon protection trigger advanced ].freeze
+  CYBERWARE_SUBTYPES = %w[ weapon protection trigger cosmetic advanced ].freeze
   CYBERWARE_SUBTYPE_LABELS = {
     "weapon" => "Weapon",
     "protection" => "Protection",
     "trigger" => "Trigger",
+    "cosmetic" => "Cosmetic",
     "advanced" => "Advanced"
   }.freeze
 
@@ -52,7 +53,8 @@ module Item::Categorizable
       subtypes << "weapon" if die_sides.present?
       subtypes << "protection" if protection?
       subtypes << "trigger" if trigger_die_sides.present? || trigger_effect.present?
-      subtypes << "advanced" if custom_cyberware_ctl_cost? || has_attribute_modifiers?
+      subtypes << "cosmetic" if cyberware_cosmetic?
+      subtypes << "advanced" if advanced_cyberware_configured?
       subtypes
     end
   end
@@ -80,6 +82,7 @@ module Item::Categorizable
     def normalize_item_category_and_exclusivity
       if pack_bound?
         self.item_category = nil
+        self.cyberware_cosmetic = false
         self.cyberware_ctl_cost = nil
         self.dual_wield = false
         self.trigger_die_sides = nil
@@ -111,6 +114,7 @@ module Item::Categorizable
         self.dual_wield = false
         self.uses = nil
         self.uses_max = nil
+        self.cyberware_cosmetic = false
         self.cyberware_ctl_cost = nil
       when "weapon", "hack"
         clear_protection_fields
@@ -118,6 +122,7 @@ module Item::Categorizable
         clear_attribute_modifier_fields
         self.uses = nil
         self.uses_max = nil
+        self.cyberware_cosmetic = false
         self.cyberware_ctl_cost = nil
         self.dual_wield = false if normalized_category == "hack"
       when "protection"
@@ -127,6 +132,7 @@ module Item::Categorizable
         self.dual_wield = false
         self.uses = nil
         self.uses_max = nil
+        self.cyberware_cosmetic = false
         self.cyberware_ctl_cost = nil
       when "consumable"
         clear_protection_fields
@@ -134,11 +140,13 @@ module Item::Categorizable
         clear_attribute_modifier_fields
         self.die_sides = nil
         self.dual_wield = false
+        self.cyberware_cosmetic = false
         self.cyberware_ctl_cost = nil
       when "cyberware"
         self.uses = nil
         self.uses_max = nil
         if @pending_cyberware_subtypes_assigned
+          self.cyberware_cosmetic = @pending_cyberware_subtypes.include?("cosmetic")
           unless @pending_cyberware_subtypes.include?("weapon")
             self.die_sides = nil
             self.dual_wield = false
@@ -147,10 +155,12 @@ module Item::Categorizable
           clear_trigger_fields unless @pending_cyberware_subtypes.include?("trigger")
           unless @pending_cyberware_subtypes.include?("advanced")
             clear_attribute_modifier_fields
-            self.cyberware_ctl_cost = Item::Modifiable::DEFAULT_CYBERWARE_CTL_COST
+            self.cyberware_ctl_cost = cyberware_cosmetic? ? 0 : Item::Modifiable::DEFAULT_CYBERWARE_CTL_COST
           end
         end
-        self.cyberware_ctl_cost = Item::Modifiable::DEFAULT_CYBERWARE_CTL_COST if cyberware_ctl_cost.nil?
+        if cyberware_ctl_cost.nil?
+          self.cyberware_ctl_cost = cyberware_cosmetic? ? 0 : Item::Modifiable::DEFAULT_CYBERWARE_CTL_COST
+        end
       end
 
       self.dual_wield = false if die_sides.blank?
@@ -218,9 +228,16 @@ module Item::Categorizable
           errors.add(:trigger_die_sides, "must be selected for trigger cyberware") if trigger_die_sides.blank?
           errors.add(:trigger_effect, "must be entered for trigger cyberware") if trigger_effect.blank?
         end
-        if subtypes.include?("advanced") && !custom_cyberware_ctl_cost? && !has_attribute_modifiers?
+        if subtypes.include?("cosmetic") && subtypes.include?("advanced")
+          errors.add(:base, "Cyberware cannot be both Cosmetic and Advanced")
+        end
+        if subtypes.include?("advanced") && !advanced_cyberware_configured?
           errors.add(:base, "Advanced cyberware must set a custom Max CTL cost or an attribute modifier")
         end
       end
+    end
+
+    def advanced_cyberware_configured?
+      has_attribute_modifiers? || (custom_cyberware_ctl_cost? && !(cyberware_cosmetic? && effective_cyberware_ctl_cost.zero?))
     end
 end

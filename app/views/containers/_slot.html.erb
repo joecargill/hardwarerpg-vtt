@@ -140,7 +140,7 @@
                   </div>
                 </div>
 
-                <% if slot.item.cyberware? || slot.item.protection? || slot.item.has_attribute_modifiers? || slot.item.has_uses? || slot.item.has_die? || slot.item.has_trigger? || slot.item.tag_names.any? %>
+                <% if slot.item.cyberware? || slot.item.protection? || slot.item.has_attribute_modifiers? || slot.item.cyberware_cosmetic? || slot.item.has_uses? || slot.item.has_die? || slot.item.has_trigger? || slot.item.tag_names.any? %>
                   <div data-controller="tag-overflow"
                        class="mt-1 flex items-center gap-1 overflow-hidden">
                     <%= render "items/badges", item: slot.item, overflow_target: true %>

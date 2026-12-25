@@ -130,7 +130,8 @@ export default class extends Controller {
     }
 
     if (this.hasCtlCostInputTarget && category === "cyberware") {
-      const ctlCost = item.cyberware_ctl_cost != null ? item.cyberware_ctl_cost : 1
+      const defaultCtlCost = subtypes.includes("cosmetic") ? 0 : 1
+      const ctlCost = item.cyberware_ctl_cost != null ? item.cyberware_ctl_cost : defaultCtlCost
       this.#setStepperInput(this.ctlCostInputTarget, ctlCost)
       this.syncCtlCost()
     }
@@ -160,7 +161,18 @@ export default class extends Controller {
     this.#syncPettyState()
   }
 
-  selectCyberwareSubtype() {
+  selectCyberwareSubtype(event) {
+    const changed = event?.currentTarget
+    if (changed?.value === "cosmetic" && this.hasCtlCostInputTarget) {
+      if (changed.checked) {
+        this.#setStepperInput(this.ctlCostInputTarget, 0)
+        this.syncCtlCost()
+      } else if (this.ctlCostInputTarget.value === "0") {
+        this.#setStepperInput(this.ctlCostInputTarget, 1)
+        this.syncCtlCost()
+      }
+    }
+
     this.#syncCategoryPanels()
   }
 
@@ -298,13 +310,25 @@ export default class extends Controller {
     if (!selected) return
 
     const isCyberware = selected === "cyberware"
-    const activeSubtypes = isCyberware
-      ? this.cyberwareSubtypeCheckboxTargets.filter((cb) => cb.checked).map((cb) => cb.value)
-      : []
-
     if (this.hasCyberwareSubtypesPanelTarget) {
       this.#togglePanel(this.cyberwareSubtypesPanelTarget, isCyberware)
     }
+
+    if (isCyberware) {
+      const cosmeticCheckbox = this.cyberwareSubtypeCheckboxTargets.find((cb) => cb.value === "cosmetic")
+      const advancedCheckbox = this.cyberwareSubtypeCheckboxTargets.find((cb) => cb.value === "advanced")
+      if (cosmeticCheckbox && advancedCheckbox) {
+        if (cosmeticCheckbox.checked && advancedCheckbox.checked) {
+          cosmeticCheckbox.checked = false
+        }
+        cosmeticCheckbox.disabled = advancedCheckbox.checked
+        advancedCheckbox.disabled = cosmeticCheckbox.checked
+      }
+    }
+
+    const activeSubtypes = isCyberware
+      ? this.cyberwareSubtypeCheckboxTargets.filter((cb) => cb.checked).map((cb) => cb.value)
+      : []
 
     const showAdvanced = isCyberware && activeSubtypes.includes("advanced")
     if (this.hasAdvancedPanelTarget) {

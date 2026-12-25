@@ -156,16 +156,21 @@
       <%= hidden_field_tag "item[cyberware_subtypes][]", "" %>
       <div class="mt-2 flex flex-wrap gap-2">
         <% Item::CYBERWARE_SUBTYPES.each do |subtype| %>
-          <label class="inline-flex cursor-pointer items-center select-none">
+          <%
+            mutually_exclusive_disabled =
+              (subtype == "cosmetic" && selected_subtypes.include?("advanced")) ||
+              (subtype == "advanced" && selected_subtypes.include?("cosmetic"))
+          %>
+          <label class="inline-flex items-center select-none">
             <%= check_box_tag "item[cyberware_subtypes][]", subtype, selected_subtypes.include?(subtype),
                   id: "item_cyberware_subtype_#{subtype}",
-                  disabled: selected_category != "cyberware",
+                  disabled: selected_category != "cyberware" || mutually_exclusive_disabled,
                   data: {
                     item_form_target: "cyberwareSubtypeCheckbox",
                     action: "change->item-form#selectCyberwareSubtype"
                   },
                   class: "peer sr-only" %>
-            <span class="inline-flex min-h-10 sm:min-h-8 items-center rounded-inner border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink-muted transition hover:border-line-strong hover:text-ink peer-checked:border-accent peer-checked:bg-accent peer-checked:text-accent-ink peer-focus-visible:outline-2 peer-focus-visible:outline-accent">
+            <span class="inline-flex min-h-10 sm:min-h-8 cursor-pointer items-center rounded-inner border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink-muted transition hover:border-line-strong hover:text-ink peer-checked:border-accent peer-checked:bg-accent peer-checked:text-accent-ink peer-focus-visible:outline-2 peer-focus-visible:outline-accent peer-disabled:cursor-not-allowed peer-disabled:opacity-45 peer-disabled:hover:border-line peer-disabled:hover:text-ink-muted">
               <%= Item::CYBERWARE_SUBTYPE_LABELS[subtype] %>
             </span>
           </label>

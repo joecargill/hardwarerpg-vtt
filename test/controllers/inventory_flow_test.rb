@@ -539,7 +539,7 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     end
     assert_select "input[name='item[name]'][value='Carbine'][role='combobox'][aria-controls='catalog_suggestions_listbox']"
     assert_select "input[type='radio'][name='item[item_category]']", count: 6
-    assert_select "input[type='checkbox'][name='item[cyberware_subtypes][]']", count: 4
+    assert_select "input[type='checkbox'][name='item[cyberware_subtypes][]']", count: 5
     assert_select "input[type='hidden'][name='item[trigger_die_sides]'][value='4']"
     assert_select "textarea[name='item[trigger_effect]']"
     assert_select "input[type='checkbox'][name='protection_types[]'][value='armor'][checked]"

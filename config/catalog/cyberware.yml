@@ -302,7 +302,8 @@
   name: "Cybernetic Limb"
   group: "Cosmetic"
   item_category: cyberware
-  cyberware_subtypes: []
+  cyberware_subtypes: [cosmetic]
+  cyberware_ctl_cost: 0
   bulky: false
   petty: false
   tag_names: []
@@ -313,7 +314,8 @@
   name: "Synthetic Skin"
   group: "Cosmetic"
   item_category: cyberware
-  cyberware_subtypes: []
+  cyberware_subtypes: [cosmetic]
+  cyberware_ctl_cost: 0
   bulky: false
   petty: false
   tag_names: []
@@ -324,7 +326,8 @@
   name: "Glamour Hair"
   group: "Cosmetic"
   item_category: cyberware
-  cyberware_subtypes: []
+  cyberware_subtypes: [cosmetic]
+  cyberware_ctl_cost: 0
   bulky: false
   petty: false
   tag_names: []

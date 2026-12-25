@@ -290,6 +290,37 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
     assert_equal 3, @bram.reload.max_stat("control")
   end
 
+  test "cosmetic cyberware can be installed, moved, created, and restored when Max CTL is 0" do
+    @bram.update!(control_max: 1, control: 1)
+    @bram.installed_cyberware.add_item!(name: "Smartlink", item_category: "cyberware")
+    assert_equal 0, @bram.reload.max_stat("control")
+
+    standard = @bram.pack.add_item!(name: "Standard Optic", slot_position: 0, item_category: "cyberware")
+    cosmetic = @bram.pack.add_catalog_item!("synthetic-skin", slot_position: 1)
+
+    get new_character_cyberware_installation_path(@bram),
+        headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :success
+    assert_select "input#install_cyberware_item_#{cosmetic.id}"
+
+    # Modal submit installs cosmetic cyberware at Max CTL 0
+    post character_cyberware_installation_path(@bram),
+         params: { item_ids: [ cosmetic.id ] }
+    assert_redirected_to character_path(@bram)
+    assert_equal @bram.installed_cyberware, cosmetic.reload.container
+    assert_equal 0, @bram.reload.max_stat("control")
+
+    # Direct creation in Installed Cyberware works for cosmetic cyberware at Max CTL 0
+    post container_items_path(@bram.installed_cyberware),
+         params: { item: { name: "Glamour Hair", item_category: "cyberware", cyberware_subtypes: %w[ cosmetic ] } }
+    assert_redirected_to party_path(@party)
+    assert @bram.installed_cyberware.items.active.exists?(name: "Glamour Hair", cyberware_cosmetic: true, cyberware_ctl_cost: 0)
+
+    # Standard cyberware remains blocked
+    patch item_move_path(standard), params: { container_id: @bram.installed_cyberware.id }, as: :json
+    assert_response :unprocessable_entity
+  end
+
   test "uninstalling cyberware replaces move button, lists only owner pack and shared storage, and enforces permissions" do
     implant = @bram.installed_cyberware.add_item!(name: "Smartlink", item_category: "cyberware")
 
