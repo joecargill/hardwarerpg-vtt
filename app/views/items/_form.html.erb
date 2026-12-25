@@ -531,76 +531,146 @@
           <button type="button"
                   data-stepper-target="decrement"
                   data-action="click->stepper#decrement"
-                  <%= "disabled" if !show_advanced || initial_ctl_cost <= Item::Modifiable::CYBERWARE_CTL_COST_RANGE.min %>
-                  title="Decrease Max CTL cost"
-                  aria-label="Decrease Max CTL cost"
+                  <%= "disabled" if initial_ctl_cost <= Item::Modifiable::CYBERWARE_CTL_COST_RANGE.min %>
+                  title="Decrease install cost"
+                  aria-label="Decrease install cost"
                   class="btn btn-secondary btn-stepper-lg">
             −
           </button>
 
           <div class="select-none text-center">
-            <span data-item-form-target="ctlCostDisplay" class="font-mono text-xl font-bold text-ink"><%= "#{initial_ctl_cost} CTL" %></span>
-            <span class="mt-0.5 block font-mono text-[11px] uppercase tracking-wider text-ink-muted">Cost</span>
+            <span class="mb-0.5 block font-mono text-[11px] uppercase tracking-wider text-ink-muted">Install Cost</span>
+            <span data-item-form-target="ctlCostDisplay" class="font-mono text-xl font-bold text-ink"><%= "#{initial_ctl_cost} Max CTL" %></span>
           </div>
 
           <button type="button"
                   data-stepper-target="increment"
                   data-action="click->stepper#increment"
-                  <%= "disabled" if !show_advanced || initial_ctl_cost >= Item::Modifiable::CYBERWARE_CTL_COST_RANGE.max %>
-                  title="Increase Max CTL cost"
-                  aria-label="Increase Max CTL cost"
+                  <%= "disabled" if initial_ctl_cost >= Item::Modifiable::CYBERWARE_CTL_COST_RANGE.max %>
+                  title="Increase install cost"
+                  aria-label="Increase install cost"
                   class="btn btn-secondary btn-stepper-lg">
             +
           </button>
         </div>
       </div>
 
-      <div class="space-y-2.5">
-        <span class="field-label">Attribute Modifiers (BOD / AGL / CTL)</span>
-        <% Item::Modifiable::MODIFIER_ATTRIBUTES.each do |attr| %>
-          <%
-            short_label = Item::Modifiable::MODIFIER_ATTRIBUTE_LABELS.fetch(attr)
-            current_kind = item.public_send(:"#{attr}_modifier_kind")
-            current_value = item.public_send(:"#{attr}_modifier_value")
-            current_option = item.public_send(:"#{attr}_modifier_option")
-          %>
-          <div class="grid grid-cols-[3rem_1fr_5.5rem] items-center gap-2">
-            <span class="font-mono text-xs font-bold uppercase text-ink"><%= short_label %></span>
-            <%= hidden_field_tag "item[#{attr}_modifier_option]",
-                  current_option,
-                  disabled: !show_advanced,
-                  data: { item_form_target: "modifierOptionInput", modifier_attr: attr } %>
-            <%= select_tag "#{attr}_modifier_mode",
-                  options_for_select(
-                    [ [ "None", "" ], [ "Adjust (+/-)", "delta" ], [ "Set Max", "set" ] ],
-                    current_kind.to_s
-                  ),
-                  disabled: !show_advanced,
-                  aria: { label: "#{short_label} modifier mode" },
-                  data: {
-                    item_form_target: "modifierModeSelect",
-                    modifier_attr: attr,
-                    action: "change->item-form#syncAttributeModifier"
-                  },
-                  class: "field-input py-1.5 text-xs" %>
-            <%= number_field_tag "#{attr}_modifier_value",
-                  current_value,
-                  disabled: !show_advanced || current_kind.blank?,
-                  min: current_kind == "set" ? 1 : -18,
-                  max: current_kind == "set" ? 30 : 18,
-                  step: 1,
-                  inputmode: "numeric",
-                  placeholder: "0",
-                  aria: { label: "#{short_label} modifier value" },
-                  data: {
-                    item_form_target: "modifierValueInput",
-                    modifier_attr: attr,
-                    action: "input->item-form#syncAttributeModifier change->item-form#syncAttributeModifier"
-                  },
-                  class: "field-input py-1.5 text-center font-mono text-xs" %>
+      <% Item::Modifiable::MODIFIER_ATTRIBUTES.each do |attr| %>
+        <%= hidden_field_tag "item[#{attr}_modifier_option]",
+              item.public_send(:"#{attr}_modifier_option"),
+              disabled: !show_advanced,
+              data: { item_form_target: "modifierOptionInput", modifier_attr: attr } %>
+      <% end %>
+
+      <% delta_steps = Item::Modifiable::DELTA_RANGE.to_a - [ 0 ] %>
+      <% [
+           [ "delta", "Attribute Modifiers", "Modifier" ],
+           [ "set", "Attribute Overrides", "Override" ]
+         ].each do |kind, heading, sublabel_suffix| %>
+        <div class="space-y-3">
+          <span class="field-label"><%= heading %></span>
+
+          <div class="mt-2 grid grid-cols-3 gap-2">
+            <% Item::Modifiable::MODIFIER_ATTRIBUTES.each do |attr| %>
+              <%
+                short_label = Item::Modifiable::MODIFIER_ATTRIBUTE_LABELS.fetch(attr)
+                current_kind = item.public_send(:"#{attr}_modifier_kind")
+                is_checked = current_kind == kind
+                is_other_checked = current_kind.present? && current_kind != kind
+              %>
+              <label class="select-none">
+                <%= check_box_tag "item_modifier_#{kind}_#{attr}", "1", is_checked,
+                      id: "item_modifier_#{kind}_#{attr}",
+                      disabled: !show_advanced || is_other_checked,
+                      data: {
+                        item_form_target: "modifierToggle",
+                        modifier_attr: attr,
+                        modifier_kind: kind,
+                        action: "change->item-form#toggleAttributeModifier"
+                      },
+                      class: "peer sr-only" %>
+                <span class="flex min-h-10 cursor-pointer items-center justify-center rounded-inner border border-line bg-surface px-3 py-2 font-mono text-xs font-semibold text-ink-muted transition hover:border-line-strong hover:text-ink peer-checked:border-accent peer-checked:bg-accent peer-checked:text-accent-ink peer-focus-visible:outline-2 peer-focus-visible:outline-accent peer-disabled:cursor-not-allowed peer-disabled:opacity-45 peer-disabled:hover:border-line peer-disabled:hover:text-ink-muted">
+                  <%= short_label %>
+                </span>
+              </label>
+            <% end %>
           </div>
-        <% end %>
-      </div>
+
+          <% Item::Modifiable::MODIFIER_ATTRIBUTES.each do |attr| %>
+            <%
+              short_label = Item::Modifiable::MODIFIER_ATTRIBUTE_LABELS.fetch(attr)
+              current_kind = item.public_send(:"#{attr}_modifier_kind")
+              current_value = item.public_send(:"#{attr}_modifier_value")
+              active = current_kind == kind
+
+              if kind == "delta"
+                initial_value = active && Item::Modifiable::DELTA_RANGE.include?(current_value) && !current_value.zero? ? current_value : 1
+                display_text = "#{initial_value.positive? ? "+#{initial_value}" : initial_value} #{short_label}"
+                min_bound = delta_steps.first
+                max_bound = delta_steps.last
+              else
+                initial_value = active && Item::Modifiable::SET_RANGE.include?(current_value) ? current_value : 10
+                display_text = "Max #{short_label} #{initial_value}"
+                min_bound = Item::Modifiable::SET_RANGE.min
+                max_bound = Item::Modifiable::SET_RANGE.max
+              end
+            %>
+            <div data-item-form-target="modifierStepperPanel"
+                 data-modifier-attr="<%= attr %>"
+                 data-modifier-kind="<%= kind %>"
+                 class="<%= 'hidden' unless active %>">
+              <div data-controller="stepper"
+                   <% if kind == "delta" %>
+                     data-stepper-steps-value="<%= delta_steps.to_json %>"
+                   <% else %>
+                     data-stepper-min-value="<%= min_bound %>"
+                     data-stepper-max-value="<%= max_bound %>"
+                   <% end %>
+                   data-modifier-attr="<%= attr %>"
+                   data-action="stepper:change->item-form#syncAttributeModifier">
+                <input type="hidden"
+                       value="<%= initial_value %>"
+                       <%= "disabled" unless show_advanced && active %>
+                       data-stepper-target="input"
+                       data-item-form-target="modifierValueInput"
+                       data-modifier-attr="<%= attr %>"
+                       data-modifier-kind="<%= kind %>"
+                       data-action="change->stepper#sync">
+
+                <div class="flex items-center justify-between gap-4 py-2">
+                  <button type="button"
+                          data-stepper-target="decrement"
+                          data-action="click->stepper#decrement"
+                          <%= "disabled" if initial_value <= min_bound %>
+                          title="Decrease <%= short_label %> <%= sublabel_suffix.downcase %>"
+                          aria-label="Decrease <%= short_label %> <%= sublabel_suffix.downcase %>"
+                          class="btn btn-secondary btn-stepper-lg">
+                    −
+                  </button>
+
+                  <div class="select-none text-center">
+                    <span data-item-form-target="modifierDisplay"
+                          data-modifier-attr="<%= attr %>"
+                          data-modifier-kind="<%= kind %>"
+                          class="font-mono text-2xl font-bold text-ink"><%= display_text %></span>
+                    <span class="mt-0.5 block font-mono text-[11px] uppercase tracking-wider text-ink-muted"><%= "#{short_label} #{sublabel_suffix}" %></span>
+                  </div>
+
+                  <button type="button"
+                          data-stepper-target="increment"
+                          data-action="click->stepper#increment"
+                          <%= "disabled" if initial_value >= max_bound %>
+                          title="Increase <%= short_label %> <%= sublabel_suffix.downcase %>"
+                          aria-label="Increase <%= short_label %> <%= sublabel_suffix.downcase %>"
+                          class="btn btn-secondary btn-stepper-lg">
+                    +
+                  </button>
+                </div>
+              </div>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
     </div>
 
     <% unless cyberware_only %>

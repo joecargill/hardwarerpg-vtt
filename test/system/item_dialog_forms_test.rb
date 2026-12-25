@@ -259,7 +259,8 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
       assert_no_selector "input#item_cyberware_subtype_utility", visible: :all
       assert_selector "input#item_cyberware_subtype_advanced:checked", visible: :all
       assert_selector "[data-item-form-target='advancedPanel']"
-      assert_selector "[data-item-form-target='ctlCostDisplay']", text: "-3 CTL"
+      assert_selector "[data-item-form-target='advancedPanel']", text: /Install Cost/i
+      assert_selector "[data-item-form-target='ctlCostDisplay']", text: "-3 Max CTL"
 
       # Toggling Advanced off hides the Advanced panel
       find("label", text: /\AAdvanced\z/).click
@@ -273,9 +274,10 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
       assert_selector "input#item_cyberware_subtype_protection:checked", visible: :all
       assert_selector "input#item_cyberware_subtype_advanced:checked", visible: :all
       assert_selector "[data-item-form-target='advancedPanel']"
-      assert_selector "[data-item-form-target='ctlCostDisplay']", text: "5 CTL"
-      assert_equal "set", find("select[name='body_modifier_mode']").value
-      assert_equal "19", find("input[name='body_modifier_value']").value
+      assert_selector "[data-item-form-target='ctlCostDisplay']", text: "5 Max CTL"
+      assert_selector "input#item_modifier_set_body:checked", visible: :all
+      assert_selector "input#item_modifier_delta_body[disabled]", visible: :all
+      assert_selector "[data-item-form-target='modifierDisplay'][data-modifier-attr='body'][data-modifier-kind='set']", text: "Max BOD 19"
       find("button[aria-label='Close']").click
     end
 
@@ -302,6 +304,60 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
     assert_equal @bram.installed_cyberware, compressor.reload.container
     assert_equal 19, @bram.reload.max_stat("body")
     assert_equal 2, @bram.max_stat("control")
+  end
+
+  test "advanced cyberware modal toggles modifier and override steppers in AGL BOD CTL order with mutual exclusion" do
+    sign_in_as(@user)
+    visit party_path(@party)
+
+    within("##{dom_id(@bram)}") do
+      find("a[aria-label='Add item to slot 2']").click
+    end
+
+    assert_selector "dialog#item_editor_dialog[open]"
+    within("dialog#item_editor_dialog") do
+      fill_in "Name", with: "Reflex Booster"
+      find("label", text: /\ACyberware\z/).click
+      find("label", text: /\AAdvanced\z/).click
+
+      assert_selector "[data-item-form-target='advancedPanel']"
+      assert_selector "[data-item-form-target='ctlCostDisplay']", text: "1 Max CTL"
+
+      # Verify alphabetical AGL, BOD, CTL order in both sections
+      delta_labels = all("input[data-item-form-target='modifierToggle'][data-modifier-kind='delta']", visible: :all).map { |el| el.find(:xpath, "..").text.strip }
+      set_labels = all("input[data-item-form-target='modifierToggle'][data-modifier-kind='set']", visible: :all).map { |el| el.find(:xpath, "..").text.strip }
+      assert_equal %w[ AGL BOD CTL ], delta_labels
+      assert_equal %w[ AGL BOD CTL ], set_labels
+
+      # Toggling AGL in Attribute Modifiers reveals +1 AGL stepper and disables AGL in Attribute Overrides
+      find("input#item_modifier_delta_agility", visible: :all).find(:xpath, "..").click
+      assert_selector "[data-item-form-target='modifierDisplay'][data-modifier-attr='agility'][data-modifier-kind='delta']", text: "+1 AGL"
+      assert_selector "input#item_modifier_set_agility[disabled]", visible: :all
+
+      # Stepping down from +1 AGL skips 0 to -1 AGL
+      find("button[aria-label='Decrease AGL modifier']").click
+      assert_selector "[data-item-form-target='modifierDisplay'][data-modifier-attr='agility'][data-modifier-kind='delta']", text: "-1 AGL"
+
+      # Toggling AGL back off hides the stepper and re-enables AGL in Attribute Overrides
+      find("input#item_modifier_delta_agility", visible: :all).find(:xpath, "..").click
+      assert_no_selector "[data-item-form-target='modifierDisplay'][data-modifier-attr='agility'][data-modifier-kind='delta']"
+      assert_selector "input#item_modifier_set_agility:not([disabled])", visible: :all
+
+      # Select AGL -1 modifier and BOD 11 override, then submit
+      find("input#item_modifier_delta_agility", visible: :all).find(:xpath, "..").click
+      find("button[aria-label='Decrease AGL modifier']").click
+      find("input#item_modifier_set_body", visible: :all).find(:xpath, "..").click
+      assert_selector "input#item_modifier_delta_body[disabled]", visible: :all
+      assert_selector "[data-item-form-target='modifierDisplay'][data-modifier-attr='body'][data-modifier-kind='set']", text: "Max BOD 10"
+      find("button[aria-label='Increase BOD override']").click
+      assert_selector "[data-item-form-target='modifierDisplay'][data-modifier-attr='body'][data-modifier-kind='set']", text: "Max BOD 11"
+
+      click_button "Add Item"
+    end
+
+    assert_no_selector "dialog#item_editor_dialog[open]"
+    booster = @bram.pack.items.active.find_by!(name: "Reflex Booster")
+    assert_equal "-1 AGL, Max BOD 11", booster.attribute_modifier_label
   end
 
   test "opening a modal dialog locks background page scroll until closed" do

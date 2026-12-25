@@ -103,8 +103,8 @@ class CatalogItem < Data.define(
     traits << "#{armor_option} Armor" if armor_option.present?
     traits << "#{buffer_option} Buffer" if buffer_option.present?
     [
-      [ body_modifier_option, "BOD" ],
       [ agility_modifier_option, "AGL" ],
+      [ body_modifier_option, "BOD" ],
       [ control_modifier_option, "CTL" ]
     ].each do |option, short_label|
       next if option.blank?

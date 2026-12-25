@@ -25,9 +25,11 @@ class ItemAttributeModifiersTest < ActiveSupport::TestCase
       item_category: "cyberware",
       cyberware_subtypes: %w[ advanced ],
       body_modifier_option: "+2",
+      agility_modifier_option: "-1",
+      control_modifier_option: "=6",
       cyberware_ctl_cost: 3
     )
-    assert_equal "+2 BOD", implant.attribute_modifier_label
+    assert_equal "-1 AGL, +2 BOD, Max CTL 6", implant.attribute_modifier_label
     assert_equal 3, implant.effective_cyberware_ctl_cost
 
     implant.update_details!(name: "Basic Implant", item_category: "cyberware", cyberware_subtypes: [])

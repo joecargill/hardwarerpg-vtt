@@ -16,8 +16,10 @@ export default class extends Controller {
     "ctlCostInput",
     "ctlCostDisplay",
     "modifierOptionInput",
-    "modifierModeSelect",
+    "modifierToggle",
+    "modifierStepperPanel",
     "modifierValueInput",
+    "modifierDisplay",
     "diePanel",
     "dieSidesInput",
     "dieDisplay",
@@ -204,7 +206,31 @@ export default class extends Controller {
 
     const cost = parseInt(this.ctlCostInputTarget.value, 10)
     const normalized = Number.isNaN(cost) ? 1 : cost
-    this.ctlCostDisplayTarget.textContent = `${normalized} CTL`
+    this.ctlCostDisplayTarget.textContent = `${normalized} Max CTL`
+  }
+
+  toggleAttributeModifier(event) {
+    const toggle = event.currentTarget
+    const attr = toggle?.dataset?.modifierAttr
+    const kind = toggle?.dataset?.modifierKind
+    if (!attr || !kind) return
+
+    const valueInput = this.modifierValueInputTargets.find(
+      (el) => el.dataset.modifierAttr === attr && el.dataset.modifierKind === kind
+    )
+    if (valueInput) {
+      if (toggle.checked) {
+        const parsed = parseInt(valueInput.value, 10)
+        const defaultVal = kind === "set"
+          ? (Number.isNaN(parsed) || parsed < 1 || parsed > 30 ? 10 : parsed)
+          : (Number.isNaN(parsed) || parsed === 0 ? 1 : parsed)
+        this.#setStepperInput(valueInput, defaultVal)
+      } else {
+        this.#setStepperInput(valueInput, kind === "set" ? 10 : 1)
+      }
+    }
+
+    this.#syncAttributeModifierFor(attr)
   }
 
   syncAttributeModifier(event) {
@@ -284,8 +310,12 @@ export default class extends Controller {
     if (this.hasAdvancedPanelTarget) {
       this.#togglePanel(this.advancedPanelTarget, showAdvanced)
       if (showAdvanced) {
+        if (this.hasCtlCostInputTarget) {
+          const parsed = parseInt(this.ctlCostInputTarget.value, 10)
+          this.#setStepperInput(this.ctlCostInputTarget, Number.isNaN(parsed) ? 1 : parsed)
+        }
         this.syncCtlCost()
-        const modifierAttrs = ["body", "agility", "control"]
+        const modifierAttrs = ["agility", "body", "control"]
         modifierAttrs.forEach((attr) => this.#syncAttributeModifierFor(attr))
       }
     }
@@ -432,25 +462,43 @@ export default class extends Controller {
 
   #applyCatalogAttributeModifiers(item) {
     const attrs = {
-      body: item.body_modifier_option,
       agility: item.agility_modifier_option,
+      body: item.body_modifier_option,
       control: item.control_modifier_option
     }
 
     Object.entries(attrs).forEach(([attr, rawOption]) => {
-      const modeSelect = this.modifierModeSelectTargets.find((el) => el.dataset.modifierAttr === attr)
-      const valueInput = this.modifierValueInputTargets.find((el) => el.dataset.modifierAttr === attr)
-      if (!modeSelect || !valueInput) return
+      const deltaToggle = this.modifierToggleTargets.find(
+        (el) => el.dataset.modifierAttr === attr && el.dataset.modifierKind === "delta"
+      )
+      const setToggle = this.modifierToggleTargets.find(
+        (el) => el.dataset.modifierAttr === attr && el.dataset.modifierKind === "set"
+      )
+      const deltaValueInput = this.modifierValueInputTargets.find(
+        (el) => el.dataset.modifierAttr === attr && el.dataset.modifierKind === "delta"
+      )
+      const setValueInput = this.modifierValueInputTargets.find(
+        (el) => el.dataset.modifierAttr === attr && el.dataset.modifierKind === "set"
+      )
+      if (!deltaToggle || !setToggle || !deltaValueInput || !setValueInput) return
 
       if (!rawOption) {
-        modeSelect.value = ""
-        valueInput.value = ""
+        deltaToggle.checked = false
+        setToggle.checked = false
+        this.#setStepperInput(deltaValueInput, 1)
+        this.#setStepperInput(setValueInput, 10)
       } else if (String(rawOption).startsWith("=")) {
-        modeSelect.value = "set"
-        valueInput.value = String(rawOption).slice(1)
+        const val = parseInt(String(rawOption).slice(1), 10)
+        deltaToggle.checked = false
+        setToggle.checked = true
+        this.#setStepperInput(deltaValueInput, 1)
+        this.#setStepperInput(setValueInput, Number.isNaN(val) ? 10 : Math.min(30, Math.max(1, val)))
       } else {
-        modeSelect.value = "delta"
-        valueInput.value = String(parseInt(rawOption, 10))
+        const val = parseInt(rawOption, 10)
+        deltaToggle.checked = true
+        setToggle.checked = false
+        this.#setStepperInput(deltaValueInput, Number.isNaN(val) || val === 0 ? 1 : val)
+        this.#setStepperInput(setValueInput, 10)
       }
 
       this.#syncAttributeModifierFor(attr)
@@ -459,35 +507,63 @@ export default class extends Controller {
 
   #syncAttributeModifierFor(attr) {
     const optionInput = this.modifierOptionInputTargets.find((el) => el.dataset.modifierAttr === attr)
-    const modeSelect = this.modifierModeSelectTargets.find((el) => el.dataset.modifierAttr === attr)
-    const valueInput = this.modifierValueInputTargets.find((el) => el.dataset.modifierAttr === attr)
-    if (!optionInput || !modeSelect || !valueInput) return
-
-    const mode = modeSelect.value
-    if (!mode) {
-      valueInput.disabled = true
-      valueInput.value = ""
-      optionInput.value = ""
+    const deltaToggle = this.modifierToggleTargets.find(
+      (el) => el.dataset.modifierAttr === attr && el.dataset.modifierKind === "delta"
+    )
+    const setToggle = this.modifierToggleTargets.find(
+      (el) => el.dataset.modifierAttr === attr && el.dataset.modifierKind === "set"
+    )
+    const deltaPanel = this.modifierStepperPanelTargets.find(
+      (el) => el.dataset.modifierAttr === attr && el.dataset.modifierKind === "delta"
+    )
+    const setPanel = this.modifierStepperPanelTargets.find(
+      (el) => el.dataset.modifierAttr === attr && el.dataset.modifierKind === "set"
+    )
+    const deltaValueInput = this.modifierValueInputTargets.find(
+      (el) => el.dataset.modifierAttr === attr && el.dataset.modifierKind === "delta"
+    )
+    const setValueInput = this.modifierValueInputTargets.find(
+      (el) => el.dataset.modifierAttr === attr && el.dataset.modifierKind === "set"
+    )
+    const deltaDisplay = this.modifierDisplayTargets.find(
+      (el) => el.dataset.modifierAttr === attr && el.dataset.modifierKind === "delta"
+    )
+    const setDisplay = this.modifierDisplayTargets.find(
+      (el) => el.dataset.modifierAttr === attr && el.dataset.modifierKind === "set"
+    )
+    if (!optionInput || !deltaToggle || !setToggle || !deltaPanel || !setPanel || !deltaValueInput || !setValueInput) {
       return
     }
 
-    valueInput.disabled = false
-    if (mode === "set") {
-      valueInput.min = "1"
-      valueInput.max = "30"
-      if (!valueInput.value) valueInput.value = "1"
-      const val = parseInt(valueInput.value, 10)
-      optionInput.value = Number.isNaN(val) ? "" : `=${val}`
+    if (deltaToggle.checked && setToggle.checked) {
+      deltaToggle.checked = false
+    }
+
+    const panelVisible = this.hasAdvancedPanelTarget && !this.advancedPanelTarget.classList.contains("hidden")
+    if (panelVisible) {
+      setToggle.disabled = deltaToggle.checked
+      deltaToggle.disabled = setToggle.checked
+    }
+
+    this.#togglePanel(deltaPanel, panelVisible && deltaToggle.checked)
+    this.#togglePanel(setPanel, panelVisible && setToggle.checked)
+
+    const shortLabels = { agility: "AGL", body: "BOD", control: "CTL" }
+    const shortLabel = shortLabels[attr] || attr.toUpperCase()
+
+    if (deltaToggle.checked) {
+      const parsed = parseInt(deltaValueInput.value, 10)
+      const val = Number.isNaN(parsed) || parsed === 0 ? 1 : Math.min(18, Math.max(-18, parsed))
+      const signed = val > 0 ? `+${val}` : String(val)
+      if (deltaDisplay) deltaDisplay.textContent = `${signed} ${shortLabel}`
+      optionInput.value = signed
+    } else if (setToggle.checked) {
+      const parsed = parseInt(setValueInput.value, 10)
+      const val = Number.isNaN(parsed) ? 10 : Math.min(30, Math.max(1, parsed))
+      if (setDisplay) setDisplay.textContent = `Max ${shortLabel} ${val}`
+      optionInput.value = `=${val}`
     } else {
-      valueInput.min = "-18"
-      valueInput.max = "18"
-      if (!valueInput.value) valueInput.value = "1"
-      const val = parseInt(valueInput.value, 10)
-      if (Number.isNaN(val) || val === 0) {
-        optionInput.value = ""
-      } else {
-        optionInput.value = val > 0 ? `+${val}` : String(val)
-      }
+      optionInput.value = ""
     }
   }
 

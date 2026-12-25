@@ -1,10 +1,10 @@
 module Item::Modifiable
   extend ActiveSupport::Concern
 
-  MODIFIER_ATTRIBUTES = %w[ body agility control ].freeze
+  MODIFIER_ATTRIBUTES = %w[ agility body control ].freeze
   MODIFIER_ATTRIBUTE_LABELS = {
-    "body" => "BOD",
     "agility" => "AGL",
+    "body" => "BOD",
     "control" => "CTL"
   }.freeze
   MODIFIER_KINDS = %w[ delta set ].freeze
