@@ -23,16 +23,18 @@ class DeprivationFlowTest < ActionDispatch::IntegrationTest
     assert_not @bram.reload.deprived?
   end
 
-  test "turbo stream replaces the deprivation toggle" do
+  test "deleting deprived redirects back to the referring character sheet" do
     sign_in_as(@alice)
     @bram.deprive!
 
     delete character_deprivation_path(@bram),
-      headers: { "Accept" => "text/vnd.turbo-stream.html", "Referer" => character_url(@bram) }
+      headers: { "Referer" => character_url(@bram) }
 
+    assert_redirected_to character_url(@bram)
+    assert_response :see_other
+    follow_redirect!
     assert_response :success
-    assert_equal "text/vnd.turbo-stream.html", response.media_type
-    assert_select "turbo-stream[action=replace][target=?]", ActionView::RecordIdentifier.dom_id(@bram, :deprivation)
+    assert_select "##{ActionView::RecordIdentifier.dom_id(@bram, :deprivation)} button[aria-pressed=false]"
     assert_not @bram.reload.deprived?
   end
 

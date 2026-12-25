@@ -37,18 +37,21 @@ class FatigueAndRestFlowTest < ActionDispatch::IntegrationTest
     assert Item.exists?(wound.id)
   end
 
-  test "turbo stream add and delete fatigue updates character card" do
+  test "adding and deleting fatigue redirects back to the referring party or character view" do
     sign_in_as(@alice)
 
     post character_fatigues_path(@bram),
-         headers: { "Accept" => "text/vnd.turbo-stream.html" }
+         headers: { "HTTP_REFERER" => party_path(@party) }
+    assert_redirected_to party_path(@party)
+    follow_redirect!
     assert_response :success
-    assert_includes response.body, "Fatigue"
+    assert_select "#character_#{@bram.id}", text: /Fatigue/
 
     fatigue = @bram.pack.items.active.fatigues.last
     delete character_fatigue_path(@bram, fatigue),
-           headers: { "Accept" => "text/vnd.turbo-stream.html" }
-    assert_response :success
+           headers: { "HTTP_REFERER" => party_path(@party) }
+    assert_redirected_to party_path(@party)
+    assert_response :see_other
     assert_equal 0, @bram.reload.fatigue_count
   end
 
