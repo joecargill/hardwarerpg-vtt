@@ -27,6 +27,7 @@ module Item::Modifiable
 
     validate :attribute_modifier_fields_paired_and_in_range
     validate :condition_cannot_have_attribute_modifiers
+    validate :attribute_modifiers_only_for_cyberware
     validate :cyberware_ctl_cost_only_for_cyberware
   end
 
@@ -102,10 +103,8 @@ module Item::Modifiable
 
     cost = effective_cyberware_ctl_cost
     return nil if cost == DEFAULT_CYBERWARE_CTL_COST
-    return "0 Max CTL" if cost.zero?
-    return "#{cost} Max CTL" if cost.positive?
 
-    "+#{cost.abs} CTL Offset"
+    "#{cost} CTL Cost"
   end
 
   private
@@ -163,6 +162,12 @@ module Item::Modifiable
       return unless pack_bound? && (has_attribute_modifiers_raw? || cyberware_ctl_cost.present?)
 
       errors.add(:base, "#{entry_label} cannot have attribute modifiers")
+    end
+
+    def attribute_modifiers_only_for_cyberware
+      return if cyberware? || pack_bound? || !has_attribute_modifiers_raw?
+
+      errors.add(:base, "Attribute modifiers are only supported on cyberware items")
     end
 
     def cyberware_ctl_cost_only_for_cyberware

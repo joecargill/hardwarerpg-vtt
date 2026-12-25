@@ -342,20 +342,7 @@ module Character::Stats
     end
 
     def active_attribute_modifier_items(excluding: nil)
-      excluded_ids = Array(excluding).compact.filter_map(&:id)
-      items = []
-
-      if pack.present?
-        pack_items = if pack.items.loaded?
-          pack.items.select { |item| item.active? && !item.cyberware? && item.equipped? && item.has_attribute_modifiers? }
-        else
-          pack.items.active.where.not(item_category: "cyberware").where(equipped: true).select(&:has_attribute_modifiers?)
-        end
-        items.concat(pack_items)
-      end
-
-      items.concat(installed_cyberware_items.select(&:has_attribute_modifiers?))
-      excluded_ids.any? ? items.reject { |item| excluded_ids.include?(item.id) } : items
+      installed_cyberware_items(excluding: excluding).select(&:has_attribute_modifiers?)
     end
 
     def calculate_protection(type, cap)

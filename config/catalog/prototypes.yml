@@ -12,7 +12,7 @@
   name: "Experimental Speedware"
   group: null
   item_category: cyberware
-  cyberware_subtypes: [utility, trigger]
+  cyberware_subtypes: [trigger]
   trigger_die_sides: 8
   trigger_effect: "Take both extra movement and action."
   bulky: false
@@ -25,7 +25,7 @@
   name: "Chrome Compressor"
   group: null
   item_category: cyberware
-  cyberware_subtypes: [utility]
+  cyberware_subtypes: [advanced]
   cyberware_ctl_cost: -3
   bulky: false
   petty: false
@@ -37,7 +37,7 @@
   name: "Personality Cloak"
   group: null
   item_category: cyberware
-  cyberware_subtypes: [utility]
+  cyberware_subtypes: []
   bulky: false
   petty: false
   tag_names: []

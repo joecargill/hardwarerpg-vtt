@@ -6,29 +6,35 @@ class ItemAttributeModifiersTest < ActiveSupport::TestCase
     @car = containers(:car)
   end
 
-  test "pack item modifiers apply to BOD, AGL, and CTL only when equipped" do
-    exosuit = @bram.pack.add_item!(
+  test "attribute modifiers are only supported on cyberware and non-Advanced cyberware always costs 1 Max CTL" do
+    gear = @bram.pack.add_item!(
       name: "Exo Rig",
       slot_position: 0,
       item_category: "gear",
-      body_modifier_option: "+2",
-      agility_modifier_option: "-1"
+      body_modifier_option: "+2"
     )
-
-    assert exosuit.equippable?
-    assert_not exosuit.equipped?
-    assert_equal 14, @bram.max_stat("body")
-    assert_equal 11, @bram.max_stat("agility")
-
-    exosuit.set_equipped!(true)
-    assert_equal 16, @bram.reload.max_stat("body")
-    assert_equal 10, @bram.max_stat("agility")
-    assert_equal 10, @bram.effective_stat("agility")
-
-    exosuit.trash!
-    assert_not exosuit.reload.equipped?
+    assert gear.valid?
+    assert_not gear.has_attribute_modifiers?
+    assert_nil gear.cyberware_ctl_cost
     assert_equal 14, @bram.reload.max_stat("body")
-    assert_equal 11, @bram.max_stat("agility")
+
+    # Non-Advanced cyberware clears modifiers and resets CTL cost to 1
+    implant = @bram.pack.add_item!(
+      name: "Basic Implant",
+      slot_position: 1,
+      item_category: "cyberware",
+      cyberware_subtypes: %w[ advanced ],
+      body_modifier_option: "+2",
+      cyberware_ctl_cost: 3
+    )
+    assert_equal "+2 BOD", implant.attribute_modifier_label
+    assert_equal 3, implant.effective_cyberware_ctl_cost
+
+    implant.update_details!(name: "Basic Implant", item_category: "cyberware", cyberware_subtypes: [])
+    implant.reload
+    assert_not implant.has_attribute_modifiers?
+    assert_equal 1, implant.effective_cyberware_ctl_cost
+    assert_equal [], implant.cyberware_subtypes
   end
 
   test "Full Body Conversion sets Max BOD to 19, costs 5 Max CTL, and restores cleanly on uninstall" do
@@ -66,8 +72,7 @@ class ItemAttributeModifiersTest < ActiveSupport::TestCase
     5.times do |i|
       @bram.installed_cyberware.add_item!(
         name: "Implant #{i}",
-        item_category: "cyberware",
-        cyberware_subtypes: %w[ utility ]
+        item_category: "cyberware"
       )
     end
     assert_equal 0, @bram.max_stat("control")
@@ -75,6 +80,7 @@ class ItemAttributeModifiersTest < ActiveSupport::TestCase
 
     # Chrome Compressor can be installed even when Max CTL is 0 because it reduces net cost
     compressor = @bram.pack.add_catalog_item!("chrome-compressor", slot_position: 0)
+    assert_equal "-3 CTL Cost", compressor.cyberware_ctl_cost_label
     assert @bram.can_install_cyberware?(compressor)
     compressor.move_to!(target_container: @bram.installed_cyberware)
 

@@ -134,7 +134,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_110000) do
     t.integer "uses_max"
     t.text "description"
     t.string "item_category"
-    t.boolean "cyberware_utility", default: false, null: false
     t.string "condition_source"
     t.boolean "dual_wield", default: false, null: false
     t.integer "trigger_die_sides"

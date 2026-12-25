@@ -12,10 +12,9 @@ export default class extends Controller {
     "nonPettyCategoryOption",
     "cyberwareSubtypesPanel",
     "cyberwareSubtypeCheckbox",
-    "cyberwareCtlCostPanel",
+    "advancedPanel",
     "ctlCostInput",
     "ctlCostDisplay",
-    "attributeModifiersDetails",
     "modifierOptionInput",
     "modifierModeSelect",
     "modifierValueInput",
@@ -70,9 +69,7 @@ export default class extends Controller {
       })
     }
 
-    const subtypes = Array.isArray(item.cyberware_subtypes) && item.cyberware_subtypes.length > 0
-      ? item.cyberware_subtypes
-      : ["utility"]
+    const subtypes = Array.isArray(item.cyberware_subtypes) ? item.cyberware_subtypes : []
     this.cyberwareSubtypeCheckboxTargets.forEach((checkbox) => {
       checkbox.checked = subtypes.includes(checkbox.value)
     })
@@ -162,11 +159,6 @@ export default class extends Controller {
   }
 
   selectCyberwareSubtype() {
-    const anyChecked = this.cyberwareSubtypeCheckboxTargets.some((cb) => cb.checked)
-    if (!anyChecked && this.hasCyberwareSubtypeCheckboxTarget) {
-      const utility = this.cyberwareSubtypeCheckboxTargets.find((cb) => cb.value === "utility")
-      if (utility) utility.checked = true
-    }
     this.#syncCategoryPanels()
   }
 
@@ -212,9 +204,7 @@ export default class extends Controller {
 
     const cost = parseInt(this.ctlCostInputTarget.value, 10)
     const normalized = Number.isNaN(cost) ? 1 : cost
-    this.ctlCostDisplayTarget.textContent = normalized < 0
-      ? `+${Math.abs(normalized)} CTL Offset`
-      : `${normalized} Max CTL`
+    this.ctlCostDisplayTarget.textContent = `${normalized} CTL`
   }
 
   syncAttributeModifier(event) {
@@ -289,9 +279,15 @@ export default class extends Controller {
     if (this.hasCyberwareSubtypesPanelTarget) {
       this.#togglePanel(this.cyberwareSubtypesPanelTarget, isCyberware)
     }
-    if (this.hasCyberwareCtlCostPanelTarget) {
-      this.#togglePanel(this.cyberwareCtlCostPanelTarget, isCyberware)
-      if (isCyberware) this.syncCtlCost()
+
+    const showAdvanced = isCyberware && activeSubtypes.includes("advanced")
+    if (this.hasAdvancedPanelTarget) {
+      this.#togglePanel(this.advancedPanelTarget, showAdvanced)
+      if (showAdvanced) {
+        this.syncCtlCost()
+        const modifierAttrs = ["body", "agility", "control"]
+        modifierAttrs.forEach((attr) => this.#syncAttributeModifierFor(attr))
+      }
     }
 
     const showDie = selected === "weapon" || selected === "hack" || (isCyberware && activeSubtypes.includes("weapon"))
@@ -435,7 +431,6 @@ export default class extends Controller {
   }
 
   #applyCatalogAttributeModifiers(item) {
-    let anyActive = false
     const attrs = {
       body: item.body_modifier_option,
       agility: item.agility_modifier_option,
@@ -453,19 +448,13 @@ export default class extends Controller {
       } else if (String(rawOption).startsWith("=")) {
         modeSelect.value = "set"
         valueInput.value = String(rawOption).slice(1)
-        anyActive = true
       } else {
         modeSelect.value = "delta"
         valueInput.value = String(parseInt(rawOption, 10))
-        anyActive = true
       }
 
       this.#syncAttributeModifierFor(attr)
     })
-
-    if (this.hasAttributeModifiersDetailsTarget && anyActive) {
-      this.attributeModifiersDetailsTarget.open = true
-    }
   }
 
   #syncAttributeModifierFor(attr) {

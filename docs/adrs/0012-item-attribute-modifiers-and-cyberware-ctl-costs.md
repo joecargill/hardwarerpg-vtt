@@ -13,7 +13,8 @@ We chose to store per-attribute modifier pairs (`body_modifier_kind` / `body_mod
 
 Key invariants:
 - `Character::Stats#max_stat` applies active `set` modifiers first (`max(stored_max, set_values...)`), adds `delta` modifiers, and for `control` subtracts `installed_cyberware_ctl_cost` (the signed sum of `effective_cyberware_ctl_cost` clamped at `>= 0` so negative offsets never raise Max CTL above its pre-cyberware ceiling).
-- Cyberware modifiers and `cyberware_ctl_cost` apply only while active in `Installed Cyberware`; non-cyberware Pack items apply modifiers only when `equipped: true`.
+- Cyberware modifiers and `cyberware_ctl_cost` apply only while active in `Installed Cyberware`. Non-cyberware items do not support attribute modifiers, and cyberware without the `advanced` subtype always costs `1` Max CTL and clears attribute modifiers.
+- `Utility` was removed as a cyberware subtype so all cyberware subtypes (`Weapon`, `Protection`, `Trigger`, `Advanced`) are optional and freely toggleable.
 - `can_install_cyberware_items?` permits installing 0-cost or net-negative-cost cyberware even when `max_stat("control")` is already `0`, and `Character#install_cyberware!` sorts batch installs by `effective_cyberware_ctl_cost` ascending so offsetting implants are installed before high-cost implants.
 
 ## Alternatives Considered

@@ -31,17 +31,13 @@
   end
   selected_category = "gear" if is_petty && !Item::PETTY_CATEGORIES.include?(selected_category)
 
-  selected_subtypes = if selected_category == "cyberware"
-    subtypes = item.cyberware_subtypes
-    subtypes.any? ? subtypes : [ "utility" ]
-  else
-    []
-  end
+  selected_subtypes = selected_category == "cyberware" ? item.cyberware_subtypes : []
 
   show_die = %w[ weapon hack ].include?(selected_category) || (selected_category == "cyberware" && selected_subtypes.include?("weapon"))
   show_dual_wield = show_die && selected_category != "hack"
   show_protection = selected_category == "protection" || (selected_category == "cyberware" && selected_subtypes.include?("protection"))
   show_trigger = selected_category == "cyberware" && selected_subtypes.include?("trigger")
+  show_advanced = selected_category == "cyberware" && selected_subtypes.include?("advanced")
   show_consumable = selected_category == "consumable"
 %>
 
@@ -174,53 +170,6 @@
             </span>
           </label>
         <% end %>
-      </div>
-    </div>
-
-    <%# Cyberware Max CTL Cost %>
-    <% initial_ctl_cost = item.cyberware_ctl_cost.nil? ? Item::Modifiable::DEFAULT_CYBERWARE_CTL_COST : item.cyberware_ctl_cost %>
-    <% initial_ctl_cost_label = initial_ctl_cost.negative? ? "+#{initial_ctl_cost.abs} CTL Offset" : "#{initial_ctl_cost} Max CTL" %>
-    <div data-item-form-target="cyberwareCtlCostPanel"
-         class="<%= 'hidden' unless selected_category == 'cyberware' %>">
-      <div data-controller="stepper"
-           data-stepper-min-value="<%= Item::Modifiable::CYBERWARE_CTL_COST_RANGE.min %>"
-           data-stepper-max-value="<%= Item::Modifiable::CYBERWARE_CTL_COST_RANGE.max %>"
-           data-action="stepper:change->item-form#syncCtlCost">
-        <%= f.hidden_field :cyberware_ctl_cost,
-              value: initial_ctl_cost,
-              disabled: selected_category != "cyberware",
-              data: {
-                stepper_target: "input",
-                item_form_target: "ctlCostInput",
-                action: "change->stepper#sync"
-              } %>
-
-        <div class="flex items-center justify-between gap-4 py-2">
-          <button type="button"
-                  data-stepper-target="decrement"
-                  data-action="click->stepper#decrement"
-                  <%= "disabled" if initial_ctl_cost <= Item::Modifiable::CYBERWARE_CTL_COST_RANGE.min %>
-                  title="Decrease Max CTL cost"
-                  aria-label="Decrease Max CTL cost"
-                  class="btn btn-secondary btn-stepper-lg">
-            −
-          </button>
-
-          <div class="select-none text-center">
-            <span data-item-form-target="ctlCostDisplay" class="font-mono text-xl font-bold text-ink"><%= initial_ctl_cost_label %></span>
-            <span class="mt-0.5 block font-mono text-[11px] uppercase tracking-wider text-ink-muted">Max CTL Cost</span>
-          </div>
-
-          <button type="button"
-                  data-stepper-target="increment"
-                  data-action="click->stepper#increment"
-                  <%= "disabled" if initial_ctl_cost >= Item::Modifiable::CYBERWARE_CTL_COST_RANGE.max %>
-                  title="Increase Max CTL cost"
-                  aria-label="Increase Max CTL cost"
-                  class="btn btn-secondary btn-stepper-lg">
-            +
-          </button>
-        </div>
       </div>
     </div>
 
@@ -561,14 +510,53 @@
       </div>
     </div>
 
-    <%# Attribute Modifiers (BOD / AGL / CTL) %>
-    <details data-item-form-target="attributeModifiersDetails"
-             <%= "open" if item.has_attribute_modifiers? %>
-             class="border-t border-line pt-3">
-      <summary class="field-label cursor-pointer select-none">
-        Attribute Modifiers (BOD / AGL / CTL)
-      </summary>
-      <div class="mt-3 space-y-2.5">
+    <%# Advanced Cyberware Panel (Max CTL Cost + Attribute Modifiers) %>
+    <% initial_ctl_cost = item.cyberware_ctl_cost.nil? ? Item::Modifiable::DEFAULT_CYBERWARE_CTL_COST : item.cyberware_ctl_cost %>
+    <div data-item-form-target="advancedPanel"
+         class="space-y-4 border-t border-line pt-3 <%= 'hidden' unless show_advanced %>">
+      <div data-controller="stepper"
+           data-stepper-min-value="<%= Item::Modifiable::CYBERWARE_CTL_COST_RANGE.min %>"
+           data-stepper-max-value="<%= Item::Modifiable::CYBERWARE_CTL_COST_RANGE.max %>"
+           data-action="stepper:change->item-form#syncCtlCost">
+        <%= f.hidden_field :cyberware_ctl_cost,
+              value: initial_ctl_cost,
+              disabled: !show_advanced,
+              data: {
+                stepper_target: "input",
+                item_form_target: "ctlCostInput",
+                action: "change->stepper#sync"
+              } %>
+
+        <div class="flex items-center justify-between gap-4 py-2">
+          <button type="button"
+                  data-stepper-target="decrement"
+                  data-action="click->stepper#decrement"
+                  <%= "disabled" if !show_advanced || initial_ctl_cost <= Item::Modifiable::CYBERWARE_CTL_COST_RANGE.min %>
+                  title="Decrease Max CTL cost"
+                  aria-label="Decrease Max CTL cost"
+                  class="btn btn-secondary btn-stepper-lg">
+            −
+          </button>
+
+          <div class="select-none text-center">
+            <span data-item-form-target="ctlCostDisplay" class="font-mono text-xl font-bold text-ink"><%= "#{initial_ctl_cost} CTL" %></span>
+            <span class="mt-0.5 block font-mono text-[11px] uppercase tracking-wider text-ink-muted">Cost</span>
+          </div>
+
+          <button type="button"
+                  data-stepper-target="increment"
+                  data-action="click->stepper#increment"
+                  <%= "disabled" if !show_advanced || initial_ctl_cost >= Item::Modifiable::CYBERWARE_CTL_COST_RANGE.max %>
+                  title="Increase Max CTL cost"
+                  aria-label="Increase Max CTL cost"
+                  class="btn btn-secondary btn-stepper-lg">
+            +
+          </button>
+        </div>
+      </div>
+
+      <div class="space-y-2.5">
+        <span class="field-label">Attribute Modifiers (BOD / AGL / CTL)</span>
         <% Item::Modifiable::MODIFIER_ATTRIBUTES.each do |attr| %>
           <%
             short_label = Item::Modifiable::MODIFIER_ATTRIBUTE_LABELS.fetch(attr)
@@ -580,12 +568,14 @@
             <span class="font-mono text-xs font-bold uppercase text-ink"><%= short_label %></span>
             <%= hidden_field_tag "item[#{attr}_modifier_option]",
                   current_option,
+                  disabled: !show_advanced,
                   data: { item_form_target: "modifierOptionInput", modifier_attr: attr } %>
             <%= select_tag "#{attr}_modifier_mode",
                   options_for_select(
                     [ [ "None", "" ], [ "Adjust (+/-)", "delta" ], [ "Set Max", "set" ] ],
                     current_kind.to_s
                   ),
+                  disabled: !show_advanced,
                   aria: { label: "#{short_label} modifier mode" },
                   data: {
                     item_form_target: "modifierModeSelect",
@@ -595,7 +585,7 @@
                   class: "field-input py-1.5 text-xs" %>
             <%= number_field_tag "#{attr}_modifier_value",
                   current_value,
-                  disabled: current_kind.blank?,
+                  disabled: !show_advanced || current_kind.blank?,
                   min: current_kind == "set" ? 1 : -18,
                   max: current_kind == "set" ? 30 : 18,
                   step: 1,
@@ -611,7 +601,7 @@
           </div>
         <% end %>
       </div>
-    </details>
+    </div>
 
     <% unless cyberware_only %>
       <% selected_size = is_petty ? "petty" : (item.bulky? ? "bulky" : "standard") %>

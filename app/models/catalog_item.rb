@@ -112,13 +112,7 @@ class CatalogItem < Data.define(
       traits << (option.to_s.start_with?("=") ? "Max #{short_label} #{option.to_s.delete_prefix('=')}" : "#{option} #{short_label}")
     end
     if item_category == "cyberware" && !cyberware_ctl_cost.nil? && cyberware_ctl_cost != Item::Modifiable::DEFAULT_CYBERWARE_CTL_COST
-      traits << if cyberware_ctl_cost.zero?
-        "0 Max CTL"
-      elsif cyberware_ctl_cost.positive?
-        "#{cyberware_ctl_cost} Max CTL"
-      else
-        "+#{cyberware_ctl_cost.abs} CTL Offset"
-      end
+      traits << "#{cyberware_ctl_cost} CTL Cost"
     end
     traits << "x#{uses_max}" if uses_max.present?
     traits << "bulky" if bulky

@@ -12,7 +12,7 @@ This guide captures ruleset mechanics from `../hardwarerpg` that are essential f
   - **CTL** (*Control*, DB column `control`): Persuasion, composure, technology/cyberware interface, hacking saves. *(Note: the ruleset markdown abbreviates Control as `CTR`, while the VTT UI uses `CTL`.)*
 - **Base / Max / Current Values:**
   - **Base** (`*_base`): Natural baseline determined at character creation by rolling `3d6`.
-  - **Max** (`*_max` + dynamic modifiers): Operational ceiling. Initially equals Base, but can be modified by active equipped Pack items or installed cyberware (e.g., **Full Body Conversion** sets Max BOD to `19` and costs `5 Max CTL`; **Chrome Compressor** has `-3` Max CTL cost to offset itself and up to 3 other installed cyberware without raising Max CTL above its pre-cyberware ceiling).
+  - **Max** (`*_max` + dynamic modifiers): Operational ceiling. Initially equals Base, but can be modified by installed `advanced` cyberware (e.g., **Full Body Conversion** sets Max BOD to `19` and costs `5 Max CTL Cost`; **Chrome Compressor** has `-3 Max CTL Cost` to offset itself and up to 3 other installed cyberware without raising Max CTL above its pre-cyberware ceiling).
   - **Current** (`body`, `agility`, `control`): Effectiveness in the moment, capped at Max (`effective_stat` clamps `body`, `agility`, and `control` to `max_stat`). Reduced by attribute damage.
 - **Stamina** (DB columns `stamina`, `stamina_max`; formerly HP):
   - Rolled as `1d6` at character creation.
@@ -48,11 +48,11 @@ This guide captures ruleset mechanics from `../hardwarerpg` that are essential f
 
 ## 3. Cyberware & Installed Cyberware
 
-- **Cyberware** items can combine multiple subtypes simultaneously:
-  - **Utility** (`cyberware_utility: true`): Passive/utility implant with no die, protection, or trigger.
+- **Cyberware** items can combine zero or more optional subtypes simultaneously:
   - **Weapon** (`die_sides`): Associated attack die (`d4`–`d12`, optional `dual_wield`).
   - **Protection** (`armor_kind` + `armor_value`, `buffer_kind` + `buffer_value`): Grants Armor, Buffer, or both when installed.
   - **Trigger** (`trigger_die_sides` + `trigger_effect`): Active trigger die (`d4`–`d12`) and stress-activated effect text.
+  - **Advanced** (`cyberware_ctl_cost` + `BOD`/`AGL`/`CTL` modifiers): Custom Max CTL cost (default `1` when `Advanced` is not chosen) and attribute modifiers (only supported on Cyberware).
 - **Installed Cyberware Container:**
   - Every character has a dedicated `Installed Cyberware` container (`kind: "cyberware"`), shown **only on the PC sheet** (`/characters/:id`), not on the Party view.
   - Installed cyberware does **not** occupy Pack inventory slots.

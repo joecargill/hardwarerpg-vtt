@@ -71,7 +71,7 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
   end
 
   test "move picker never lists installed cyberware even for cyberware items" do
-    implant = @bram.pack.add_item!(name: "Optic Implant", slot_position: 0, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
+    implant = @bram.pack.add_item!(name: "Optic Implant", slot_position: 0, item_category: "cyberware")
 
     containers = implant.move_destinations.map(&:container)
     assert_not_includes containers, @bram.installed_cyberware
@@ -83,9 +83,9 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
   end
 
   test "installing cyberware via modal lists only character inventory and shared storage and enforces permissions" do
-    own_implant = @bram.pack.add_item!(name: "Optic Implant", slot_position: 0, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
+    own_implant = @bram.pack.add_item!(name: "Optic Implant", slot_position: 0, item_category: "cyberware")
     shared_implant = @car.add_item!(name: "Subdermal Armor", slot_position: 0, item_category: "cyberware", cyberware_subtypes: %w[ protection ], armor_option: "+1")
-    other_implant = characters(:lyra).pack.add_item!(name: "Lyra Reflexes", slot_position: 0, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
+    other_implant = characters(:lyra).pack.add_item!(name: "Lyra Reflexes", slot_position: 0, item_category: "cyberware")
 
     # Owner can view install modal and install from own pack or shared storage
     get new_character_cyberware_installation_path(@bram), headers: { "Turbo-Frame" => "item_editor_frame" }
@@ -130,10 +130,10 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
 
   test "installing multiple cyberware items via modal works atomically and validates selection and Max CTL" do
     @bram.update!(control_max: 2, control: 2)
-    own_implant = @bram.pack.add_item!(name: "Optic Implant", slot_position: 0, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
+    own_implant = @bram.pack.add_item!(name: "Optic Implant", slot_position: 0, item_category: "cyberware")
     shared_implant = @car.add_item!(name: "Subdermal Armor", slot_position: 0, item_category: "cyberware", cyberware_subtypes: %w[ protection ], armor_option: "+1")
-    extra_implant = @bram.pack.add_item!(name: "Pain Editor", slot_position: 1, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
-    other_implant = characters(:lyra).pack.add_item!(name: "Lyra Reflexes", slot_position: 0, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
+    extra_implant = @bram.pack.add_item!(name: "Pain Editor", slot_position: 1, item_category: "cyberware")
+    other_implant = characters(:lyra).pack.add_item!(name: "Lyra Reflexes", slot_position: 0, item_category: "cyberware")
 
     # Empty submission is rejected
     post character_cyberware_installation_path(@bram),
@@ -172,8 +172,8 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
   end
 
   test "move-mode cyberware drop into installed cyberware is restricted to owner or GM from own pack" do
-    own_implant = @bram.pack.add_item!(name: "Optic Implant", slot_position: 0, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
-    shared_implant = @car.add_item!(name: "Shared Implant", slot_position: 0, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
+    own_implant = @bram.pack.add_item!(name: "Optic Implant", slot_position: 0, item_category: "cyberware")
+    shared_implant = @car.add_item!(name: "Shared Implant", slot_position: 0, item_category: "cyberware")
 
     # Non-owner player cannot move into Bram's installed cyberware
     sign_in_as(users(:bob))
@@ -202,15 +202,13 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
     Container::CYBERWARE_CAPACITY.times do |slot|
       @bram.installed_cyberware.add_item!(
         name: "Implant #{slot}",
-        item_category: "cyberware",
-        cyberware_subtypes: %w[ utility ]
+        item_category: "cyberware"
       )
     end
     extra_implant = @bram.pack.add_item!(
       name: "Extra Implant",
       slot_position: 0,
-      item_category: "cyberware",
-      cyberware_subtypes: %w[ utility ]
+      item_category: "cyberware"
     )
 
     post character_cyberware_installation_path(@bram),
@@ -227,14 +225,14 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
     assert_equal "Could not install cyberware", response.parsed_body["error"]
 
     post container_items_path(@bram.installed_cyberware),
-         params: { item: { name: "Direct Implant", item_category: "cyberware", cyberware_subtypes: %w[ utility ] } },
+         params: { item: { name: "Direct Implant", item_category: "cyberware" } },
          headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_response :unprocessable_entity
     assert_select "[role='alert']", text: "Could not install cyberware"
     assert_no_match(/\b(30|slots?|full|space)\b/i, css_select("[role='alert']").text)
 
     post container_items_path(@bram.installed_cyberware),
-         params: { item: { name: "Out of Range Implant", slot_position: Container::CYBERWARE_CAPACITY, item_category: "cyberware", cyberware_subtypes: %w[ utility ] } },
+         params: { item: { name: "Out of Range Implant", slot_position: Container::CYBERWARE_CAPACITY, item_category: "cyberware" } },
          headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_response :unprocessable_entity
     assert_select "[role='alert']", text: "Could not install cyberware"
@@ -245,15 +243,13 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
     @bram.control_max.times do |slot|
       @bram.installed_cyberware.add_item!(
         name: "Implant #{slot}",
-        item_category: "cyberware",
-        cyberware_subtypes: %w[ utility ]
+        item_category: "cyberware"
       )
     end
     extra_implant = @bram.pack.add_item!(
       name: "Extra Implant",
       slot_position: 0,
-      item_category: "cyberware",
-      cyberware_subtypes: %w[ utility ]
+      item_category: "cyberware"
     )
 
     get new_character_cyberware_installation_path(@bram),
@@ -275,7 +271,7 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
     assert_equal "Cannot install cyberware when Max CTL is 0", response.parsed_body["error"]
 
     post container_items_path(@bram.installed_cyberware),
-         params: { item: { name: "Direct Implant", item_category: "cyberware", cyberware_subtypes: %w[ utility ] } },
+         params: { item: { name: "Direct Implant", item_category: "cyberware" } },
          headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_response :unprocessable_entity
     assert_select "[role='alert']", text: /Cannot install cyberware when Max CTL is 0/
@@ -295,7 +291,7 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
   end
 
   test "uninstalling cyberware replaces move button, lists only owner pack and shared storage, and enforces permissions" do
-    implant = @bram.installed_cyberware.add_item!(name: "Smartlink", item_category: "cyberware", cyberware_subtypes: %w[ utility ])
+    implant = @bram.installed_cyberware.add_item!(name: "Smartlink", item_category: "cyberware")
 
     get character_path(@bram)
     assert_response :success
@@ -469,7 +465,7 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
   end
 
   test "non-installed cyberware shows an Install tag in containers" do
-    implant = @bram.pack.add_item!(name: "Optic Implant", slot_position: 0, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
+    implant = @bram.pack.add_item!(name: "Optic Implant", slot_position: 0, item_category: "cyberware")
 
     get party_path(@party)
     assert_select "#card_item_#{implant.id} span[title='Install']", text: "Install"
@@ -481,7 +477,7 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
     pack_item.trash!
     assert_equal "Bram", pack_item.source_label
 
-    installed_implant = @bram.installed_cyberware.add_item!(name: "Smartlink", item_category: "cyberware", cyberware_subtypes: %w[ utility ])
+    installed_implant = @bram.installed_cyberware.add_item!(name: "Smartlink", item_category: "cyberware")
     installed_implant.trash!
     assert_equal "Bram", installed_implant.source_label
 

@@ -50,8 +50,7 @@ class ScarsTest < ApplicationSystemTestCase
     8.times do |idx|
       @bram.installed_cyberware.add_item!(
         name: "Implant #{idx + 1}",
-        item_category: "cyberware",
-        cyberware_subtypes: %w[ utility ]
+        item_category: "cyberware"
       )
     end
     12.times do |idx|
@@ -147,8 +146,7 @@ class ScarsTest < ApplicationSystemTestCase
     8.times do |idx|
       @bram.installed_cyberware.add_item!(
         name: "Implant #{idx + 1}",
-        item_category: "cyberware",
-        cyberware_subtypes: %w[ utility ]
+        item_category: "cyberware"
       )
     end
     12.times do |idx|
@@ -170,8 +168,7 @@ class ScarsTest < ApplicationSystemTestCase
     2.times do |idx|
       @bram.installed_cyberware.add_item!(
         name: "Implant #{idx + 9}",
-        item_category: "cyberware",
-        cyberware_subtypes: %w[ utility ]
+        item_category: "cyberware"
       )
     end
     visit character_path(@bram)

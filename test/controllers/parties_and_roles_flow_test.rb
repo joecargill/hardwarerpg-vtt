@@ -145,7 +145,7 @@ class PartiesAndRolesFlowTest < ActionDispatch::IntegrationTest
     lyra_medkit = @lyra.pack.add_item!(name: "Lyra Medkit", slot_position: 2, item_category: "consumable", uses_max: 3)
     lyra_petty = @lyra.pack.add_item!(name: "Lyra Coin", petty: true)
     lyra_wound = @lyra.add_condition!(:wound, value: 2, source: "gunshot")
-    lyra_implant = @lyra.installed_cyberware.add_item!(name: "Lyra Optic", item_category: "cyberware", cyberware_subtypes: %w[ utility ])
+    lyra_implant = @lyra.installed_cyberware.add_item!(name: "Lyra Optic", item_category: "cyberware")
 
     # Cannot adjust stats, Creds, or conditions on unowned (@lyra) or unassigned (@pip) characters
     patch character_stat_path(@lyra, :stamina), params: { delta: -1 }

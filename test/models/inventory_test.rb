@@ -50,7 +50,7 @@ class InventoryTest < ActiveSupport::TestCase
     assert_includes @car.petty_items, chalk
 
     assert_raises(ActiveRecord::RecordInvalid) do
-      @bram.installed_cyberware.add_item!(name: "Chip", item_category: "cyberware", cyberware_subtypes: %w[ utility ], petty: true)
+      @bram.installed_cyberware.add_item!(name: "Chip", item_category: "cyberware", petty: true)
     end
   end
 
@@ -533,8 +533,7 @@ class InventoryTest < ActiveSupport::TestCase
 
     @bram.installed_cyberware.add_item!(
       name: "Smartlink",
-      item_category: "cyberware",
-      cyberware_subtypes: [ "utility" ]
+      item_category: "cyberware"
     )
     @bram.installed_cyberware.add_item!(
       name: "Kinetic Barrier",
@@ -710,7 +709,7 @@ class InventoryTest < ActiveSupport::TestCase
     cyber = @bram.installed_cyberware.add_item!(
       name: "Kinetic Barrier",
       item_category: "cyberware",
-      cyberware_subtypes: %w[ utility weapon protection trigger ],
+      cyberware_subtypes: %w[ weapon protection trigger ],
       die_sides: 4,
       armor_option: "+1",
       trigger_die_sides: 6,
@@ -719,7 +718,7 @@ class InventoryTest < ActiveSupport::TestCase
     assert cyber.cyberware?
     assert cyber.has_trigger?
     assert_equal "d6", cyber.trigger_die_label
-    assert_equal %w[ utility weapon protection trigger ], cyber.cyberware_subtypes
+    assert_equal %w[ weapon protection trigger ], cyber.cyberware_subtypes
 
     item = @bram.pack.add_item!(
       name: "Plate",
@@ -826,7 +825,7 @@ class InventoryTest < ActiveSupport::TestCase
 
     # Installed cyberware reducing max CTL to 0 triggers Cyberpsychosis over Encumbered
     9.times do |i|
-      @bram.installed_cyberware.add_item!(name: "Implant #{i}", item_category: "cyberware", cyberware_subtypes: %w[ utility ])
+      @bram.installed_cyberware.add_item!(name: "Implant #{i}", item_category: "cyberware")
     end
     assert_equal "Cyberpsychosis", @bram.status_alert
   end
@@ -899,8 +898,7 @@ class InventoryTest < ActiveSupport::TestCase
       @bram.installed_cyberware.add_item!(
         name: "Implant #{slot}",
         slot_position: slot,
-        item_category: "cyberware",
-        cyberware_subtypes: [ "utility" ]
+        item_category: "cyberware"
       )
     end
 
@@ -908,7 +906,6 @@ class InventoryTest < ActiveSupport::TestCase
       name: "Heavy Rig",
       slot_position: 0,
       item_category: "cyberware",
-      cyberware_subtypes: [ "utility" ],
       bulky: true
     )
     displaced = @bram.installed_cyberware.item_at(0)
@@ -948,8 +945,7 @@ class InventoryTest < ActiveSupport::TestCase
     30.times do |slot|
       @bram.installed_cyberware.add_item!(
         name: "Implant #{slot}",
-        item_category: "cyberware",
-        cyberware_subtypes: [ "utility" ]
+        item_category: "cyberware"
       )
     end
     assert_equal 30, @bram.installed_cyberware_count
@@ -957,8 +953,7 @@ class InventoryTest < ActiveSupport::TestCase
     add_error = assert_raises(ActiveRecord::RecordInvalid) do
       @bram.installed_cyberware.add_item!(
         name: "Overflow Implant",
-        item_category: "cyberware",
-        cyberware_subtypes: [ "utility" ]
+        item_category: "cyberware"
       )
     end
     assert_equal [ "Could not install cyberware" ], add_error.record.errors.full_messages
@@ -967,8 +962,7 @@ class InventoryTest < ActiveSupport::TestCase
       @bram.installed_cyberware.add_item!(
         name: "Out of Range Implant",
         slot_position: 30,
-        item_category: "cyberware",
-        cyberware_subtypes: [ "utility" ]
+        item_category: "cyberware"
       )
     end
     assert_equal [ "Could not install cyberware" ], out_of_range_error.record.errors.full_messages
@@ -976,8 +970,7 @@ class InventoryTest < ActiveSupport::TestCase
     pack_implant = @bram.pack.add_item!(
       name: "Pack Implant",
       slot_position: 0,
-      item_category: "cyberware",
-      cyberware_subtypes: [ "utility" ]
+      item_category: "cyberware"
     )
     move_error = assert_raises(ActiveRecord::RecordInvalid) do
       pack_implant.move_to!(target_container: @bram.installed_cyberware)
@@ -998,8 +991,7 @@ class InventoryTest < ActiveSupport::TestCase
       @bram.installed_cyberware.add_item!(
         name: "Implant #{slot}",
         slot_position: slot,
-        item_category: "cyberware",
-        cyberware_subtypes: [ "utility" ]
+        item_category: "cyberware"
       )
     end
 
@@ -1009,8 +1001,7 @@ class InventoryTest < ActiveSupport::TestCase
     add_error = assert_raises(ActiveRecord::RecordInvalid) do
       @bram.installed_cyberware.add_item!(
         name: "Overflow Implant",
-        item_category: "cyberware",
-        cyberware_subtypes: [ "utility" ]
+        item_category: "cyberware"
       )
     end
     assert_equal [ "Cannot install cyberware when Max CTL is 0" ], add_error.record.errors.full_messages
@@ -1018,8 +1009,7 @@ class InventoryTest < ActiveSupport::TestCase
     pack_implant = @bram.pack.add_item!(
       name: "Pack Implant",
       slot_position: 0,
-      item_category: "cyberware",
-      cyberware_subtypes: [ "utility" ]
+      item_category: "cyberware"
     )
     move_error = assert_raises(ActiveRecord::RecordInvalid) do
       pack_implant.move_to!(target_container: @bram.installed_cyberware)
@@ -1027,7 +1017,7 @@ class InventoryTest < ActiveSupport::TestCase
     assert_equal [ "Cannot install cyberware when Max CTL is 0" ], move_error.record.errors.full_messages
 
     installed = @bram.installed_cyberware.item_at(0)
-    installed.update_details!(name: "Updated Implant", item_category: "cyberware", cyberware_subtypes: [ "utility" ])
+    installed.update_details!(name: "Updated Implant", item_category: "cyberware")
     assert_equal "Updated Implant", installed.reload.name
 
     installed.move_to!(target_container: @bram.installed_cyberware, slot_position: 15)
@@ -1056,9 +1046,9 @@ class InventoryTest < ActiveSupport::TestCase
 
   test "install_cyberware! installs multiple items atomically and rolls back when exceeding Max CTL or capacity" do
     @bram.update!(control_max: 2, control: 2)
-    implant_a = @bram.pack.add_item!(name: "Implant A", slot_position: 0, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
-    implant_b = @bram.pack.add_item!(name: "Implant B", slot_position: 1, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
-    implant_c = @car.add_item!(name: "Implant C", slot_position: 0, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
+    implant_a = @bram.pack.add_item!(name: "Implant A", slot_position: 0, item_category: "cyberware")
+    implant_b = @bram.pack.add_item!(name: "Implant B", slot_position: 1, item_category: "cyberware")
+    implant_c = @car.add_item!(name: "Implant C", slot_position: 0, item_category: "cyberware")
 
     exceed_ctl_error = assert_raises(ActiveRecord::RecordInvalid) do
       @bram.install_cyberware!([ implant_a, implant_b, implant_c ])
@@ -1076,9 +1066,9 @@ class InventoryTest < ActiveSupport::TestCase
     # Exceeding hidden 30-slot ceiling rolls back the entire batch
     @bram.update!(control_max: Container::CYBERWARE_CAPACITY + 2, control: Container::CYBERWARE_CAPACITY + 2)
     27.times do |i|
-      @bram.installed_cyberware.add_item!(name: "Filler #{i}", item_category: "cyberware", cyberware_subtypes: %w[ utility ])
+      @bram.installed_cyberware.add_item!(name: "Filler #{i}", item_category: "cyberware")
     end
-    implant_d = @car.add_item!(name: "Implant D", slot_position: 1, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
+    implant_d = @car.add_item!(name: "Implant D", slot_position: 1, item_category: "cyberware")
 
     capacity_error = assert_raises(ActiveRecord::RecordInvalid) do
       @bram.install_cyberware!([ implant_b, implant_d ])

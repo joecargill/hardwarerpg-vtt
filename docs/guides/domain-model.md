@@ -55,7 +55,7 @@ Quick reference for the core domain models and rules in **Hardware RPG VTT**. Se
     - `weapon` and `hack`: `die_sides` (`4`, `6`, `8`, `10`, `12` -> `d4`–`d12`).
     - `protection`: independent `armor_option` and/or `buffer_option` (`1..3` base or `+1..+3` bonus, stored as `armor_kind`/`armor_value` and `buffer_kind`/`buffer_value`).
     - `consumable`: `uses` / `uses_max` (`1..999`).
-    - `cyberware`: multi-select `cyberware_subtypes` (`utility`, `weapon`, `protection`, `trigger` with `trigger_die_sides` and `trigger_effect`).
+    - `cyberware`: optional multi-select `cyberware_subtypes` (`weapon`, `protection`, `trigger` with `trigger_die_sides` and `trigger_effect`, `advanced` for custom `cyberware_ctl_cost` and `BOD`/`AGL`/`CTL` modifiers; non-`advanced` cyberware always costs `1` Max CTL).
   - Conditions (`wound` / `strain`) store `condition_kind`, `condition_value` (`1..12`), `condition_source` (`gunshot`/`cutting`/`crushing` for wounds; `stress` for strain), and normalized `recovery_progress` (`condition_value * 7` points required), exposing `condition_tier`, `condition_injury`, `condition_effect`, and `advance_recovery!`.
   - Fatigue (`fatigue: true`) occupies 1 Pack slot with no severity, source, tags, or traits, and clears all active Fatigue entries on `Character#rest!`.
   - Uses optimistic locking (`lock_version`).

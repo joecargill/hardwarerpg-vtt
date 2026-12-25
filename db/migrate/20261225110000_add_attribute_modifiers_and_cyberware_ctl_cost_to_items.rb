@@ -7,6 +7,7 @@ class AddAttributeModifiersAndCyberwareCtlCostToItems < ActiveRecord::Migration[
     add_column :items, :control_modifier_kind, :string
     add_column :items, :control_modifier_value, :integer
     add_column :items, :cyberware_ctl_cost, :integer
+    remove_column :items, :cyberware_utility, :boolean, default: false, null: false
 
     reversible do |dir|
       dir.up do

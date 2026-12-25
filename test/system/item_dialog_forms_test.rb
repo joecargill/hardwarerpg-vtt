@@ -200,8 +200,8 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
 
   test "install cyberware modal supports multi-select up to remaining Max CTL" do
     @bram.update!(control_max: 2, control: 2)
-    implant_a = @bram.pack.add_item!(name: "Optic Implant", slot_position: 0, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
-    implant_b = @bram.pack.add_item!(name: "Pain Editor", slot_position: 1, item_category: "cyberware", cyberware_subtypes: %w[ utility ])
+    implant_a = @bram.pack.add_item!(name: "Optic Implant", slot_position: 0, item_category: "cyberware")
+    implant_b = @bram.pack.add_item!(name: "Pain Editor", slot_position: 1, item_category: "cyberware")
     implant_c = containers(:car).add_item!(name: "Subdermal Armor", slot_position: 0, item_category: "cyberware", cyberware_subtypes: %w[ protection ], armor_option: "+1")
 
     sign_in_as(@user)
@@ -251,13 +251,29 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
 
     assert_selector "dialog#item_editor_dialog[open]"
     within("dialog#item_editor_dialog") do
+      fill_in "Name", with: "Chrome Compressor"
+      within("#catalog_suggestions_listbox") do
+        find("button", text: /Chrome Compressor/i, match: :first).click
+      end
+
+      assert_no_selector "input#item_cyberware_subtype_utility", visible: :all
+      assert_selector "input#item_cyberware_subtype_advanced:checked", visible: :all
+      assert_selector "[data-item-form-target='advancedPanel']"
+      assert_selector "[data-item-form-target='ctlCostDisplay']", text: "-3 CTL"
+
+      # Toggling Advanced off hides the Advanced panel
+      find("label", text: /\AAdvanced\z/).click
+      assert_no_selector "[data-item-form-target='advancedPanel']"
+
       fill_in "Name", with: "Full Body Conversion"
       within("#catalog_suggestions_listbox") do
         find("button", text: /Full Body Conversion/i, match: :first).click
       end
 
-      assert_selector "[data-item-form-target='ctlCostDisplay']", text: "5 Max CTL"
-      assert_selector "details[open]"
+      assert_selector "input#item_cyberware_subtype_protection:checked", visible: :all
+      assert_selector "input#item_cyberware_subtype_advanced:checked", visible: :all
+      assert_selector "[data-item-form-target='advancedPanel']"
+      assert_selector "[data-item-form-target='ctlCostDisplay']", text: "5 CTL"
       assert_equal "set", find("select[name='body_modifier_mode']").value
       assert_equal "19", find("input[name='body_modifier_value']").value
       find("button[aria-label='Close']").click
