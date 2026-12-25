@@ -187,6 +187,7 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
 
     assert_selector "dialog#item_editor_dialog[open]"
     within("dialog#item_editor_dialog") do
+      assert_selector "input#gold_amount_input.field-number-stepper"
       find("button[aria-label='Increase Creds']").click
       find("button[aria-label='Increase Creds']").click
       find("button[aria-label='Decrease Creds']").click
@@ -196,6 +197,14 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
 
     assert_no_selector "dialog#item_editor_dialog[open]"
     assert_equal initial_gold + 1, @bram.reload.gold
+
+    visit party_path(@party)
+    click_link "+ Add Container"
+    assert_selector "dialog#item_editor_dialog[open]"
+    within("dialog#item_editor_dialog") do
+      assert_selector "input#container_capacity_input.field-number-stepper"
+      find("button[aria-label='Close']").click
+    end
   end
 
   test "install cyberware modal supports multi-select up to remaining Max CTL" do
