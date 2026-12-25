@@ -369,6 +369,67 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
     assert_equal "-1 AGL, Max BOD 11", booster.attribute_modifier_label
   end
 
+  test "cosmetic cyberware autofills 0 Max CTL and installs via modal even when Max CTL is 0" do
+    @bram.update!(control_max: 1, control: 1)
+    @bram.installed_cyberware.add_item!(name: "Smartlink", item_category: "cyberware")
+    standard = @bram.pack.add_item!(name: "Standard Optic", slot_position: 0, item_category: "cyberware")
+
+    sign_in_as(@user)
+    visit party_path(@party)
+
+    within("##{dom_id(@bram)}") do
+      find("a[aria-label='Add item to slot 2']").click
+    end
+
+    assert_selector "dialog#item_editor_dialog[open]"
+    within("dialog#item_editor_dialog") do
+      fill_in "Name", with: "Glamour Hair"
+      within("#catalog_suggestions_listbox") do
+        find("button", text: /Glamour Hair/i, match: :first).click
+      end
+
+      assert_equal %w[ weapon protection trigger cosmetic advanced ],
+        all("input[data-item-form-target='cyberwareSubtypeCheckbox']", visible: :all).map(&:value)
+      assert_selector "input#item_cyberware_subtype_cosmetic:checked", visible: :all
+      assert_selector "input#item_cyberware_subtype_advanced[disabled]", visible: :all
+      assert_no_selector "[data-item-form-target='advancedPanel']"
+
+      # Untoggling Cosmetic re-enables Advanced; toggling Advanced disables Cosmetic
+      find("label", text: /\ACosmetic\z/).click
+      assert_selector "input#item_cyberware_subtype_advanced:not([disabled])", visible: :all
+      find("label", text: /\AAdvanced\z/).click
+      assert_selector "input#item_cyberware_subtype_cosmetic[disabled]", visible: :all
+      assert_selector "[data-item-form-target='advancedPanel']"
+
+      # Switch back to Cosmetic before submitting
+      find("label", text: /\AAdvanced\z/).click
+      find("label", text: /\ACosmetic\z/).click
+      assert_selector "input#item_cyberware_subtype_advanced[disabled]", visible: :all
+      assert_no_selector "[data-item-form-target='advancedPanel']"
+      click_button "Add Item"
+    end
+
+    assert_no_selector "dialog#item_editor_dialog[open]"
+    glamour = @bram.pack.items.active.find_by!(name: "Glamour Hair")
+
+    visit character_path(@bram)
+    find("a[aria-label='Install cyberware']").click
+    assert_selector "dialog#item_editor_dialog[open]"
+
+    within("dialog#item_editor_dialog") do
+      assert_selector "input#install_cyberware_item_#{standard.id}[disabled]", visible: :all
+      assert_selector "input#install_cyberware_item_#{glamour.id}:not([disabled])", visible: :all
+
+      find("label", text: "Glamour Hair").click
+      assert_selector "[data-cyberware-install-target='selectionSummary']", text: "Installing 1 cyberware (Max CTL → 0)"
+      find("input[type='submit']").click
+    end
+
+    assert_no_selector "dialog#item_editor_dialog[open]"
+    assert_equal @bram.installed_cyberware, glamour.reload.container
+    assert_equal 0, @bram.reload.max_stat("control")
+  end
+
   test "opening a modal dialog locks background page scroll until closed" do
     sign_in_as(@user)
     visit party_path(@party)

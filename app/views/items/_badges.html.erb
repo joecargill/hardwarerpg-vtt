@@ -31,6 +31,15 @@
         data: mod_data
       ) %>
 <% end %>
+<% if item.cyberware_cosmetic? %>
+  <% cosmetic_data = overflow_target ? { tag_overflow_target: "tag", tag_label: "Cosmetic" } : {} %>
+  <%= tag.span(
+        "Cosmetic",
+        class: "badge badge-cyberware",
+        title: "Cosmetic cyberware",
+        data: cosmetic_data
+      ) %>
+<% end %>
 <% if item.custom_cyberware_ctl_cost? %>
   <% ctl_label = item.cyberware_ctl_cost_label %>
   <% ctl_data = overflow_target ? { tag_overflow_target: "tag", tag_label: ctl_label } : {} %>

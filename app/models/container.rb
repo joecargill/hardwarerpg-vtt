@@ -241,7 +241,7 @@ class Container < ApplicationRecord
 
     transaction do
       if character_cyberware? && resolved_category == "cyberware"
-        candidate = items.build(**item_attributes)
+        candidate = Item.new(container: self, **item_attributes)
         if cyberware_control_exhausted?(adding: candidate)
           remaining_ctl = owner.max_stat("control")
           message = if remaining_ctl <= 0
