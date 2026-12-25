@@ -43,8 +43,14 @@ Run all Rails, test, and lint commands inside the `rails-app` container:
 # Start services (if not running)
 docker compose -f .devcontainer/compose.yaml up -d
 
+# Start local dev server (Puma + Tailwind watcher)
+docker compose -f .devcontainer/compose.yaml exec rails-app bash -c "cd /workspaces/hardwarerpg-vtt && BINDING=0.0.0.0 bin/dev"
+
 # Run Minitest suite
 docker compose -f .devcontainer/compose.yaml exec rails-app bash -c "cd /workspaces/hardwarerpg-vtt && bin/rails test"
+
+# Run Capybara/Selenium system tests
+docker compose -f .devcontainer/compose.yaml exec rails-app bash -c "cd /workspaces/hardwarerpg-vtt && CAPYBARA_SERVER_PORT=3001 SELENIUM_HOST=selenium bin/rails test:system"
 
 # Run RuboCop (Rails Omakase)
 docker compose -f .devcontainer/compose.yaml exec rails-app bash -c "cd /workspaces/hardwarerpg-vtt && bin/rubocop"
