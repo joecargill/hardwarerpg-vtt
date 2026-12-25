@@ -61,77 +61,6 @@
   --ds-danger-ink-light: oklch(0.46 0.19 22);
   --ds-danger-ink-dark: oklch(0.70 0.17 22);
 
-  /* Domain Semantics — Monochrome (black/white primary ink & borders, uniform base surface) */
-  --ds-armor-ink-light: oklch(0.10 0 0);
-  --ds-armor-ink-dark: oklch(0.90 0 0);
-  --ds-armor-surface-light: oklch(1 0 0);
-  --ds-armor-surface-dark: oklch(0.21 0 0);
-  --ds-armor-surface-hover-light: oklch(0.94 0 0);
-  --ds-armor-surface-hover-dark: oklch(0.28 0 0);
-  --ds-armor-border-light: oklch(0.12 0 0);
-  --ds-armor-border-dark: oklch(0.70 0 0);
-
-  --ds-buffer-ink-light: oklch(0.10 0 0);
-  --ds-buffer-ink-dark: oklch(0.90 0 0);
-  --ds-buffer-surface-light: oklch(1 0 0);
-  --ds-buffer-surface-dark: oklch(0.21 0 0);
-  --ds-buffer-surface-hover-light: oklch(0.94 0 0);
-  --ds-buffer-surface-hover-dark: oklch(0.28 0 0);
-  --ds-buffer-border-light: oklch(0.12 0 0);
-  --ds-buffer-border-dark: oklch(0.70 0 0);
-
-  --ds-wound-ink-light: oklch(0.10 0 0);
-  --ds-wound-ink-dark: oklch(0.90 0 0);
-  --ds-wound-surface-light: oklch(1 0 0);
-  --ds-wound-surface-dark: oklch(0.21 0 0);
-  --ds-wound-surface-hover-light: oklch(0.94 0 0);
-  --ds-wound-surface-hover-dark: oklch(0.28 0 0);
-  --ds-wound-border-light: oklch(0.12 0 0);
-  --ds-wound-border-dark: oklch(0.70 0 0);
-  --ds-wound-solid-light: oklch(0.10 0 0);
-  --ds-wound-solid-dark: oklch(0.88 0 0);
-
-  --ds-strain-ink-light: oklch(0.10 0 0);
-  --ds-strain-ink-dark: oklch(0.90 0 0);
-  --ds-strain-surface-light: oklch(1 0 0);
-  --ds-strain-surface-dark: oklch(0.21 0 0);
-  --ds-strain-surface-hover-light: oklch(0.94 0 0);
-  --ds-strain-surface-hover-dark: oklch(0.28 0 0);
-  --ds-strain-border-light: oklch(0.12 0 0);
-  --ds-strain-border-dark: oklch(0.70 0 0);
-
-  --ds-hack-ink-light: oklch(0.10 0 0);
-  --ds-hack-ink-dark: oklch(0.90 0 0);
-  --ds-hack-surface-light: oklch(1 0 0);
-  --ds-hack-surface-dark: oklch(0.21 0 0);
-  --ds-hack-surface-hover-light: oklch(0.94 0 0);
-  --ds-hack-surface-hover-dark: oklch(0.28 0 0);
-  --ds-hack-border-light: oklch(0.12 0 0);
-  --ds-hack-border-dark: oklch(0.70 0 0);
-
-  --ds-weapon-ink-light: oklch(0.10 0 0);
-  --ds-weapon-ink-dark: oklch(0.90 0 0);
-  --ds-weapon-surface-light: oklch(1 0 0);
-  --ds-weapon-surface-dark: oklch(0.21 0 0);
-  --ds-weapon-border-light: oklch(0.12 0 0);
-  --ds-weapon-border-dark: oklch(0.70 0 0);
-
-  --ds-trigger-ink-light: oklch(0.10 0 0);
-  --ds-trigger-ink-dark: oklch(0.90 0 0);
-  --ds-trigger-surface-light: oklch(1 0 0);
-  --ds-trigger-surface-dark: oklch(0.21 0 0);
-  --ds-trigger-border-light: oklch(0.12 0 0);
-  --ds-trigger-border-dark: oklch(0.70 0 0);
-
-  --ds-cyberware-ink-light: oklch(0.10 0 0);
-  --ds-cyberware-ink-dark: oklch(0.90 0 0);
-  --ds-cyberware-surface-light: oklch(1 0 0);
-  --ds-cyberware-surface-dark: oklch(0.21 0 0);
-  --ds-cyberware-surface-hover-light: oklch(0.94 0 0);
-  --ds-cyberware-surface-hover-dark: oklch(0.28 0 0);
-  --ds-cyberware-border-light: oklch(0.12 0 0);
-  --ds-cyberware-border-dark: oklch(0.70 0 0);
-
   /* Default resolved tokens (light fallback) */
   --ds-canvas: var(--ds-canvas-light);
   --ds-surface: var(--ds-surface-light);
@@ -153,45 +82,6 @@
   --ds-danger-solid: var(--ds-danger-solid-light);
   --ds-danger-solid-hover: var(--ds-danger-solid-hover-light);
   --ds-danger-ink: var(--ds-danger-ink-light);
-
-  --ds-armor-ink: var(--ds-armor-ink-light);
-  --ds-armor-surface: var(--ds-armor-surface-light);
-  --ds-armor-surface-hover: var(--ds-armor-surface-hover-light);
-  --ds-armor-border: var(--ds-armor-border-light);
-
-  --ds-buffer-ink: var(--ds-buffer-ink-light);
-  --ds-buffer-surface: var(--ds-buffer-surface-light);
-  --ds-buffer-surface-hover: var(--ds-buffer-surface-hover-light);
-  --ds-buffer-border: var(--ds-buffer-border-light);
-
-  --ds-wound-ink: var(--ds-wound-ink-light);
-  --ds-wound-surface: var(--ds-wound-surface-light);
-  --ds-wound-surface-hover: var(--ds-wound-surface-hover-light);
-  --ds-wound-border: var(--ds-wound-border-light);
-  --ds-wound-solid: var(--ds-wound-solid-light);
-
-  --ds-strain-ink: var(--ds-strain-ink-light);
-  --ds-strain-surface: var(--ds-strain-surface-light);
-  --ds-strain-surface-hover: var(--ds-strain-surface-hover-light);
-  --ds-strain-border: var(--ds-strain-border-light);
-
-  --ds-hack-ink: var(--ds-hack-ink-light);
-  --ds-hack-surface: var(--ds-hack-surface-light);
-  --ds-hack-surface-hover: var(--ds-hack-surface-hover-light);
-  --ds-hack-border: var(--ds-hack-border-light);
-
-  --ds-weapon-ink: var(--ds-weapon-ink-light);
-  --ds-weapon-surface: var(--ds-weapon-surface-light);
-  --ds-weapon-border: var(--ds-weapon-border-light);
-
-  --ds-trigger-ink: var(--ds-trigger-ink-light);
-  --ds-trigger-surface: var(--ds-trigger-surface-light);
-  --ds-trigger-border: var(--ds-trigger-border-light);
-
-  --ds-cyberware-ink: var(--ds-cyberware-ink-light);
-  --ds-cyberware-surface: var(--ds-cyberware-surface-light);
-  --ds-cyberware-surface-hover: var(--ds-cyberware-surface-hover-light);
-  --ds-cyberware-border: var(--ds-cyberware-border-light);
 
   /* Fallback for browsers without light-dark() */
   @media (prefers-color-scheme: dark) {
@@ -215,45 +105,6 @@
     --ds-danger-solid: var(--ds-danger-solid-dark);
     --ds-danger-solid-hover: var(--ds-danger-solid-hover-dark);
     --ds-danger-ink: var(--ds-danger-ink-dark);
-
-    --ds-armor-ink: var(--ds-armor-ink-dark);
-    --ds-armor-surface: var(--ds-armor-surface-dark);
-    --ds-armor-surface-hover: var(--ds-armor-surface-hover-dark);
-    --ds-armor-border: var(--ds-armor-border-dark);
-
-    --ds-buffer-ink: var(--ds-buffer-ink-dark);
-    --ds-buffer-surface: var(--ds-buffer-surface-dark);
-    --ds-buffer-surface-hover: var(--ds-buffer-surface-hover-dark);
-    --ds-buffer-border: var(--ds-buffer-border-dark);
-
-    --ds-wound-ink: var(--ds-wound-ink-dark);
-    --ds-wound-surface: var(--ds-wound-surface-dark);
-    --ds-wound-surface-hover: var(--ds-wound-surface-hover-dark);
-    --ds-wound-border: var(--ds-wound-border-dark);
-    --ds-wound-solid: var(--ds-wound-solid-dark);
-
-    --ds-strain-ink: var(--ds-strain-ink-dark);
-    --ds-strain-surface: var(--ds-strain-surface-dark);
-    --ds-strain-surface-hover: var(--ds-strain-surface-hover-dark);
-    --ds-strain-border: var(--ds-strain-border-dark);
-
-    --ds-hack-ink: var(--ds-hack-ink-dark);
-    --ds-hack-surface: var(--ds-hack-surface-dark);
-    --ds-hack-surface-hover: var(--ds-hack-surface-hover-dark);
-    --ds-hack-border: var(--ds-hack-border-dark);
-
-    --ds-weapon-ink: var(--ds-weapon-ink-dark);
-    --ds-weapon-surface: var(--ds-weapon-surface-dark);
-    --ds-weapon-border: var(--ds-weapon-border-dark);
-
-    --ds-trigger-ink: var(--ds-trigger-ink-dark);
-    --ds-trigger-surface: var(--ds-trigger-surface-dark);
-    --ds-trigger-border: var(--ds-trigger-border-dark);
-
-    --ds-cyberware-ink: var(--ds-cyberware-ink-dark);
-    --ds-cyberware-surface: var(--ds-cyberware-surface-dark);
-    --ds-cyberware-surface-hover: var(--ds-cyberware-surface-hover-dark);
-    --ds-cyberware-border: var(--ds-cyberware-border-dark);
   }
 
   /* Modern browsers: light-dark() reacts automatically to color-scheme */
@@ -278,46 +129,47 @@
     --ds-danger-solid: light-dark(var(--ds-danger-solid-light), var(--ds-danger-solid-dark));
     --ds-danger-solid-hover: light-dark(var(--ds-danger-solid-hover-light), var(--ds-danger-solid-hover-dark));
     --ds-danger-ink: light-dark(var(--ds-danger-ink-light), var(--ds-danger-ink-dark));
-
-    --ds-armor-ink: light-dark(var(--ds-armor-ink-light), var(--ds-armor-ink-dark));
-    --ds-armor-surface: light-dark(var(--ds-armor-surface-light), var(--ds-armor-surface-dark));
-    --ds-armor-surface-hover: light-dark(var(--ds-armor-surface-hover-light), var(--ds-armor-surface-hover-dark));
-    --ds-armor-border: light-dark(var(--ds-armor-border-light), var(--ds-armor-border-dark));
-
-    --ds-buffer-ink: light-dark(var(--ds-buffer-ink-light), var(--ds-buffer-ink-dark));
-    --ds-buffer-surface: light-dark(var(--ds-buffer-surface-light), var(--ds-buffer-surface-dark));
-    --ds-buffer-surface-hover: light-dark(var(--ds-buffer-surface-hover-light), var(--ds-buffer-surface-hover-dark));
-    --ds-buffer-border: light-dark(var(--ds-buffer-border-light), var(--ds-buffer-border-dark));
-
-    --ds-wound-ink: light-dark(var(--ds-wound-ink-light), var(--ds-wound-ink-dark));
-    --ds-wound-surface: light-dark(var(--ds-wound-surface-light), var(--ds-wound-surface-dark));
-    --ds-wound-surface-hover: light-dark(var(--ds-wound-surface-hover-light), var(--ds-wound-surface-hover-dark));
-    --ds-wound-border: light-dark(var(--ds-wound-border-light), var(--ds-wound-border-dark));
-    --ds-wound-solid: light-dark(var(--ds-wound-solid-light), var(--ds-wound-solid-dark));
-
-    --ds-strain-ink: light-dark(var(--ds-strain-ink-light), var(--ds-strain-ink-dark));
-    --ds-strain-surface: light-dark(var(--ds-strain-surface-light), var(--ds-strain-surface-dark));
-    --ds-strain-surface-hover: light-dark(var(--ds-strain-surface-hover-light), var(--ds-strain-surface-hover-dark));
-    --ds-strain-border: light-dark(var(--ds-strain-border-light), var(--ds-strain-border-dark));
-
-    --ds-hack-ink: light-dark(var(--ds-hack-ink-light), var(--ds-hack-ink-dark));
-    --ds-hack-surface: light-dark(var(--ds-hack-surface-light), var(--ds-hack-surface-dark));
-    --ds-hack-surface-hover: light-dark(var(--ds-hack-surface-hover-light), var(--ds-hack-surface-hover-dark));
-    --ds-hack-border: light-dark(var(--ds-hack-border-light), var(--ds-hack-border-dark));
-
-    --ds-weapon-ink: light-dark(var(--ds-weapon-ink-light), var(--ds-weapon-ink-dark));
-    --ds-weapon-surface: light-dark(var(--ds-weapon-surface-light), var(--ds-weapon-surface-dark));
-    --ds-weapon-border: light-dark(var(--ds-weapon-border-light), var(--ds-weapon-border-dark));
-
-    --ds-trigger-ink: light-dark(var(--ds-trigger-ink-light), var(--ds-trigger-ink-dark));
-    --ds-trigger-surface: light-dark(var(--ds-trigger-surface-light), var(--ds-trigger-surface-dark));
-    --ds-trigger-border: light-dark(var(--ds-trigger-border-light), var(--ds-trigger-border-dark));
-
-    --ds-cyberware-ink: light-dark(var(--ds-cyberware-ink-light), var(--ds-cyberware-ink-dark));
-    --ds-cyberware-surface: light-dark(var(--ds-cyberware-surface-light), var(--ds-cyberware-surface-dark));
-    --ds-cyberware-surface-hover: light-dark(var(--ds-cyberware-surface-hover-light), var(--ds-cyberware-surface-hover-dark));
-    --ds-cyberware-border: light-dark(var(--ds-cyberware-border-light), var(--ds-cyberware-border-dark));
   }
+
+  /* Domain Semantics — Monochrome aliases */
+  --ds-armor-ink: var(--ds-ink);
+  --ds-armor-surface: var(--ds-surface);
+  --ds-armor-surface-hover: var(--ds-control-hover);
+  --ds-armor-border: var(--ds-line-strong);
+
+  --ds-buffer-ink: var(--ds-ink);
+  --ds-buffer-surface: var(--ds-surface);
+  --ds-buffer-surface-hover: var(--ds-control-hover);
+  --ds-buffer-border: var(--ds-line-strong);
+
+  --ds-wound-ink: var(--ds-ink);
+  --ds-wound-surface: var(--ds-surface);
+  --ds-wound-surface-hover: var(--ds-control-hover);
+  --ds-wound-border: var(--ds-line-strong);
+  --ds-wound-solid: var(--ds-accent);
+
+  --ds-strain-ink: var(--ds-ink);
+  --ds-strain-surface: var(--ds-surface);
+  --ds-strain-surface-hover: var(--ds-control-hover);
+  --ds-strain-border: var(--ds-line-strong);
+
+  --ds-hack-ink: var(--ds-ink);
+  --ds-hack-surface: var(--ds-surface);
+  --ds-hack-surface-hover: var(--ds-control-hover);
+  --ds-hack-border: var(--ds-line-strong);
+
+  --ds-weapon-ink: var(--ds-ink);
+  --ds-weapon-surface: var(--ds-surface);
+  --ds-weapon-border: var(--ds-line-strong);
+
+  --ds-trigger-ink: var(--ds-ink);
+  --ds-trigger-surface: var(--ds-surface);
+  --ds-trigger-border: var(--ds-line-strong);
+
+  --ds-cyberware-ink: var(--ds-ink);
+  --ds-cyberware-surface: var(--ds-surface);
+  --ds-cyberware-surface-hover: var(--ds-control-hover);
+  --ds-cyberware-border: var(--ds-line-strong);
 
   /* Reflect <meta name="color-scheme"> override onto CSS color-scheme */
   &:has(> head > meta[name="color-scheme"][content="dark"]) {
