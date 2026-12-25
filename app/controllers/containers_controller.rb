@@ -1,4 +1,6 @@
 class ContainersController < ApplicationController
+  include PartyAuthorization
+
   before_action :set_party
   before_action :set_container, only: %i[ edit update destroy ]
 
@@ -66,10 +68,6 @@ class ContainersController < ApplicationController
   end
 
   private
-    def set_party
-      @party = Current.user.parties.find(params[:party_id])
-    end
-
     def set_container
       @container = @party.containers.find(params[:id])
     end

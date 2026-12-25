@@ -1,4 +1,6 @@
 class Parties::GoldsController < ApplicationController
+  include PartyAuthorization
+
   before_action :set_party
 
   def edit
@@ -13,9 +15,4 @@ class Parties::GoldsController < ApplicationController
 
     redirect_to @party
   end
-
-  private
-    def set_party
-      @party = Current.user.parties.find(params[:party_id])
-    end
 end

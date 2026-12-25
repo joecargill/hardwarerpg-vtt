@@ -1,6 +1,8 @@
 class Parties::TrashesController < ApplicationController
+  include PartyAuthorization
+
   before_action :set_party
-  before_action :require_game_master, only: :destroy
+  before_action -> { require_game_master(alert: "Only the Game Master can empty the trash.") }, only: :destroy
 
   def show
     @membership = @party.membership_for(Current.user)
@@ -12,15 +14,4 @@ class Parties::TrashesController < ApplicationController
     @party.empty_trash!
     redirect_back_or_to @party, notice: "Trash emptied.", status: :see_other
   end
-
-  private
-    def set_party
-      @party = Current.user.parties.find(params[:party_id])
-    end
-
-    def require_game_master
-      return if @party.game_master?(Current.user)
-
-      redirect_to @party, alert: "Only the Game Master can empty the trash.", status: :see_other
-    end
 end
