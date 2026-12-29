@@ -26,7 +26,7 @@
               title="Close"
               aria-label="Close"
               class="btn btn-ghost btn-icon-lg shrink-0">
-        <%= close_icon(classes: "h-5 w-5") %>
+        <%= close_icon(classes: "h-5 w-5 sm:h-4 sm:w-4") %>
       </button>
     </header>
 
@@ -53,7 +53,7 @@
                       condition_form_target: "kindRadio",
                       action: "change->condition-form#selectKind"
                     } %>
-              <span class="flex min-h-11 items-center justify-center gap-1.5 rounded-inner border border-line bg-surface px-2.5 py-2 text-xs font-semibold text-ink-muted transition hover:border-line-strong hover:text-ink peer-checked:border-accent peer-checked:bg-accent peer-checked:text-accent-ink peer-checked:hover:border-accent peer-checked:hover:text-accent-ink">
+              <span class="choice-pill w-full px-2.5">
                 <% if kind == "fatigue" %>
                   <%= fatigue_icon(classes: "h-3.5 w-3.5 shrink-0") %>
                 <% elsif kind == "strain" %>
@@ -95,7 +95,7 @@
 
               <div class="select-none text-center font-mono">
                 <div>
-                  <span data-stepper-target="display" class="text-3xl font-bold text-wound-ink"><%= initial_value %></span>
+                  <span data-stepper-target="display" class="text-3xl font-bold text-wound-ink sm:text-2xl"><%= initial_value %></span>
                   <span class="text-sm text-ink-subtle"> / <%= Item::Conditionable::CONDITION_VALUE_RANGE.max %></span>
                 </div>
                 <span class="mt-0.5 block font-sans text-[11px] uppercase tracking-wider text-ink-muted">Severity</span>
@@ -126,7 +126,7 @@
                           condition_form_target: "sourceRadio",
                           action: "change->condition-form#selectSource"
                         } %>
-                  <span class="flex min-h-11 items-center justify-center rounded-inner border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink-muted transition hover:border-line-strong hover:text-ink peer-checked:border-accent peer-checked:bg-accent peer-checked:text-accent-ink peer-checked:hover:border-accent peer-checked:hover:text-accent-ink">
+                  <span class="choice-pill w-full">
                     <%= Item::Conditionable::CONDITION_SOURCE_LABELS[src] %>
                   </span>
                 </label>
@@ -142,7 +142,7 @@
                       id: "condition_source_stress",
                       disabled: !is_strain,
                       class: "peer sr-only" %>
-                <span class="flex min-h-11 items-center justify-center rounded-inner border border-accent bg-accent px-3 py-2 text-xs font-semibold text-accent-ink">
+                <span class="choice-pill choice-pill-active w-full cursor-default">
                   Stress
                 </span>
               </label>
@@ -166,14 +166,16 @@
         </div>
       </div>
 
-      <footer class="flex items-center justify-end gap-2 border-t border-line pt-3">
-        <button type="button"
-                data-action="click->item-dialog#close"
-                class="btn btn-secondary btn-md min-h-12 min-w-24">
-          Cancel
-        </button>
-        <%= f.submit "Add",
-              class: "btn btn-primary btn-md min-h-12 min-w-24" %>
+      <footer class="modal-footer">
+        <div class="modal-footer-row">
+          <button type="button"
+                  data-action="click->item-dialog#close"
+                  class="btn btn-secondary btn-md w-full">
+            Cancel
+          </button>
+          <%= f.submit "Add",
+                class: "btn btn-primary btn-md w-full" %>
+        </div>
       </footer>
     <% end %>
   </div>

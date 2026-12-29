@@ -12,7 +12,7 @@
               title="Close"
               aria-label="Close"
               class="btn btn-ghost btn-icon-lg shrink-0">
-        <%= close_icon(classes: "h-5 w-5") %>
+        <%= close_icon(classes: "h-5 w-5 sm:h-4 sm:w-4") %>
       </button>
     </header>
 
@@ -42,7 +42,7 @@
                   stepper_target: "input",
                   action: "input->stepper#sync change->stepper#sync"
                 },
-                class: "field-input field-number-stepper h-14 text-center font-mono text-2xl font-bold text-cyberware-ink" %>
+                class: "field-input field-number-stepper h-12 text-center font-mono text-2xl font-bold text-cyberware-ink sm:h-10 sm:text-xl" %>
         </div>
 
         <button type="button"
@@ -55,13 +55,15 @@
         </button>
       </div>
 
-      <footer class="flex items-center justify-end gap-2 border-t border-line pt-3">
-        <button type="button"
-                data-action="click->item-dialog#close"
-                class="btn btn-secondary btn-md">
-          Cancel
-        </button>
-        <%= f.submit "Save", class: "btn btn-primary btn-md" %>
+      <footer class="modal-footer">
+        <div class="modal-footer-row">
+          <button type="button"
+                  data-action="click->item-dialog#close"
+                  class="btn btn-secondary btn-md w-full">
+            Cancel
+          </button>
+          <%= f.submit "Save", class: "btn btn-primary btn-md w-full" %>
+        </div>
       </footer>
     <% end %>
   </div>

@@ -26,7 +26,7 @@
               title="Close"
               aria-label="Close"
               class="btn btn-ghost btn-icon-lg shrink-0">
-        <%= close_icon(classes: "h-6 w-6") %>
+        <%= close_icon(classes: "h-5 w-5 sm:h-4 sm:w-4") %>
       </button>
     </header>
 
@@ -44,7 +44,7 @@
 
       <div class="select-none text-center font-mono">
         <div>
-          <span class="text-3xl font-bold <%= value_classes %>"><%= @condition.condition_value %></span>
+          <span class="text-3xl font-bold sm:text-2xl <%= value_classes %>"><%= @condition.condition_value %></span>
           <span class="text-sm text-ink-subtle"> / <%= Item::Conditionable::CONDITION_VALUE_RANGE.max %></span>
         </div>
         <span class="mt-0.5 block font-sans text-[11px] uppercase tracking-wider text-ink-muted">Severity</span>
@@ -78,7 +78,7 @@
                   method: :patch,
                   params: { condition_source: src },
                   form: { class: "block w-full", data: { keep_dialog_open: "true" } },
-                  class: "btn btn-sm w-full min-h-11 #{active ? 'btn-primary' : 'btn-secondary'}" %>
+                  class: "btn btn-sm w-full #{active ? 'btn-primary' : 'btn-secondary'}" %>
           <% end %>
         </div>
       </div>
@@ -118,14 +118,15 @@
     </div>
 
     <% if can_manage %>
-      <footer class="flex items-center justify-center border-t border-line pt-4">
+      <footer class="modal-footer">
         <%= button_to character_condition_path(@character, @condition),
               method: :delete,
-              form: { class: "inline-flex" },
+              form: { class: "block w-full" },
               title: "Delete #{@condition.display_name}",
               "aria-label": "Delete #{@condition.display_name}",
-              class: "btn btn-danger-monochrome h-20 w-20 sm:h-24 sm:w-24 p-0" do %>
-          <%= trash_icon(classes: "h-8 w-8") %>
+              class: "btn btn-danger-monochrome btn-md w-full" do %>
+          <%= trash_icon(classes: "h-4 w-4") %>
+          <span>Delete</span>
         <% end %>
       </footer>
     <% end %>

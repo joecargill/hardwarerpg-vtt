@@ -283,9 +283,9 @@
       </template>
     </section>
 
-    <div class="flex flex-wrap items-center justify-end gap-3">
-      <%= link_to "Cancel", cancel_path, class: "btn btn-secondary btn-md" %>
-      <%= f.submit submit_label, class: "btn btn-primary btn-md" %>
+    <div class="form-actions">
+      <%= link_to "Cancel", cancel_path, class: "btn btn-secondary btn-md w-full sm:w-auto" %>
+      <%= f.submit submit_label, class: "btn btn-primary btn-md w-full sm:w-auto" %>
     </div>
   <% end %>
 </div>

@@ -21,7 +21,7 @@
               title="Close"
               aria-label="Close"
               class="btn btn-ghost btn-icon-lg shrink-0">
-        <%= close_icon(classes: "h-6 w-6") %>
+        <%= close_icon(classes: "h-5 w-5 sm:h-4 sm:w-4") %>
       </button>
     </header>
 
@@ -55,10 +55,10 @@
       </p>
     <% end %>
 
-    <footer class="flex items-center justify-end border-t border-line pt-3">
+    <footer class="modal-footer">
       <button type="button"
               data-action="click->item-dialog#close"
-              class="btn btn-primary btn-md min-h-12 min-w-24">
+              class="btn btn-primary btn-md w-full">
         Done
       </button>
     </footer>

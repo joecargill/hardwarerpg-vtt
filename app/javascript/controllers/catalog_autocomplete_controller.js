@@ -111,7 +111,7 @@ export default class extends Controller {
 
       const button = document.createElement("button")
       button.type = "button"
-      button.className = "flex w-full min-h-11 cursor-pointer flex-col items-start justify-center gap-0.5 px-3 py-2 text-left transition hover:bg-control-hover"
+      button.className = "flex w-full min-h-11 sm:min-h-9 cursor-pointer flex-col items-start justify-center gap-0.5 px-3 py-2 text-left transition hover:bg-control-hover"
 
       const topRow = document.createElement("div")
       topRow.className = "flex w-full items-baseline justify-between gap-2"

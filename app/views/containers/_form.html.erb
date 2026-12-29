@@ -16,7 +16,7 @@
             title="Close"
             aria-label="Close"
             class="btn btn-ghost btn-icon-lg shrink-0">
-      <%= close_icon(classes: "h-6 w-6") %>
+      <%= close_icon(classes: "h-5 w-5 sm:h-4 sm:w-4") %>
     </button>
   </header>
 
@@ -91,7 +91,7 @@
                   container_form_target: "capacityInput",
                   action: "input->stepper#sync change->stepper#sync"
                 },
-                class: "field-input field-number-stepper h-14 text-center font-mono text-2xl font-bold" %>
+                class: "field-input field-number-stepper h-12 text-center font-mono text-2xl font-bold sm:h-10 sm:text-xl" %>
         </div>
 
         <button type="button"
@@ -106,27 +106,31 @@
       <span class="mt-1.5 block text-center font-mono text-[11px] uppercase tracking-wider text-ink-muted">Slots</span>
     </div>
 
-    <footer class="grid grid-cols-2 gap-3 border-t border-line pt-4">
-      <button type="button"
-              data-action="click->item-dialog#close"
-              class="btn btn-secondary btn-md w-full min-h-12">
-        Cancel
-      </button>
-      <%= f.submit container.persisted? ? "Save Changes" : "Add Container",
-            class: "btn btn-primary btn-md w-full min-h-12" %>
+    <footer class="modal-footer">
+      <div class="modal-footer-row">
+        <button type="button"
+                data-action="click->item-dialog#close"
+                class="btn btn-secondary btn-md w-full">
+          Cancel
+        </button>
+        <%= f.submit container.persisted? ? "Save Changes" : "Add Container",
+              class: "btn btn-primary btn-md w-full" %>
+      </div>
     </footer>
   <% end %>
 
   <% if container.persisted? %>
     <div class="border-t border-line pt-4">
-      <%= button_to "Delete Container",
-            party_container_path(party, container),
+      <%= button_to party_container_path(party, container),
             method: :delete,
             form: {
-              class: "block",
+              class: "block w-full",
               data: { turbo_confirm: "Delete #{container.name}? Any items inside will be moved to Trash." }
             },
-            class: "btn btn-danger-soft btn-md w-full min-h-12" %>
+            class: "btn btn-danger-monochrome btn-md w-full" do %>
+        <%= trash_icon(classes: "h-4 w-4") %>
+        <span>Delete Container</span>
+      <% end %>
     </div>
   <% end %>
 </div>

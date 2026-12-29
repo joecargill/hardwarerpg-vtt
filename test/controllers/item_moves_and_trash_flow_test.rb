@@ -10,15 +10,17 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
     @vial = items(:trashed_vial)
   end
 
-  test "item view shows centered large action buttons in the footer" do
+  test "item view shows full-width move above two-column delete and edit in the footer" do
     rope = @bram.pack.add_item!(name: "Hempen Rope", slot_position: 0)
 
     get item_path(rope), headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_response :success
-    assert_select "footer.sm\\:justify-center" do
-      assert_select "a[href='#{edit_item_move_path(rope)}'][data-turbo-frame='item_editor_frame'][aria-label='Move #{rope.name}'].sm\\:h-24.sm\\:w-24 svg"
-      assert_select "a[href='#{edit_item_path(rope)}'].sm\\:h-24.sm\\:w-24"
-      assert_select "form[action='#{item_trashing_path(rope)}'] button[aria-label='Delete #{rope.name}'].sm\\:h-24.sm\\:w-24"
+    assert_select "footer.modal-footer" do
+      assert_select "a[href='#{edit_item_move_path(rope)}'][data-turbo-frame='item_editor_frame'][aria-label='Move #{rope.name}'].w-full svg"
+      assert_select ".modal-footer-row" do
+        assert_select "form[action='#{item_trashing_path(rope)}'] button.btn-danger-monochrome[aria-label='Delete #{rope.name}'] svg"
+        assert_select "a[href='#{edit_item_path(rope)}'][aria-label='Edit #{rope.name}'] svg"
+      end
     end
   end
 
@@ -46,7 +48,7 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
 
       assert_select "##{ActionView::RecordIdentifier.dom_id(@bram.installed_cyberware, :move_destination)}", count: 0
 
-      assert_select "footer.grid.grid-cols-2" do
+      assert_select "footer.modal-footer > .modal-footer-row" do
         assert_select "button", text: "Cancel"
         assert_select "input[type='submit'][value='Confirm']"
       end
@@ -94,7 +96,7 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
     assert_no_match(/\/\d+\s+installed/, response.body)
     assert_select "form[action='#{character_cyberware_installation_path(@bram)}']" do
       assert_select "input[type='checkbox'][name='item_ids[]']", count: 2
-      assert_select "input[type='submit'][disabled]"
+      assert_select "button[type='submit'][disabled]"
       assert_select "##{ActionView::RecordIdentifier.dom_id(own_implant, :install_option)}"
       assert_select "##{ActionView::RecordIdentifier.dom_id(shared_implant, :install_option)}"
       assert_select "##{ActionView::RecordIdentifier.dom_id(other_implant, :install_option)}", count: 0
@@ -256,7 +258,7 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
         headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_response :success
     assert_select "[role='alert']", text: "Cannot install cyberware when Max CTL is 0."
-    assert_select "input[type='submit'][disabled]"
+    assert_select "button[type='submit'][disabled]"
 
     post character_cyberware_installation_path(@bram),
          params: { item_id: extra_implant.id },

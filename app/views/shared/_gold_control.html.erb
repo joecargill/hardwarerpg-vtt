@@ -8,9 +8,9 @@
           edit_url,
           data: { turbo_frame: "item_editor_frame" },
           title: "Edit #{label} (#{format_exact_creds(holder.gold)})",
-          class: "inline-flex items-baseline font-mono text-base font-bold leading-none text-ink hover:underline hover:decoration-solid hover:decoration-2 hover:underline-offset-4" %>
+          class: "inline-flex items-baseline font-mono text-base font-normal leading-none text-ink hover:underline hover:decoration-solid hover:decoration-2 hover:underline-offset-4" %>
   <% else %>
-    <span class="inline-flex items-baseline font-mono text-base font-bold leading-none text-ink">
+    <span class="inline-flex items-baseline font-mono text-base font-normal leading-none text-ink">
       <%= format_compact_creds(holder.gold) %>
     </span>
   <% end %>

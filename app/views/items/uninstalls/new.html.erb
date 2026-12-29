@@ -22,7 +22,7 @@
               title="Close"
               aria-label="Close"
               class="btn btn-ghost btn-icon-lg shrink-0">
-        <%= close_icon(classes: "h-6 w-6") %>
+        <%= close_icon(classes: "h-5 w-5 sm:h-4 sm:w-4") %>
       </button>
     </header>
 
@@ -44,14 +44,14 @@
                   <% if destination.selectable? %>
                     <label class="block cursor-pointer select-none">
                       <%= radio_button_tag :container_id, container.id, false, required: true, class: "peer sr-only" %>
-                      <span class="flex min-h-12 w-full items-center justify-between gap-3 rounded-inner border border-line bg-surface-well px-4 py-2.5 text-left text-sm text-ink transition hover:border-line-strong peer-checked:border-accent peer-checked:bg-accent peer-checked:text-accent-ink peer-checked:hover:border-accent peer-checked:hover:text-accent-ink peer-focus-visible:outline-2 peer-focus-visible:outline-accent">
+                      <span class="choice-row text-sm">
                         <span class="font-medium"><%= name %></span>
                         <span class="font-mono text-xs opacity-75"><%= usage %></span>
                       </span>
                     </label>
                   <% else %>
                     <div aria-disabled="true"
-                         class="flex min-h-12 w-full cursor-not-allowed items-center justify-between gap-3 px-4 py-2.5 text-sm text-ink-subtle opacity-70">
+                         class="choice-row choice-row-disabled text-sm">
                       <span class="font-medium"><%= name %></span>
                       <span class="flex items-center gap-2">
                         <span class="font-mono text-xs"><%= usage %></span>
@@ -66,15 +66,20 @@
         <% end %>
       </div>
 
-      <footer class="grid grid-cols-2 gap-3 border-t border-line pt-4">
-        <button type="button"
-                data-action="click->item-dialog#close"
-                class="btn btn-secondary btn-md w-full min-h-12">
-          Cancel
-        </button>
-        <%= submit_tag "Uninstall",
-              disabled: !has_selectable,
-              class: "btn btn-primary btn-md w-full min-h-12" %>
+      <footer class="modal-footer">
+        <div class="modal-footer-row">
+          <button type="button"
+                  data-action="click->item-dialog#close"
+                  class="btn btn-secondary btn-md w-full">
+            Cancel
+          </button>
+          <%= button_tag type: :submit,
+                disabled: !has_selectable,
+                class: "btn btn-primary btn-md w-full" do %>
+            <%= uninstall_cyberware_icon(classes: "h-4 w-4") %>
+            <span>Uninstall</span>
+          <% end %>
+        </div>
       </footer>
     <% end %>
   </div>

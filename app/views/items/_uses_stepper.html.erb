@@ -9,7 +9,7 @@
         form: { class: "inline-flex", data: { keep_dialog_open: "true" } },
         class: "btn btn-secondary btn-stepper-lg" %>
   <div class="select-none text-center">
-    <span class="font-mono text-xl font-bold" title="<%= item.uses_label %> uses"><%= item.uses_label %> uses</span>
+    <span class="font-mono text-xl font-bold sm:text-lg" title="<%= item.uses_label %> uses"><%= item.uses_label %> uses</span>
   </div>
   <%= button_to "+", item_uses_path(item),
         method: :patch,

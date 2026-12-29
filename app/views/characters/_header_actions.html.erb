@@ -4,19 +4,19 @@
     <% if character.manageable_by?(Current.user) %>
       <%= link_to new_character_recovery_path(character),
             data: { turbo_frame: "item_editor_frame" },
-            class: "btn btn-secondary btn-sm flex-1 sm:flex-none whitespace-nowrap" do %>
-        <%= healing_icon(classes: "h-3.5 w-3.5") %>
+            class: "btn btn-secondary btn-md flex-1 sm:flex-none whitespace-nowrap" do %>
+        <%= healing_icon(classes: "h-4 w-4") %>
         <span>Healing</span>
       <% end %>
-      <%= link_to edit_character_path(character), class: "btn btn-secondary btn-sm flex-1 sm:flex-none whitespace-nowrap" do %>
-        <%= edit_icon(classes: "h-3.5 w-3.5") %>
+      <%= link_to edit_character_path(character), class: "btn btn-secondary btn-md flex-1 sm:flex-none whitespace-nowrap" do %>
+        <%= edit_icon(classes: "h-4 w-4") %>
         <span>Edit</span>
       <% end %>
     <% end %>
     <% if character.unassigned? && membership&.player? %>
       <%= button_to "Adopt Character", character_assignment_path(character), method: :post,
             form: { class: "flex-1 sm:flex-none" },
-            class: "btn btn-primary btn-sm w-full whitespace-nowrap" %>
+            class: "btn btn-primary btn-md w-full whitespace-nowrap" %>
     <% end %>
   </div>
 <% else %>
