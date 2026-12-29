@@ -3,9 +3,9 @@
 <section id="<%= dom_id(character) %>"
          data-drop-kind="container"
          data-container-id="<%= character.pack.id %>"
-         class="panel panel-edge flex flex-col">
+         class="<%= show_identity ? 'panel panel-edge' : 'panel-module' %> flex flex-col">
   <%# Character Header %>
-  <header class="panel-header space-y-3">
+  <header class="<%= show_identity ? 'panel-header space-y-3' : 'shrink-0' %>">
     <% if show_identity %>
       <div class="flex items-center justify-between gap-3">
         <div class="flex min-w-0 items-center gap-2.5">
@@ -35,9 +35,7 @@
           </div>
         <% end %>
       </div>
-    <% end %>
 
-    <% if show_identity %>
       <div class="@container border-t border-line pt-2.5">
         <div class="grid grid-cols-6 gap-1.5 text-center font-mono text-xs">
           <% Character::Stats::STATS.each do |stat| %>
@@ -66,54 +64,76 @@
           </div>
         </div>
       </div>
+
+      <div class="flex min-h-10 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 sm:min-h-8 border-t border-line pt-3">
+        <span class="inline-flex items-baseline gap-1.5 text-base font-bold leading-none text-ink">
+          <span class="font-sans font-bold leading-none">Inventory</span>
+          <span class="font-mono text-sm font-semibold leading-none text-ink-muted">(<%= character.occupied_slot_count %>/<%= character.capacity %>)</span>
+        </span>
+
+        <%= render "shared/gold_control",
+              holder: character,
+              edit_url: edit_character_gold_path(character),
+              label: "Creds",
+              editable: can_manage %>
+      </div>
+    <% else %>
+      <div class="panel-module-bar flex min-h-10 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 sm:min-h-8">
+        <span class="inline-flex items-baseline gap-1.5 leading-none">
+          <span class="panel-module-title">Inventory</span>
+          <span class="panel-module-meta">(<%= character.occupied_slot_count %>/<%= character.capacity %>)</span>
+        </span>
+
+        <%= render "shared/gold_control",
+              holder: character,
+              edit_url: edit_character_gold_path(character),
+              label: "Creds",
+              editable: can_manage,
+              inverted: true %>
+      </div>
     <% end %>
 
-    <div class="flex min-h-10 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 sm:min-h-8 <%= 'border-t border-line pt-3' if show_identity %>">
-      <span class="inline-flex items-baseline gap-1.5 text-base font-bold leading-none text-ink">
-        <span class="font-sans font-bold leading-none">Inventory</span>
-        <span class="font-mono text-sm font-semibold leading-none text-ink-muted">(<%= character.occupied_slot_count %>/<%= character.capacity %>)</span>
-      </span>
-
-      <%= render "shared/gold_control",
-            holder: character,
-            edit_url: edit_character_gold_path(character),
-            label: "Creds",
-            editable: can_manage %>
-    </div>
-
     <% if can_manage %>
-      <div class="grid <%= show_trash ? 'grid-cols-2' : 'grid-cols-1' %> gap-2">
-        <% if character.inventory_full? %>
-          <button type="button"
-                  disabled
-                  title="Pack is full"
-                  aria-label="Add Condition (Pack is full)"
-                  class="btn btn-secondary btn-md w-full whitespace-nowrap">
-            + Condition
-          </button>
-        <% else %>
-          <%= link_to "+ Condition",
-                new_character_condition_path(character),
-                data: { turbo_frame: "item_editor_frame" },
-                title: "Add Condition",
-                "aria-label": "Add Condition",
-                class: "btn btn-secondary btn-md w-full whitespace-nowrap" %>
-        <% end %>
-
-        <% if show_trash %>
-          <%= link_to party_trash_path(character.party, character_id: character.id),
-                data: { turbo_frame: "item_editor_frame" },
-                class: "btn btn-secondary btn-md w-full whitespace-nowrap" do %>
-            <%= trash_icon(classes: "h-4 w-4 shrink-0") %>
-            <span>Trash<%= " (#{trashed_count.to_i})" if trashed_count.to_i > 0 %></span>
+      <% action_buttons = capture do %>
+        <div class="grid <%= show_trash ? 'grid-cols-2' : 'grid-cols-1' %> gap-2">
+          <% if character.inventory_full? %>
+            <button type="button"
+                    disabled
+                    title="Pack is full"
+                    aria-label="Add Condition (Pack is full)"
+                    class="btn btn-secondary btn-md w-full whitespace-nowrap">
+              + Condition
+            </button>
+          <% else %>
+            <%= link_to "+ Condition",
+                  new_character_condition_path(character),
+                  data: { turbo_frame: "item_editor_frame" },
+                  title: "Add Condition",
+                  "aria-label": "Add Condition",
+                  class: "btn btn-secondary btn-md w-full whitespace-nowrap" %>
           <% end %>
-        <% end %>
-      </div>
+
+          <% if show_trash %>
+            <%= link_to party_trash_path(character.party, character_id: character.id),
+                  data: { turbo_frame: "item_editor_frame" },
+                  class: "btn btn-secondary btn-md w-full whitespace-nowrap" do %>
+              <%= trash_icon(classes: "h-4 w-4 shrink-0") %>
+              <span>Trash<%= " (#{trashed_count.to_i})" if trashed_count.to_i > 0 %></span>
+            <% end %>
+          <% end %>
+        </div>
+      <% end %>
+
+      <% if show_identity %>
+        <%= action_buttons %>
+      <% else %>
+        <div class="panel-module-actions"><%= action_buttons %></div>
+      <% end %>
     <% end %>
   </header>
 
   <%# 10-Slot Inventory Grid %>
-  <div class="grid grid-flow-dense grid-cols-2 gap-1.5 px-2 py-3 sm:gap-2 sm:p-4">
+  <div class="grid grid-flow-dense grid-cols-2 gap-1.5 <%= show_identity ? 'px-2' : 'px-2.5' %> py-3 sm:gap-2 sm:p-4">
     <% character.slots.each do |slot| %>
       <%= render "containers/slot", container: character.pack, slot: slot, manageable: can_manage %>
     <% end %>

@@ -181,36 +181,47 @@
       <h2 class="section-title">Stat Tiles &amp; Inventory Slots</h2>
     </header>
     <div class="space-y-4 p-4">
-      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <div class="stat-tile">
-          <span class="kicker">BOD</span>
-          <div class="mt-2 font-mono">
-            <span class="text-xl font-bold text-ink">12</span>
-            <span class="text-xs text-ink-subtle">/ 14</span>
+      <div class="stat-module">
+        <div class="stat-module-heading">Attributes</div>
+        <div class="stat-module-grid">
+          <% [
+               [ "AGL", "11", "11" ],
+               [ "BOD", "14", "14" ],
+               [ "CTL", "9", "12" ],
+               [ "Stamina", "4", "6" ]
+             ].each do |label, val, max_val| %>
+            <div class="stat-tile stat-module-tile">
+              <span class="font-sans text-base font-bold uppercase tracking-wider text-ink"><%= label %></span>
+              <div class="mt-2 flex min-h-10 items-center gap-2 sm:min-h-7">
+                <button type="button" class="btn btn-secondary btn-stepper" aria-label="Decrease <%= label %>">−</button>
+                <div class="min-w-[2.25rem] text-center font-mono">
+                  <span class="text-2xl font-bold leading-none text-ink"><%= val %></span>
+                </div>
+                <button type="button" class="btn btn-secondary btn-stepper" aria-label="Increase <%= label %>">+</button>
+              </div>
+              <div class="mt-1.5 font-mono text-xs uppercase tracking-wider text-ink-muted">
+                <span>Max <%= max_val %></span>
+              </div>
+            </div>
+          <% end %>
+
+          <div class="stat-module-defenses">
+            <div class="stat-tile stat-module-tile stat-module-defense">
+              <span class="inline-flex items-center gap-1 font-mono text-xs font-bold uppercase tracking-widest text-armor-ink">
+                <%= shield_icon(classes: "h-3.5 w-3.5") %>
+                <span>Armor</span>
+              </span>
+              <span class="font-mono text-lg font-bold leading-none text-ink">2</span>
+            </div>
+
+            <div class="stat-tile stat-module-tile stat-module-defense">
+              <span class="inline-flex items-center gap-1 font-mono text-xs font-bold uppercase tracking-widest text-buffer-ink">
+                <%= buffer_icon(classes: "h-3.5 w-3.5") %>
+                <span>Buffer</span>
+              </span>
+              <span class="font-mono text-lg font-bold leading-none text-ink">1</span>
+            </div>
           </div>
-          <span class="mt-1.5 font-mono text-[10px] uppercase tracking-wider text-ink-subtle">Base 14</span>
-        </div>
-        <div class="stat-tile">
-          <span class="inline-flex items-center gap-1 font-mono text-xs font-bold uppercase tracking-widest text-armor-ink">
-            <%= shield_icon(classes: "h-3.5 w-3.5") %>
-            <span>Armor</span>
-          </span>
-          <div class="mt-2 font-mono">
-            <span class="text-xl font-bold text-ink">2</span>
-            <span class="text-xs text-ink-subtle">/ 3</span>
-          </div>
-          <span class="mt-1.5 font-mono text-[10px] uppercase tracking-wider text-ink-subtle">From Gear</span>
-        </div>
-        <div class="stat-tile">
-          <span class="inline-flex items-center gap-1 font-mono text-xs font-bold uppercase tracking-widest text-buffer-ink">
-            <%= buffer_icon(classes: "h-3.5 w-3.5") %>
-            <span>Buffer</span>
-          </span>
-          <div class="mt-2 font-mono">
-            <span class="text-xl font-bold text-ink">1</span>
-            <span class="text-xs text-ink-subtle">/ 3</span>
-          </div>
-          <span class="mt-1.5 font-mono text-[10px] uppercase tracking-wider text-ink-subtle">From Gear</span>
         </div>
       </div>
 

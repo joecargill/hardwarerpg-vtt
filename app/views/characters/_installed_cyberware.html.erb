@@ -9,34 +9,36 @@
            data-container-id="<%= cyberware_container.id %>"
            data-owner-pack-id="<%= character.pack.id %>"
            data-cyberware-manageable="<%= can_manage_cyberware %>"
-           class="panel panel-edge relative flex flex-col overflow-hidden transition-all lg:absolute lg:inset-0">
+           class="panel-module relative flex flex-col overflow-hidden transition-all lg:absolute lg:inset-0">
     <div data-controller="scroll-fade" class="cyberware-drop-contents flex min-h-0 flex-1 flex-col transition duration-150">
-      <header class="panel-header shrink-0 space-y-3">
-        <div class="flex min-h-10 flex-wrap items-center justify-between gap-3 sm:min-h-8">
+      <header class="shrink-0">
+        <div class="panel-module-bar flex min-h-10 flex-wrap items-center justify-between gap-3 sm:min-h-8">
           <div class="flex flex-wrap items-baseline gap-1.5 leading-none">
-            <h2 class="font-sans text-base font-bold leading-none text-ink">Cyberware</h2>
-            <span class="font-mono text-sm font-semibold leading-none text-ink-muted">
+            <h2 class="panel-module-title">Cyberware</h2>
+            <span class="panel-module-meta">
               <%= installed_count %> installed
             </span>
           </div>
         </div>
 
         <% if can_manage_cyberware %>
-          <%= link_to new_character_cyberware_installation_path(character),
-                data: { turbo_frame: "item_editor_frame" },
-                title: "Install cyberware",
-                "aria-label": "Install cyberware",
-                class: "btn btn-secondary btn-md w-full whitespace-nowrap" do %>
-            <%= install_cyberware_icon(classes: "h-4 w-4") %>
-            <span>Install</span>
-          <% end %>
+          <div class="panel-module-actions">
+            <%= link_to new_character_cyberware_installation_path(character),
+                  data: { turbo_frame: "item_editor_frame" },
+                  title: "Install cyberware",
+                  "aria-label": "Install cyberware",
+                  class: "btn btn-secondary btn-md w-full whitespace-nowrap" do %>
+              <%= install_cyberware_icon(classes: "h-4 w-4") %>
+              <span>Install</span>
+            <% end %>
+          </div>
         <% end %>
       </header>
 
       <div class="relative lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
         <div data-scroll-fade-target="content"
              data-action="scroll->scroll-fade#sync"
-             class="scroll-fade overflow-panel-content max-h-[20rem] overflow-y-hidden px-2 py-3 sm:max-h-[20.75rem] sm:p-4 lg:max-h-none lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+             class="scroll-fade overflow-panel-content max-h-[20rem] overflow-y-hidden px-2.5 py-3 sm:max-h-[20.75rem] sm:p-4 lg:max-h-none lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
         <% if installed_items.any? %>
           <div class="grid grid-cols-2 gap-1.5 sm:gap-2 lg:grid-cols-1">
             <% installed_items.each do |item| %>

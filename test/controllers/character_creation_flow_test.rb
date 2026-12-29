@@ -149,14 +149,17 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
 
     follow_redirect!
     assert_response :success
-    assert_select "section#traits_character_#{kira.id}:not(.panel)" do
-      assert_select "h2", text: "Traits"
+    assert_select "section#traits_character_#{kira.id}.panel-module" do
+      assert_select "h2.panel-module-title", text: "Traits"
       assert_select "p", text: "27 years old. Has a lanky physique, tattooed skin, and braided hair. Face is sharp, speech is precise. Wears frayed clothing. Cautious, but nervous."
       assert_select "p strong", count: 9
     end
-    assert_select "section#bonds_character_#{kira.id}:not(.panel)" do
-      assert_select "h2", text: "Bonds"
+    assert_select "section#bonds_character_#{kira.id}.panel-module" do
+      assert_select "h2.panel-module-title", text: "Bonds"
       assert_select "ul li", text: "Owes a favor to Fixer Rook."
+    end
+    assert_select "section#scars_character_#{kira.id}.panel-module" do
+      assert_select "h2.panel-module-title", text: "Scars"
     end
   end
 
