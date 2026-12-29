@@ -153,11 +153,11 @@
              data-action="scroll->scroll-fade#sync"
              class="scroll-fade overflow-panel-content max-h-72 overflow-y-hidden px-3 py-3 sm:p-4 lg:overflow-y-auto lg:overscroll-contain">
           <% if @character.scars.any? %>
-            <% scar_number_width = @character.scars.size >= 10 ? "min-w-6" : "min-w-4" %>
+            <% scar_count = @character.scars.size %>
             <ol role="list" class="space-y-2">
               <% @character.scars.each_with_index do |scar, index| %>
                 <li class="flex items-start gap-2 text-sm text-ink">
-                  <span aria-hidden="true" class="<%= scar_number_width %> shrink-0 text-right font-mono text-xs leading-5 text-ink-muted select-none"><%= index + 1 %>.</span>
+                  <span aria-hidden="true" class="shrink-0 font-mono text-xs leading-5 text-ink-muted select-none"><%= formatted_scar_number(index + 1, total: scar_count) %></span>
                   <%= scar.strain? ? strain_icon(classes: "mt-[3px] h-3.5 w-3.5 shrink-0 text-ink-muted") : wound_icon(classes: "mt-[3px] h-3.5 w-3.5 shrink-0 text-ink-muted") %>
                   <span class="min-w-0">
                     <%= scar.description %><% if scar.stat_gain_label.present? %> <span class="font-mono text-xs text-ink-muted">(<%= scar.stat_gain_label %>)</span><% end %>
