@@ -95,4 +95,34 @@ class ScarTest < ActiveSupport::TestCase
       @bram.destroy!
     end
   end
+
+  test "scars are ordered chronologically by created_at then id" do
+    t1 = 3.days.ago
+    t2 = 2.days.ago
+    t3 = 1.day.ago
+
+    @bram.scars.create!(condition_kind: "wound", condition_source: "gunshot", description: "Gunshot: Third", created_at: t3)
+    @bram.scars.create!(condition_kind: "wound", condition_source: "cutting", description: "Cutting: First", created_at: t1)
+    @bram.scars.create!(condition_kind: "strain", condition_source: "stress", description: "Stress: Second", created_at: t2)
+
+    assert_equal [
+      "Cutting: First",
+      "Stress: Second",
+      "Gunshot: Third"
+    ], @bram.scars.reload.pluck(:description)
+  end
+
+  test "multi-condition recovery logs scars in completion order regardless of pack slot order" do
+    # Add a higher-severity wound first (slot 1, takes 42 days at home) and a lower-severity strain second (slot 2, takes 14 days at home).
+    # Even if the wound sits in an earlier slot, the faster-healing strain completes first and must be logged first.
+    @bram.add_condition!(:wound, value: 6, source: "cutting")
+    @bram.add_condition!(:strain, value: 2)
+
+    @bram.recover!(days: 42, treatment: "home", rng: FixedRng.new(1, 1, 1))
+
+    assert_equal [
+      "Stress: Hypersensitivity",
+      "Cutting: Severed muscle"
+    ], @bram.scars.reload.pluck(:description)
+  end
 end
