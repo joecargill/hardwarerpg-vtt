@@ -184,13 +184,14 @@
       <div class="stat-strip">
         <div class="stat-hex-group">
           <% [
-               [ "AGL", "11", "11", "wide-top" ],
-               [ "BOD", "14", "14", "wide-bottom" ],
-               [ "CTL", "9", "12", "wide-top" ],
-               [ "Stamina", "4", "6", "wide-bottom" ]
-             ].each do |label, val, max_val, orientation| %>
+               [ "AGL", "11", "11", "wide-top", "wide-top" ],
+               [ "BOD", "14", "14", "wide-bottom", "wide-bottom" ],
+               [ "CTL", "9", "12", "wide-bottom", "wide-top" ],
+               [ "Stamina", "4", "6", "wide-top", "wide-bottom" ]
+             ].each do |label, val, max_val, mobile_orient, desktop_orient| %>
             <div class="stat-hex"
-                 data-hex-orientation="<%= orientation %>">
+                 data-hex-mobile="<%= mobile_orient %>"
+                 data-hex-desktop="<%= desktop_orient %>">
               <%= stat_hex_frame_svg %>
               <div class="stat-hex-content">
                 <span class="font-sans text-base font-bold uppercase leading-tight tracking-wider text-ink"><%= label %></span>
@@ -209,7 +210,8 @@
           <% end %>
 
           <div class="stat-hex stat-hex-narrow"
-               data-hex-orientation="wide-top">
+               data-hex-mobile="wide-top"
+               data-hex-desktop="wide-top">
             <%= stat_hex_frame_svg(classes: "stat-hex-frame stat-hex-frame-wide") %>
             <%= stat_hex_narrow_frame_svg(classes: "stat-hex-frame stat-hex-frame-narrow") %>
             <div class="stat-hex-content">
@@ -222,7 +224,8 @@
           </div>
 
           <div class="stat-hex stat-hex-narrow"
-               data-hex-orientation="wide-bottom">
+               data-hex-mobile="wide-bottom"
+               data-hex-desktop="wide-bottom">
             <%= stat_hex_frame_svg(classes: "stat-hex-frame stat-hex-frame-wide") %>
             <%= stat_hex_narrow_frame_svg(classes: "stat-hex-frame stat-hex-frame-narrow") %>
             <div class="stat-hex-content">

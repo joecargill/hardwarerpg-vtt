@@ -1,22 +1,23 @@
 <%# locals: (character:) %>
 <% can_manage = character.manageable_by?(Current.user) %>
 <% hex_orientations = {
-     "agility" => "wide-top",
-     "body" => "wide-bottom",
-     "control" => "wide-top",
-     "stamina" => "wide-bottom"
+     "agility" => [ "wide-top", "wide-top" ],
+     "body" => [ "wide-bottom", "wide-bottom" ],
+     "control" => [ "wide-bottom", "wide-top" ],
+     "stamina" => [ "wide-top", "wide-bottom" ]
    } %>
 <section id="<%= dom_id(character, :stats) %>"
          aria-label="Attributes, Stamina, Armor, and Buffer"
          class="stat-strip">
   <div class="stat-hex-group">
-    <% hex_orientations.each do |stat, orientation| %>
+    <% hex_orientations.each do |stat, (mobile_orientation, desktop_orientation)| %>
       <% current = character.effective_stat(stat) %>
       <% maximum = character.max_stat(stat) %>
       <% stamina_locked = stat == "stamina" && character.inventory_full? %>
       <div id="<%= dom_id(character, stat) %>"
            class="stat-hex"
-           data-hex-orientation="<%= orientation %>">
+           data-hex-mobile="<%= mobile_orientation %>"
+           data-hex-desktop="<%= desktop_orientation %>">
         <%= stat_hex_frame_svg %>
 
         <div class="stat-hex-content">
@@ -59,7 +60,8 @@
 
     <div id="<%= dom_id(character, :armor) %>"
          class="stat-hex stat-hex-narrow"
-         data-hex-orientation="wide-top">
+         data-hex-mobile="wide-top"
+         data-hex-desktop="wide-top">
       <%= stat_hex_frame_svg(classes: "stat-hex-frame stat-hex-frame-wide") %>
       <%= stat_hex_narrow_frame_svg(classes: "stat-hex-frame stat-hex-frame-narrow") %>
 
@@ -74,7 +76,8 @@
 
     <div id="<%= dom_id(character, :buffer) %>"
          class="stat-hex stat-hex-narrow"
-         data-hex-orientation="wide-bottom">
+         data-hex-mobile="wide-bottom"
+         data-hex-desktop="wide-bottom">
       <%= stat_hex_frame_svg(classes: "stat-hex-frame stat-hex-frame-wide") %>
       <%= stat_hex_narrow_frame_svg(classes: "stat-hex-frame stat-hex-frame-narrow") %>
 
