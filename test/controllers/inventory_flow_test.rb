@@ -272,11 +272,12 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
       "agility_character_#{@bram.id}",
       "body_character_#{@bram.id}",
       "control_character_#{@bram.id}",
-      "stamina_character_#{@bram.id}"
+      "stamina_character_#{@bram.id}",
+      "armor_character_#{@bram.id}",
+      "buffer_character_#{@bram.id}"
     ], hex_tiles.map { |el| el["id"] }
-    assert_equal %w[ wide-top wide-bottom wide-bottom wide-top ], hex_tiles.map { |el| el["data-hex-mobile"] }
-    assert_equal %w[ wide-top wide-bottom wide-top wide-bottom ], hex_tiles.map { |el| el["data-hex-desktop"] }
-    assert_select "#stats_character_#{@bram.id} .stat-hex svg.stat-hex-frame polygon", count: 4
+    assert_equal %w[ wide-top wide-bottom wide-top wide-bottom wide-top wide-bottom ], hex_tiles.map { |el| el["data-hex-orientation"] }
+    assert_select "#stats_character_#{@bram.id} .stat-hex svg.stat-hex-frame polygon", count: 8
     assert_select "#agility_character_#{@bram.id} span.font-sans.text-base", text: "AGL"
     assert_select "#agility_character_#{@bram.id} [data-stat-current]", text: "11"
     assert_select "#agility_character_#{@bram.id}", text: /Max 11/
@@ -289,8 +290,8 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_select "#stamina_character_#{@bram.id} span.font-sans.text-base", text: "Stamina"
     assert_select "#stamina_character_#{@bram.id} [data-stat-current]", text: @bram.stamina.to_s
     assert_select "#stamina_character_#{@bram.id}", text: /Max #{@bram.stamina_max}/
-    assert_select "#stats_character_#{@bram.id} .stat-tile.flex-row.md\\:flex-col #armor_character_#{@bram.id}.justify-center.gap-3", text: /0/
-    assert_select "#stats_character_#{@bram.id} .stat-tile.flex-row.md\\:flex-col #buffer_character_#{@bram.id}.justify-center.gap-3", text: /0/
+    assert_select "#stats_character_#{@bram.id} #armor_character_#{@bram.id}.stat-hex-narrow", text: /0/
+    assert_select "#stats_character_#{@bram.id} #buffer_character_#{@bram.id}.stat-hex-narrow", text: /0/
     assert_select "#character_#{@bram.id} header .justify-between" do
       assert_select "span", text: /Inventory/
       assert_select "span", text: "(0/10)"

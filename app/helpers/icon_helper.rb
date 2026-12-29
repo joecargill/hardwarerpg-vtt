@@ -299,16 +299,30 @@ module IconHelper
     end
   end
 
-  def stat_hex_frame_svg
+  def stat_hex_frame_svg(classes: "stat-hex-frame")
     tag.svg(
-      class: "stat-hex-frame",
+      class: classes,
       viewBox: "0 0 200 100",
       preserveAspectRatio: "none",
       aria: { hidden: true }
     ) do
       tag.polygon(
         class: "stat-hex-polygon",
-        points: "14,0.5 186,0.5 199.5,12 199.5,34 160,99.5 40,99.5 0.5,34 0.5,12"
+        points: "14,1 186,1 199,12 199,34 160,99 40,99 1,34 1,12"
+      )
+    end
+  end
+
+  def stat_hex_narrow_frame_svg(classes: "stat-hex-frame")
+    tag.svg(
+      class: classes,
+      viewBox: "0 0 120 100",
+      preserveAspectRatio: "none",
+      aria: { hidden: true }
+    ) do
+      tag.polygon(
+        class: "stat-hex-polygon",
+        points: "14,1 106,1 119,12 119,34 80,99 40,99 1,34 1,12"
       )
     end
   end
