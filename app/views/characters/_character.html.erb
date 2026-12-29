@@ -88,7 +88,7 @@
                   disabled
                   title="Pack is full"
                   aria-label="Add Condition (Pack is full)"
-                  class="btn btn-secondary btn-sm w-full min-h-10 whitespace-nowrap">
+                  class="btn btn-secondary btn-md w-full whitespace-nowrap">
             + Condition
           </button>
         <% else %>
@@ -97,14 +97,14 @@
                 data: { turbo_frame: "item_editor_frame" },
                 title: "Add Condition",
                 "aria-label": "Add Condition",
-                class: "btn btn-secondary btn-sm w-full min-h-10 whitespace-nowrap" %>
+                class: "btn btn-secondary btn-md w-full whitespace-nowrap" %>
         <% end %>
 
         <% if show_trash %>
           <%= link_to party_trash_path(character.party, character_id: character.id),
                 data: { turbo_frame: "item_editor_frame" },
-                class: "btn btn-secondary btn-sm w-full min-h-10 whitespace-nowrap" do %>
-            <%= trash_icon(classes: "h-3.5 w-3.5 shrink-0") %>
+                class: "btn btn-secondary btn-md w-full whitespace-nowrap" do %>
+            <%= trash_icon(classes: "h-4 w-4 shrink-0") %>
             <span>Trash<%= " (#{trashed_count.to_i})" if trashed_count.to_i > 0 %></span>
           <% end %>
         <% end %>

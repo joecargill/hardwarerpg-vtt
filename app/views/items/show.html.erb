@@ -27,7 +27,7 @@
               title="Close"
               aria-label="Close"
               class="btn btn-ghost btn-icon-lg shrink-0">
-        <%= close_icon(classes: "h-6 w-6") %>
+        <%= close_icon(classes: "h-5 w-5 sm:h-4 sm:w-4") %>
       </button>
     </header>
 
@@ -134,63 +134,73 @@
     </div>
 
     <% if @item.trashed? %>
-      <footer class="flex items-center justify-center border-t border-line pt-4">
+      <footer class="modal-footer">
         <% if @context_character.present? && @context_character.manageable_by?(Current.user) %>
-          <%= button_to "Take item",
-                item_trashing_path(@item),
+          <%= button_to item_trashing_path(@item),
                 method: :delete,
                 params: { character_id: @context_character.id },
                 form: { class: "w-full" },
                 title: "Take #{@item.name}",
                 "aria-label": "Take #{@item.name}",
-                class: "btn btn-primary btn-md w-full min-h-12" %>
+                class: "btn btn-primary btn-md w-full" do %>
+            <%= trash_restore_icon(classes: "h-4 w-4") %>
+            <span>Take item</span>
+          <% end %>
         <% else %>
-          <%= link_to "Restore",
-                edit_item_move_path(@item),
+          <%= link_to edit_item_move_path(@item),
                 data: { turbo_frame: "item_editor_frame" },
                 title: "Restore #{@item.name}",
                 "aria-label": "Restore #{@item.name}",
-                class: "btn btn-primary btn-md w-full min-h-12" %>
+                class: "btn btn-primary btn-md w-full" do %>
+            <%= trash_restore_icon(classes: "h-4 w-4") %>
+            <span>Restore</span>
+          <% end %>
         <% end %>
       </footer>
     <% elsif can_manage %>
       <% show_uninstall = @item.installed_cyberware? && @item.container.owner.manageable_by?(Current.user) %>
       <% show_move = !@item.installed_cyberware? %>
-      <footer class="grid <%= (show_uninstall || show_move) ? 'grid-cols-3' : 'grid-cols-2' %> gap-3 border-t border-line pt-4 sm:flex sm:items-center sm:justify-center sm:gap-4">
-        <%= button_to item_trashing_path(@item),
-              method: :post,
-              form: { class: "block w-full sm:w-auto" },
-              title: "Delete #{@item.name}",
-              "aria-label": "Delete #{@item.name}",
-              class: "btn btn-danger-monochrome w-full aspect-square sm:h-24 sm:w-24 sm:aspect-auto p-0" do %>
-          <%= trash_icon(classes: "h-8 w-8") %>
-        <% end %>
-
+      <footer class="modal-footer">
         <% if show_uninstall %>
           <%= link_to new_item_uninstall_path(@item),
                 data: { turbo_frame: "item_editor_frame" },
                 title: "Uninstall #{@item.name}",
                 "aria-label": "Uninstall #{@item.name}",
-                class: "btn btn-armor w-full aspect-square sm:h-24 sm:w-24 sm:aspect-auto p-0" do %>
-            <%= uninstall_cyberware_icon(classes: "h-8 w-8") %>
+                class: "btn btn-armor btn-md w-full" do %>
+            <%= uninstall_cyberware_icon(classes: "h-4 w-4") %>
+            <span>Uninstall</span>
           <% end %>
         <% elsif show_move %>
           <%= link_to edit_item_move_path(@item),
                 data: { turbo_frame: "item_editor_frame" },
                 title: "Move #{@item.name}",
                 "aria-label": "Move #{@item.name}",
-                class: "btn btn-armor w-full aspect-square sm:h-24 sm:w-24 sm:aspect-auto p-0" do %>
-            <%= move_icon(classes: "h-8 w-8") %>
+                class: "btn btn-armor btn-md w-full" do %>
+            <%= move_icon(classes: "h-4 w-4") %>
+            <span>Move</span>
           <% end %>
         <% end %>
 
-        <%= link_to edit_item_path(@item),
-              data: { turbo_frame: "item_editor_frame" },
-              title: "Edit #{@item.name}",
-              "aria-label": "Edit #{@item.name}",
-              class: "btn btn-secondary w-full aspect-square sm:h-24 sm:w-24 sm:aspect-auto p-0" do %>
-          <%= edit_icon(classes: "h-8 w-8") %>
-        <% end %>
+        <div class="modal-footer-row">
+          <%= button_to item_trashing_path(@item),
+                method: :post,
+                form: { class: "block w-full" },
+                title: "Delete #{@item.name}",
+                "aria-label": "Delete #{@item.name}",
+                class: "btn btn-danger-monochrome btn-md w-full" do %>
+            <%= trash_icon(classes: "h-4 w-4") %>
+            <span>Delete</span>
+          <% end %>
+
+          <%= link_to edit_item_path(@item),
+                data: { turbo_frame: "item_editor_frame" },
+                title: "Edit #{@item.name}",
+                "aria-label": "Edit #{@item.name}",
+                class: "btn btn-secondary btn-md w-full" do %>
+            <%= edit_icon(classes: "h-4 w-4") %>
+            <span>Edit</span>
+          <% end %>
+        </div>
       </footer>
     <% end %>
   </div>

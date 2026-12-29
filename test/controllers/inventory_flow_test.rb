@@ -188,7 +188,7 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
       assert_select "input[type='number'][name='container[capacity]']"
       assert_select "button[type='button'][data-action='click->stepper#decrement']"
       assert_select "button[type='button'][data-action='click->stepper#increment']"
-      assert_select "footer.grid.grid-cols-2:not(.sm\\:flex)" do
+      assert_select "footer.modal-footer > .modal-footer-row" do
         assert_select "button.w-full", text: "Cancel"
         assert_select "input[type='submit'][value='Add Container'].w-full"
       end
@@ -341,7 +341,7 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
       assert_select "h2", text: "Add Condition"
       assert_select "input[type='radio'][name='kind']", count: 3
       assert_select "input[type='radio'][name='kind'][value='wound'][checked]"
-      assert_select "span.peer-checked\\:hover\\:text-accent-ink", minimum: 6
+      assert_select "span.choice-pill", minimum: 6
       assert_select "input[type='submit'][value='Add']"
       assert_select "[data-condition-form-tables-value]" do |elements|
         tables = JSON.parse(elements.first["data-condition-form-tables-value"])
@@ -664,7 +664,7 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame#item_editor_frame" do
       assert_select "[data-item-dialog-content].item-form-dialog" do
         assert_select "form .item-form-scroll"
-        assert_select "form > footer.grid.grid-cols-2" do
+        assert_select "form > footer.modal-footer > .modal-footer-row" do
           assert_select "button", text: "Cancel"
           assert_select "input[type='submit'][value='Save Changes']"
         end

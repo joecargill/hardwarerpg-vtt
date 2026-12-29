@@ -220,24 +220,24 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
     assert_selector "dialog#item_editor_dialog[open]"
 
     within("dialog#item_editor_dialog") do
-      assert_selector "input[type='submit'][disabled]"
+      assert_selector "button[type='submit'][disabled]"
 
       find("label", text: "Optic Implant").click
-      assert_selector "input[type='submit']:not([disabled])[value='Install']"
+      assert_selector "button[type='submit']:not([disabled])", text: "Install"
       assert_selector "[data-cyberware-install-target='selectionSummary']", text: "Installing 1 cyberware (Max CTL → 1)"
 
       find("label", text: "Pain Editor").click
-      assert_selector "input[type='submit']:not([disabled])[value='Install']"
+      assert_selector "button[type='submit']:not([disabled])", text: "Install"
       assert_selector "[data-cyberware-install-target='selectionSummary']", text: "Installing 2 cyberware (Max CTL → 0)"
       assert_selector "input#install_cyberware_item_#{implant_c.id}[disabled]", visible: :all
 
       find("label", text: "Optic Implant").click
-      assert_selector "input[type='submit']:not([disabled])[value='Install']"
+      assert_selector "button[type='submit']:not([disabled])", text: "Install"
       assert_selector "input#install_cyberware_item_#{implant_c.id}:not([disabled])", visible: :all
 
       find("label", text: "Subdermal Armor").click
-      assert_selector "input[type='submit']:not([disabled])[value='Install']"
-      find("input[type='submit']").click
+      assert_selector "button[type='submit']:not([disabled])", text: "Install"
+      find("button[type='submit']").click
     end
 
     assert_no_selector "dialog#item_editor_dialog[open]"
@@ -305,7 +305,7 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
 
       find("label", text: "Full Body Conversion").click
       assert_selector "[data-cyberware-install-target='selectionSummary']", text: "Installing 2 cyberware (Max CTL → 2)"
-      find("input[type='submit']").click
+      find("button[type='submit']").click
     end
 
     assert_no_selector "dialog#item_editor_dialog[open]"
@@ -422,7 +422,7 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
 
       find("label", text: "Glamour Hair").click
       assert_selector "[data-cyberware-install-target='selectionSummary']", text: "Installing 1 cyberware (Max CTL → 0)"
-      find("input[type='submit']").click
+      find("button[type='submit']").click
     end
 
     assert_no_selector "dialog#item_editor_dialog[open]"

@@ -22,7 +22,7 @@
               title="Close"
               aria-label="Close"
               class="btn btn-ghost btn-icon-lg shrink-0">
-        <%= close_icon(classes: "h-6 w-6") %>
+        <%= close_icon(classes: "h-5 w-5 sm:h-4 sm:w-4") %>
       </button>
     </header>
 
@@ -31,14 +31,15 @@
     </p>
 
     <% if can_manage %>
-      <footer class="flex items-center justify-center border-t border-line pt-4">
+      <footer class="modal-footer">
         <%= button_to character_fatigue_path(@character, @fatigue),
               method: :delete,
-              form: { class: "inline-flex" },
+              form: { class: "block w-full" },
               title: "Delete Fatigue",
               "aria-label": "Delete Fatigue",
-              class: "btn btn-danger-monochrome h-20 w-20 sm:h-24 sm:w-24 p-0" do %>
-          <%= trash_icon(classes: "h-8 w-8") %>
+              class: "btn btn-danger-monochrome btn-md w-full" do %>
+          <%= trash_icon(classes: "h-4 w-4") %>
+          <span>Delete</span>
         <% end %>
       </footer>
     <% end %>

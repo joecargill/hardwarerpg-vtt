@@ -19,7 +19,7 @@
               title="Close"
               aria-label="Close"
               class="btn btn-ghost btn-icon-lg shrink-0">
-        <%= close_icon(classes: "h-6 w-6") %>
+        <%= close_icon(classes: "h-5 w-5 sm:h-4 sm:w-4") %>
       </button>
     </header>
 
@@ -29,7 +29,7 @@
           <li data-trash-item data-item-id="<%= item.id %>">
             <%= link_to item_path(item, character_id: @context_character&.id),
                   data: { turbo_frame: "item_editor_frame" },
-                  class: "flex min-h-12 w-full items-center justify-between gap-3 rounded-inner border border-line bg-surface px-3.5 py-2.5 text-left transition hover:border-line-strong hover:bg-control-hover" do %>
+                  class: "choice-row bg-surface hover:bg-control-hover" do %>
               <div class="min-w-0">
                 <p class="truncate text-sm font-medium text-ink"><%= item.name %></p>
                 <p class="truncate text-xs text-ink-subtle">from <%= item.source_label %></p>
@@ -45,14 +45,17 @@
     <% end %>
 
     <% if @membership.game_master? && @trashed_items.any? %>
-      <footer class="border-t border-line pt-4">
-        <%= button_to "Empty trash", party_trash_path(@party),
+      <footer class="modal-footer">
+        <%= button_to party_trash_path(@party),
               method: :delete,
               form: {
                 class: "w-full",
                 data: { turbo_confirm: "Permanently delete all #{pluralize(@trashed_items.size, 'item')} in the trash? This cannot be undone." }
               },
-              class: "btn btn-danger-soft btn-md w-full" %>
+              class: "btn btn-danger-monochrome btn-md w-full" do %>
+          <%= trash_icon(classes: "h-4 w-4") %>
+          <span>Empty trash</span>
+        <% end %>
       </footer>
     <% end %>
   </div>
