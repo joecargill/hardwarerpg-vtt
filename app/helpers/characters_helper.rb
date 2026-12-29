@@ -30,6 +30,11 @@ module CharactersHelper
     ])
   end
 
+  def formatted_scar_number(number, total:)
+    digits = [ [ total.to_i, number.to_i ].max.to_s.length, 2 ].max
+    format("%0*d.", digits, number)
+  end
+
   private
     def bold_trait(text)
       tag.strong(text, class: "font-semibold text-ink")

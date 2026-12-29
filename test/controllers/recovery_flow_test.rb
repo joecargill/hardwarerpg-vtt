@@ -68,4 +68,32 @@ class RecoveryFlowTest < ActionDispatch::IntegrationTest
     assert_redirected_to character_path(@bram)
     assert_equal 0, @bram.reload.fatigue_count
   end
+
+  test "character sheet pads scar numbers to three digits when character has 100 or more scars" do
+    base_time = Time.current - 200.seconds
+    rows = 100.times.map do |idx|
+      ts = base_time + idx.seconds
+      {
+        character_id: @bram.id,
+        condition_kind: "wound",
+        condition_source: "gunshot",
+        description: "Gunshot: Scar #{idx + 1}",
+        created_at: ts,
+        updated_at: ts
+      }
+    end
+    CharacterScar.insert_all!(rows)
+
+    sign_in_as(@alice)
+    get character_path(@bram)
+    assert_response :success
+
+    assert_select "section#scars_character_#{@bram.id} ol[role='list'] > li > span:first-child" do |markers|
+      assert_equal 100, markers.size
+      assert_equal "001.", markers[0].text.strip
+      assert_equal "010.", markers[9].text.strip
+      assert_equal "099.", markers[98].text.strip
+      assert_equal "100.", markers[99].text.strip
+    end
+  end
 end

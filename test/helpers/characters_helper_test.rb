@@ -68,4 +68,21 @@ class CharactersHelperTest < ActionView::TestCase
     assert_includes html, "&lt;greedy&gt;"
     assert_not_includes html, "<greedy>"
   end
+
+  test "formatted_scar_number zero-pads to at least two digits and scales at 100+ scars" do
+    assert_equal "01.", formatted_scar_number(1, total: 1)
+    assert_equal "09.", formatted_scar_number(9, total: 9)
+
+    assert_equal "01.", formatted_scar_number(1, total: 12)
+    assert_equal "09.", formatted_scar_number(9, total: 99)
+    assert_equal "99.", formatted_scar_number(99, total: 99)
+
+    assert_equal "001.", formatted_scar_number(1, total: 100)
+    assert_equal "010.", formatted_scar_number(10, total: 100)
+    assert_equal "099.", formatted_scar_number(99, total: 100)
+    assert_equal "100.", formatted_scar_number(100, total: 100)
+
+    assert_equal "0001.", formatted_scar_number(1, total: 1000)
+    assert_equal "1000.", formatted_scar_number(1000, total: 1000)
+  end
 end
