@@ -97,6 +97,7 @@
         <button type="button" class="btn btn-ghost btn-md">Ghost</button>
         <button type="button" class="btn btn-danger btn-md">Danger</button>
         <button type="button" class="btn btn-danger-soft btn-md">Danger Soft</button>
+        <button type="button" class="btn btn-danger-monochrome btn-md"><%= trash_icon(classes: "h-4 w-4") %> Danger Monochrome</button>
         <button type="button" class="btn btn-wound btn-md">+ Wound</button>
         <button type="button" class="btn btn-strain btn-md">+ Strain</button>
         <button type="button" class="btn btn-fatigue btn-md"><%= fatigue_icon(classes: "h-3.5 w-3.5") %> Fatigue</button>
@@ -109,8 +110,30 @@
         <button type="button" class="btn btn-secondary btn-xs">Extra Small</button>
         <button type="button" class="btn btn-secondary btn-stepper" aria-label="Decrease">−</button>
         <button type="button" class="btn btn-secondary btn-stepper" aria-label="Increase">+</button>
+        <button type="button" class="btn btn-secondary btn-stepper-lg" aria-label="Decrease large">−</button>
+        <button type="button" class="btn btn-secondary btn-stepper-lg" aria-label="Increase large">+</button>
         <button type="button" class="btn btn-secondary btn-icon" aria-label="Edit"><%= edit_icon(classes: "h-4 w-4") %></button>
+        <button type="button" class="btn btn-ghost btn-icon-lg" aria-label="Close"><%= close_icon(classes: "h-5 w-5 sm:h-4 sm:w-4") %></button>
         <button type="button" class="btn btn-danger btn-icon" aria-label="Delete"><%= trash_icon(classes: "h-4 w-4") %></button>
+      </div>
+      <div class="max-w-sm border border-line p-4">
+        <p class="kicker mb-3">Modal Footer Pattern</p>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-armor btn-md w-full">
+            <%= move_icon(classes: "h-4 w-4") %>
+            <span>Move</span>
+          </button>
+          <div class="modal-footer-row">
+            <button type="button" class="btn btn-danger-monochrome btn-md w-full">
+              <%= trash_icon(classes: "h-4 w-4") %>
+              <span>Delete</span>
+            </button>
+            <button type="button" class="btn btn-secondary btn-md w-full">
+              <%= edit_icon(classes: "h-4 w-4") %>
+              <span>Edit</span>
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -129,6 +152,20 @@
         <div>
           <span class="field-label">Read-only Field</span>
           <p class="field-readonly mt-1.5">runner@terminal.hardwarerpg.com</p>
+        </div>
+        <div>
+          <span class="field-label">Choice Pills &amp; Rows</span>
+          <div class="mt-2 flex flex-wrap gap-2">
+            <span class="choice-pill choice-pill-active">Weapon</span>
+            <span class="choice-pill">Protection</span>
+            <span class="choice-pill">Consumable</span>
+          </div>
+          <div class="mt-2 space-y-1.5">
+            <div class="choice-row text-sm">
+              <span class="font-medium">Kira Vance</span>
+              <span class="font-mono text-xs opacity-75">4/10 slots</span>
+            </div>
+          </div>
         </div>
       </div>
       <div class="space-y-3">
@@ -241,6 +278,12 @@
             <span class="item-move-handle" aria-hidden="true"><%= move_cross_icon(classes: "h-[18px] w-[18px]") %></span>
           </div>
         </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 pt-1">
+        <span class="petty-item">Medkit x2</span>
+        <span class="petty-item petty-item-depleted">Stim x0</span>
+        <span class="petty-empty" aria-hidden="true">+</span>
       </div>
     </div>
   </section>
