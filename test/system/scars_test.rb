@@ -36,12 +36,47 @@ class ScarsTest < ApplicationSystemTestCase
     assert_no_selector "dialog#item_editor_dialog[open]"
 
     within("##{dom_id(@bram, :scars)}") do
-      assert_text(/Cutting: Severed muscle \(\+\d+ Stamina\)/)
-      assert_text "Stress: Synaptic shock"
+      assert_no_selector "ul"
+      items = all("ol[role='list'] > li")
+      assert_equal 2, items.size
+      assert_match(/\A1\.\s*Stress: Synaptic shock\z/, items[0].text.strip)
+      assert_match(/\A2\.\s*Cutting: Severed muscle \(\+\d+ Stamina\)\z/, items[1].text.strip)
       assert_no_selector ".badge"
       assert_no_text "Major"
       assert_no_text "Serious"
       assert_no_text "→"
+    end
+  end
+
+  test "character sheet Scars section renders a numbered list in chronological order received" do
+    @bram.scars.create!(
+      condition_kind: "wound",
+      condition_source: "gunshot",
+      description: "Gunshot: Destroyed limb",
+      created_at: 1.day.ago
+    )
+    @bram.scars.create!(
+      condition_kind: "wound",
+      condition_source: "cutting",
+      description: "Cutting: Deep laceration",
+      created_at: 3.days.ago
+    )
+    @bram.scars.create!(
+      condition_kind: "strain",
+      condition_source: "stress",
+      description: "Stress: Burnout",
+      created_at: 2.days.ago
+    )
+
+    sign_in_as(@user)
+    visit character_path(@bram)
+
+    within("##{dom_id(@bram, :scars)}") do
+      items = all("ol[role='list'] > li")
+      assert_equal 3, items.size
+      assert_match(/\A1\.\s*Cutting: Deep laceration\z/, items[0].text.strip)
+      assert_match(/\A2\.\s*Stress: Burnout\z/, items[1].text.strip)
+      assert_match(/\A3\.\s*Gunshot: Destroyed limb\z/, items[2].text.strip)
     end
   end
 

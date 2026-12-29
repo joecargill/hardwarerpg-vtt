@@ -153,7 +153,11 @@ module Character::Recovery
       self.gold -= creds_spent if creds_spent.positive?
       fatigue_cleared = recovery_blocked_by_deprivation? ? 0 : rest!
 
-      pack.items.active.conditions.order(:slot_position, :id).each do |condition|
+      conditions = pack.items.active.conditions.to_a.sort_by do |condition|
+        [ condition.recovery_days_remaining(normalized_treatment), condition.created_at, condition.id ]
+      end
+
+      conditions.each do |condition|
         severity = condition.condition_value
         was_wound = condition.wound?
         source = condition.condition_source
