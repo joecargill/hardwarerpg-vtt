@@ -1,10 +1,10 @@
 <%# locals: (character:) %>
 <% can_manage = character.manageable_by?(Current.user) %>
 <% hex_orientations = {
-     "agility" => [ "wide-top", "wide-top" ],
-     "body" => [ "wide-bottom", "wide-bottom" ],
-     "control" => [ "wide-bottom", "wide-top" ],
-     "stamina" => [ "wide-top", "wide-bottom" ]
+     "agility" => [ "top-left", "wide-top" ],
+     "body" => [ "top-right", "wide-bottom" ],
+     "control" => [ "bottom-left", "wide-top" ],
+     "stamina" => [ "bottom-right", "wide-bottom" ]
    } %>
 <section id="<%= dom_id(character, :stats) %>"
          aria-label="Attributes, Stamina, Armor, and Buffer"
@@ -37,7 +37,7 @@
                     class: "btn btn-secondary btn-stepper" %>
             <% end %>
 
-            <div class="min-w-[2.25rem] text-center font-mono">
+            <div class="min-w-[2rem] text-center font-mono sm:min-w-[2.25rem]">
               <span data-stat-current class="text-2xl font-bold leading-none text-ink"><%= current %></span>
             </div>
 
@@ -61,33 +61,33 @@
 
     <div id="<%= dom_id(character, :armor) %>"
          class="stat-hex stat-hex-narrow"
-         data-hex-mobile="wide-top"
+         data-hex-mobile="diamond-top"
          data-hex-desktop="wide-top">
-      <%= stat_hex_mobile_frame_svg %>
+      <%= stat_hex_mobile_triangle_svg %>
       <%= stat_hex_narrow_frame_svg(classes: "stat-hex-frame stat-hex-frame-desktop") %>
 
-      <div class="stat-hex-content">
-        <span class="inline-flex items-center gap-1 font-mono text-[11px] font-bold uppercase tracking-wider text-armor-ink">
-          <%= shield_icon(classes: "h-3.5 w-3.5 shrink-0") %>
+      <div class="stat-hex-content flex-col-reverse md:flex-col">
+        <span class="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase tracking-wider text-armor-ink md:text-[11px]">
+          <%= shield_icon(classes: "h-3 w-3 shrink-0 md:h-3.5 md:w-3.5") %>
           <span>Armor</span>
         </span>
-        <span class="mt-1 font-mono text-2xl font-bold leading-none text-ink"><%= character.armor %></span>
+        <span class="mb-0.5 font-mono text-lg font-bold leading-none text-ink md:mt-1 md:mb-0 md:text-2xl"><%= character.armor %></span>
       </div>
     </div>
 
     <div id="<%= dom_id(character, :buffer) %>"
          class="stat-hex stat-hex-narrow"
-         data-hex-mobile="wide-bottom"
+         data-hex-mobile="diamond-bottom"
          data-hex-desktop="wide-bottom">
-      <%= stat_hex_mobile_frame_svg %>
+      <%= stat_hex_mobile_triangle_svg %>
       <%= stat_hex_narrow_frame_svg(classes: "stat-hex-frame stat-hex-frame-desktop") %>
 
       <div class="stat-hex-content">
-        <span class="inline-flex items-center gap-1 font-mono text-[11px] font-bold uppercase tracking-wider text-buffer-ink">
-          <%= buffer_icon(classes: "h-3.5 w-3.5 shrink-0") %>
+        <span class="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase tracking-wider text-buffer-ink md:text-[11px]">
+          <%= buffer_icon(classes: "h-3 w-3 shrink-0 md:h-3.5 md:w-3.5") %>
           <span>Buffer</span>
         </span>
-        <span class="mt-1 font-mono text-2xl font-bold leading-none text-ink"><%= character.buffer %></span>
+        <span class="mt-0.5 font-mono text-lg font-bold leading-none text-ink md:mt-1 md:text-2xl"><%= character.buffer %></span>
       </div>
     </div>
   </div>

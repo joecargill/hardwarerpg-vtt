@@ -91,32 +91,30 @@
   }
 
   .stat-hex-group {
+    position: relative;
     container-type: inline-size;
-    --hex-gap: 0.625rem;
-    --hex-height: 6.75rem;
-    --hex-defense-height: 4.75rem;
-    --hex-width: calc((100cqi - var(--hex-gap) - 1px) / 1.90303);
-    --hex-overlap: calc(var(--hex-width) * 0.09697 - var(--hex-gap));
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    row-gap: 0.625rem;
+    --mobile-stat-h: 8.25rem;
+    --tri-height: 3.5rem;
+    --tri-width: calc(31.2cqi + 0.244rem);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
   }
 
   .stat-hex {
     position: relative;
-    flex: 0 0 var(--hex-width);
-    height: var(--hex-height);
-    width: var(--hex-width);
+    height: var(--mobile-stat-h);
+    width: 100%;
     pointer-events: none;
   }
 
   .stat-hex-narrow {
-    height: var(--hex-defense-height);
-  }
-
-  .stat-hex:nth-child(2n) {
-    margin-left: calc(var(--hex-overlap) * -1);
+    position: absolute;
+    left: 50%;
+    z-index: 2;
+    width: var(--tri-width);
+    height: var(--tri-height);
+    transform: translateX(-50%);
   }
 
   .stat-hex-frame {
@@ -161,34 +159,52 @@
     pointer-events: auto;
   }
 
-  .stat-hex[data-hex-mobile="wide-bottom"] .stat-hex-frame-mobile {
-    transform: scaleY(-1);
-  }
-
-  .stat-hex:nth-child(2n)[data-hex-mobile="wide-top"] .stat-hex-frame-mobile {
+  .stat-hex[data-hex-mobile="top-right"] .stat-hex-frame-mobile {
     transform: scaleX(-1);
   }
 
-  .stat-hex:nth-child(2n)[data-hex-mobile="wide-bottom"] .stat-hex-frame-mobile {
+  .stat-hex[data-hex-mobile="bottom-left"] .stat-hex-frame-mobile {
+    transform: scaleY(-1);
+  }
+
+  .stat-hex[data-hex-mobile="bottom-right"] .stat-hex-frame-mobile {
     transform: scale(-1, -1);
   }
 
-  .stat-hex[data-hex-mobile="wide-top"] .stat-hex-content {
-    padding-top: 0.375rem;
-    padding-bottom: 0.875rem;
+  .stat-hex[data-hex-mobile="top-left"] .stat-hex-content,
+  .stat-hex[data-hex-mobile="top-right"] .stat-hex-content {
+    justify-content: flex-start;
+    padding-top: 0.625rem;
+    padding-bottom: 1.5rem;
   }
 
-  .stat-hex[data-hex-mobile="wide-bottom"] .stat-hex-content {
-    padding-top: 0.875rem;
-    padding-bottom: 0.375rem;
+  .stat-hex[data-hex-mobile="bottom-left"] .stat-hex-content,
+  .stat-hex[data-hex-mobile="bottom-right"] .stat-hex-content {
+    justify-content: flex-end;
+    padding-top: 1.5rem;
+    padding-bottom: 0.625rem;
   }
 
-  .stat-hex-narrow[data-hex-mobile="wide-top"] .stat-hex-content {
-    padding: 0.25rem 0.5rem 0.5rem;
+  .stat-hex-narrow[data-hex-mobile="diamond-top"] {
+    bottom: calc(50% + 0.1875rem);
   }
 
-  .stat-hex-narrow[data-hex-mobile="wide-bottom"] .stat-hex-content {
-    padding: 0.5rem 0.5rem 0.25rem;
+  .stat-hex-narrow[data-hex-mobile="diamond-top"] .stat-hex-content {
+    justify-content: flex-end;
+    padding: 0.75rem 0.25rem 0.375rem;
+  }
+
+  .stat-hex-narrow[data-hex-mobile="diamond-bottom"] {
+    top: calc(50% + 0.1875rem);
+  }
+
+  .stat-hex-narrow[data-hex-mobile="diamond-bottom"] .stat-hex-frame-mobile {
+    transform: scaleY(-1);
+  }
+
+  .stat-hex-narrow[data-hex-mobile="diamond-bottom"] .stat-hex-content {
+    justify-content: flex-start;
+    padding: 0.375rem 0.25rem 0.75rem;
   }
 
   @media (min-width: 768px) {
@@ -199,10 +215,25 @@
       --hex-width: calc((100cqi - 5 * var(--hex-gap)) / 4.2);
       --hex-narrow-width: calc(var(--hex-width) * 0.6);
       --hex-overlap: calc(var(--hex-width) * 0.2 - var(--hex-gap));
+      display: flex;
       flex-wrap: nowrap;
+      align-items: flex-start;
+      gap: 0;
+    }
+
+    .stat-hex {
+      flex: 0 0 var(--hex-width);
+      width: var(--hex-width);
+      height: var(--hex-height);
     }
 
     .stat-hex-narrow {
+      position: relative;
+      top: auto;
+      bottom: auto;
+      left: auto;
+      z-index: auto;
+      transform: none;
       flex: 0 0 var(--hex-narrow-width);
       width: var(--hex-narrow-width);
       height: var(--hex-height);
@@ -218,6 +249,10 @@
 
     .stat-hex:nth-child(n + 2) {
       margin-left: calc(var(--hex-overlap) * -1);
+    }
+
+    .stat-hex .stat-hex-content {
+      justify-content: center;
     }
 
     .stat-hex[data-hex-desktop="wide-top"] {
