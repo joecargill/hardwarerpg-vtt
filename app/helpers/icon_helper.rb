@@ -298,4 +298,18 @@ module IconHelper
       )
     end
   end
+
+  def stat_hex_frame_svg
+    tag.svg(
+      class: "stat-hex-frame",
+      viewBox: "0 0 200 100",
+      preserveAspectRatio: "none",
+      aria: { hidden: true }
+    ) do
+      tag.polygon(
+        class: "stat-hex-polygon",
+        points: "14,0.5 186,0.5 199.5,12 199.5,34 160,99.5 40,99.5 0.5,34 0.5,12"
+      )
+    end
+  end
 end

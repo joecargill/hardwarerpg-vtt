@@ -1,51 +1,66 @@
 <%# locals: (character:) %>
 <% can_manage = character.manageable_by?(Current.user) %>
+<% hex_orientations = {
+     "agility" => [ "wide-top", "wide-top" ],
+     "body" => [ "wide-bottom", "wide-bottom" ],
+     "control" => [ "wide-bottom", "wide-top" ],
+     "stamina" => [ "wide-top", "wide-bottom" ]
+   } %>
 <section id="<%= dom_id(character, :stats) %>"
          aria-label="Attributes, Stamina, Armor, and Buffer"
-         class="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 md:grid-cols-5">
-  <% %w[ agility body control stamina ].each do |stat| %>
-    <% current = character.effective_stat(stat) %>
-    <% maximum = character.max_stat(stat) %>
-    <% stamina_locked = stat == "stamina" && character.inventory_full? %>
-    <div id="<%= dom_id(character, stat) %>" class="stat-tile">
-      <span class="font-sans text-base font-bold uppercase tracking-wider text-ink">
-        <%= Character::Stats::STAT_LABELS[stat] %>
-      </span>
+         class="stat-strip">
+  <div class="stat-hex-group">
+    <% hex_orientations.each do |stat, (mobile_orientation, desktop_orientation)| %>
+      <% current = character.effective_stat(stat) %>
+      <% maximum = character.max_stat(stat) %>
+      <% stamina_locked = stat == "stamina" && character.inventory_full? %>
+      <div id="<%= dom_id(character, stat) %>"
+           class="stat-hex"
+           data-hex-mobile="<%= mobile_orientation %>"
+           data-hex-desktop="<%= desktop_orientation %>">
+        <%= stat_hex_frame_svg %>
 
-      <div class="mt-2 flex min-h-10 items-center gap-2 sm:min-h-7">
-        <% if can_manage %>
-          <%= button_to "-", character_stat_path(character, stat),
-                method: :patch,
-                params: { delta: -1 },
-                disabled: stamina_locked || current <= 0,
-                title: "Decrease #{Character::Stats::STAT_LABELS[stat]}",
-                "aria-label": "Decrease #{Character::Stats::STAT_LABELS[stat]}",
-                class: "btn btn-secondary btn-stepper" %>
-        <% end %>
+        <div class="stat-hex-content">
+          <span class="font-sans text-base font-bold uppercase tracking-wider text-ink">
+            <%= Character::Stats::STAT_LABELS[stat] %>
+          </span>
 
-        <div class="min-w-[2.25rem] text-center font-mono">
-          <span data-stat-current class="text-2xl font-bold leading-none text-ink"><%= current %></span>
+          <div class="mt-1.5 flex min-h-10 items-center gap-1.5 sm:min-h-7 sm:gap-2">
+            <% if can_manage %>
+              <%= button_to "-", character_stat_path(character, stat),
+                    method: :patch,
+                    params: { delta: -1 },
+                    disabled: stamina_locked || current <= 0,
+                    title: "Decrease #{Character::Stats::STAT_LABELS[stat]}",
+                    "aria-label": "Decrease #{Character::Stats::STAT_LABELS[stat]}",
+                    class: "btn btn-secondary btn-stepper" %>
+            <% end %>
+
+            <div class="min-w-[2.25rem] text-center font-mono">
+              <span data-stat-current class="text-2xl font-bold leading-none text-ink"><%= current %></span>
+            </div>
+
+            <% if can_manage %>
+              <%= button_to "+", character_stat_path(character, stat),
+                    method: :patch,
+                    params: { delta: 1 },
+                    disabled: stamina_locked || current >= maximum,
+                    title: "Increase #{Character::Stats::STAT_LABELS[stat]}",
+                    "aria-label": "Increase #{Character::Stats::STAT_LABELS[stat]}",
+                    class: "btn btn-secondary btn-stepper" %>
+            <% end %>
+          </div>
+
+          <div class="mt-1 font-mono text-xs uppercase tracking-wider text-ink-muted">
+            <span>Max <%= maximum %></span>
+          </div>
         </div>
-
-        <% if can_manage %>
-          <%= button_to "+", character_stat_path(character, stat),
-                method: :patch,
-                params: { delta: 1 },
-                disabled: stamina_locked || current >= maximum,
-                title: "Increase #{Character::Stats::STAT_LABELS[stat]}",
-                "aria-label": "Increase #{Character::Stats::STAT_LABELS[stat]}",
-                class: "btn btn-secondary btn-stepper" %>
-        <% end %>
       </div>
+    <% end %>
+  </div>
 
-      <div class="mt-1.5 font-mono text-xs uppercase tracking-wider text-ink-muted">
-        <span>Max <%= maximum %></span>
-      </div>
-    </div>
-  <% end %>
-
-  <div class="stat-tile col-span-2 flex-row items-stretch gap-3 sm:col-span-1 sm:flex-col sm:items-center sm:justify-between sm:gap-2">
-    <div id="<%= dom_id(character, :armor) %>" class="flex flex-1 items-center justify-center gap-3 sm:w-full">
+  <div class="stat-tile flex-row items-stretch gap-3 md:flex-col md:items-center md:justify-center md:gap-3">
+    <div id="<%= dom_id(character, :armor) %>" class="flex flex-1 items-center justify-center gap-3 md:w-full">
       <span class="inline-flex items-center gap-1 font-mono text-xs font-bold uppercase tracking-widest text-armor-ink">
         <%= shield_icon(classes: "h-3.5 w-3.5") %>
         <span>Armor</span>
@@ -53,9 +68,9 @@
       <span class="font-mono text-lg font-bold text-ink"><%= character.armor %></span>
     </div>
 
-    <div class="border-l border-line sm:w-full sm:border-l-0 sm:border-t"></div>
+    <div class="border-l border-line md:w-full md:border-l-0 md:border-t"></div>
 
-    <div id="<%= dom_id(character, :buffer) %>" class="flex flex-1 items-center justify-center gap-3 sm:w-full">
+    <div id="<%= dom_id(character, :buffer) %>" class="flex flex-1 items-center justify-center gap-3 md:w-full">
       <span class="inline-flex items-center gap-1 font-mono text-xs font-bold uppercase tracking-widest text-buffer-ink">
         <%= buffer_icon(classes: "h-3.5 w-3.5") %>
         <span>Buffer</span>
