@@ -326,4 +326,18 @@ module IconHelper
       )
     end
   end
+
+  def stat_hex_mobile_frame_svg(classes: "stat-hex-frame stat-hex-frame-mobile")
+    tag.svg(
+      class: classes,
+      viewBox: "0 0 200 100",
+      preserveAspectRatio: "none",
+      aria: { hidden: true }
+    ) do
+      tag.polygon(
+        class: "stat-hex-polygon",
+        points: "14,1 186,1 199,12 199,34 160,99 1,99 1,12"
+      )
+    end
+  end
 end

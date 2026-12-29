@@ -278,7 +278,8 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     ], hex_tiles.map { |el| el["id"] }
     assert_equal %w[ wide-top wide-bottom wide-bottom wide-top wide-top wide-bottom ], hex_tiles.map { |el| el["data-hex-mobile"] }
     assert_equal %w[ wide-top wide-bottom wide-top wide-bottom wide-top wide-bottom ], hex_tiles.map { |el| el["data-hex-desktop"] }
-    assert_select "#stats_character_#{@bram.id} .stat-hex svg.stat-hex-frame polygon", count: 8
+    assert_select "#stats_character_#{@bram.id} .stat-hex svg.stat-hex-frame-mobile polygon", count: 6
+    assert_select "#stats_character_#{@bram.id} .stat-hex svg.stat-hex-frame-desktop polygon", count: 6
     assert_select "#agility_character_#{@bram.id} span.font-sans.text-base", text: "AGL"
     assert_select "#agility_character_#{@bram.id} [data-stat-current]", text: "11"
     assert_select "#agility_character_#{@bram.id}", text: /Max 11/

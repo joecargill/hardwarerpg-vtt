@@ -18,7 +18,8 @@
            class="stat-hex"
            data-hex-mobile="<%= mobile_orientation %>"
            data-hex-desktop="<%= desktop_orientation %>">
-        <%= stat_hex_frame_svg %>
+        <%= stat_hex_mobile_frame_svg %>
+        <%= stat_hex_frame_svg(classes: "stat-hex-frame stat-hex-frame-desktop") %>
 
         <div class="stat-hex-content">
           <span class="font-sans text-base font-bold uppercase leading-tight tracking-wider text-ink">
@@ -62,8 +63,8 @@
          class="stat-hex stat-hex-narrow"
          data-hex-mobile="wide-top"
          data-hex-desktop="wide-top">
-      <%= stat_hex_frame_svg(classes: "stat-hex-frame stat-hex-frame-wide") %>
-      <%= stat_hex_narrow_frame_svg(classes: "stat-hex-frame stat-hex-frame-narrow") %>
+      <%= stat_hex_mobile_frame_svg %>
+      <%= stat_hex_narrow_frame_svg(classes: "stat-hex-frame stat-hex-frame-desktop") %>
 
       <div class="stat-hex-content">
         <span class="inline-flex items-center gap-1 font-mono text-[11px] font-bold uppercase tracking-wider text-armor-ink">
@@ -78,8 +79,8 @@
          class="stat-hex stat-hex-narrow"
          data-hex-mobile="wide-bottom"
          data-hex-desktop="wide-bottom">
-      <%= stat_hex_frame_svg(classes: "stat-hex-frame stat-hex-frame-wide") %>
-      <%= stat_hex_narrow_frame_svg(classes: "stat-hex-frame stat-hex-frame-narrow") %>
+      <%= stat_hex_mobile_frame_svg %>
+      <%= stat_hex_narrow_frame_svg(classes: "stat-hex-frame stat-hex-frame-desktop") %>
 
       <div class="stat-hex-content">
         <span class="inline-flex items-center gap-1 font-mono text-[11px] font-bold uppercase tracking-wider text-buffer-ink">

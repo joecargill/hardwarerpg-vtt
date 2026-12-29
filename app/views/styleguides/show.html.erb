@@ -192,7 +192,8 @@
             <div class="stat-hex"
                  data-hex-mobile="<%= mobile_orient %>"
                  data-hex-desktop="<%= desktop_orient %>">
-              <%= stat_hex_frame_svg %>
+              <%= stat_hex_mobile_frame_svg %>
+              <%= stat_hex_frame_svg(classes: "stat-hex-frame stat-hex-frame-desktop") %>
               <div class="stat-hex-content">
                 <span class="font-sans text-base font-bold uppercase leading-tight tracking-wider text-ink"><%= label %></span>
                 <div class="mt-1 flex min-h-10 items-center gap-1.5 sm:min-h-7 sm:gap-2">
@@ -212,8 +213,8 @@
           <div class="stat-hex stat-hex-narrow"
                data-hex-mobile="wide-top"
                data-hex-desktop="wide-top">
-            <%= stat_hex_frame_svg(classes: "stat-hex-frame stat-hex-frame-wide") %>
-            <%= stat_hex_narrow_frame_svg(classes: "stat-hex-frame stat-hex-frame-narrow") %>
+            <%= stat_hex_mobile_frame_svg %>
+            <%= stat_hex_narrow_frame_svg(classes: "stat-hex-frame stat-hex-frame-desktop") %>
             <div class="stat-hex-content">
               <span class="inline-flex items-center gap-1 font-mono text-[11px] font-bold uppercase tracking-wider text-armor-ink">
                 <%= shield_icon(classes: "h-3.5 w-3.5 shrink-0") %>
@@ -226,8 +227,8 @@
           <div class="stat-hex stat-hex-narrow"
                data-hex-mobile="wide-bottom"
                data-hex-desktop="wide-bottom">
-            <%= stat_hex_frame_svg(classes: "stat-hex-frame stat-hex-frame-wide") %>
-            <%= stat_hex_narrow_frame_svg(classes: "stat-hex-frame stat-hex-frame-narrow") %>
+            <%= stat_hex_mobile_frame_svg %>
+            <%= stat_hex_narrow_frame_svg(classes: "stat-hex-frame stat-hex-frame-desktop") %>
             <div class="stat-hex-content">
               <span class="inline-flex items-center gap-1 font-mono text-[11px] font-bold uppercase tracking-wider text-buffer-ink">
                 <%= buffer_icon(classes: "h-3.5 w-3.5 shrink-0") %>
