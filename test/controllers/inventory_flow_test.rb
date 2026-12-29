@@ -266,39 +266,45 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_select "header a[href='#{party_path(@party)}']", text: @party.name
     assert_select "header #avatar_character_#{@bram.id}.h-16.w-16.sm\\:h-20.sm\\:w-20 svg[aria-hidden='true']"
     assert_select "#character_#{@bram.id} a[href='#{party_trash_path(@party, character_id: @bram.id)}']", count: 1
-    assert_select "#stats_character_#{@bram.id}.md\\:grid-cols-5"
-    stat_ids = css_select("#stats_character_#{@bram.id} > div").map { |el| el["id"] }.compact
-    assert_equal [
-      "agility_character_#{@bram.id}",
-      "body_character_#{@bram.id}",
-      "control_character_#{@bram.id}",
-      "stamina_character_#{@bram.id}"
-    ], stat_ids
-    assert_select "#agility_character_#{@bram.id} span.font-sans.text-base", text: "AGL"
-    assert_select "#agility_character_#{@bram.id} [data-stat-current]", text: "11"
-    assert_select "#agility_character_#{@bram.id}", text: /Max 11/
-    assert_select "#body_character_#{@bram.id} span.font-sans.text-base", text: "BOD"
-    assert_select "#body_character_#{@bram.id} [data-stat-current]", text: "14"
-    assert_select "#body_character_#{@bram.id}", text: /Max 14/
-    assert_select "#control_character_#{@bram.id} span.font-sans.text-base", text: "CTL"
-    assert_select "#control_character_#{@bram.id} [data-stat-current]", text: "9"
-    assert_select "#control_character_#{@bram.id}", text: /Max 9/
-    assert_select "#stamina_character_#{@bram.id} span.font-sans.text-base", text: "Stamina"
-    assert_select "#stamina_character_#{@bram.id} [data-stat-current]", text: @bram.stamina.to_s
-    assert_select "#stamina_character_#{@bram.id}", text: /Max #{@bram.stamina_max}/
-    assert_select "#stats_character_#{@bram.id} .stat-tile.flex-row.sm\\:flex-col #armor_character_#{@bram.id}.justify-center.gap-3", text: /0/
-    assert_select "#stats_character_#{@bram.id} .stat-tile.flex-row.sm\\:flex-col #buffer_character_#{@bram.id}.justify-center.gap-3", text: /0/
-    assert_select "#character_#{@bram.id} header .justify-between" do
+    assert_select "#stats_character_#{@bram.id}.stat-module" do
+      assert_select "h2.stat-module-heading", text: "Attributes"
+      assert_select ".stat-module-grid .stat-tile.stat-module-tile", count: 6
+    end
+    assert_select "#agility_character_#{@bram.id}.stat-tile.stat-module-tile" do
+      assert_select "span.font-sans", text: "AGL"
+      assert_select "[data-stat-current]", text: "11"
+      assert_select "span", text: "Max 11"
+    end
+    assert_select "#body_character_#{@bram.id}.stat-tile.stat-module-tile" do
+      assert_select "span.font-sans", text: "BOD"
+      assert_select "[data-stat-current]", text: "14"
+      assert_select "span", text: "Max 14"
+    end
+    assert_select "#control_character_#{@bram.id}.stat-tile.stat-module-tile" do
+      assert_select "span.font-sans", text: "CTL"
+      assert_select "[data-stat-current]", text: "9"
+      assert_select "span", text: "Max 9"
+    end
+    assert_select "#stamina_character_#{@bram.id}.stat-tile.stat-module-tile" do
+      assert_select "span.font-sans", text: "Stamina"
+      assert_select "[data-stat-current]", text: @bram.stamina.to_s
+      assert_select "span", text: "Max #{@bram.stamina_max}"
+    end
+    assert_select "#stats_character_#{@bram.id} .stat-module-defenses" do
+      assert_select "#armor_character_#{@bram.id}.stat-tile.stat-module-tile.stat-module-defense", text: /0/
+      assert_select "#buffer_character_#{@bram.id}.stat-tile.stat-module-tile.stat-module-defense", text: /0/
+    end
+    assert_select "#character_#{@bram.id}.panel-module header .justify-between" do
       assert_select "span", text: /Inventory/
       assert_select "span", text: "(0/10)"
       assert_select "#gold_character_#{@bram.id} a.hover\\:decoration-2"
     end
-    assert_select "#character_#{@bram.id} header .grid.grid-cols-2" do
+    assert_select "#character_#{@bram.id}.panel-module header .grid.grid-cols-2" do
       assert_select "a[href='#{new_character_condition_path(@bram)}'][data-turbo-frame='item_editor_frame'][aria-label='Add Condition']", text: "+ Condition"
       assert_select "a[href='#{party_trash_path(@party, character_id: @bram.id)}'][data-turbo-frame='item_editor_frame']", text: "Trash (1)"
     end
-    assert_select "#installed_cyberware_character_#{@bram.id}[data-drop-kind='cyberware']" do
-      assert_select "h2.font-sans.text-base.font-bold", text: "Cyberware"
+    assert_select "#installed_cyberware_character_#{@bram.id}.panel-module[data-drop-kind='cyberware']" do
+      assert_select "h2.panel-module-title", text: "Cyberware"
     end
   end
 

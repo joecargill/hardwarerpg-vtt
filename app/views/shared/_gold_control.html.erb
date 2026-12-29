@@ -1,6 +1,6 @@
-<%# locals: (holder:, edit_url:, label: "Creds", editable: true) %>
+<%# locals: (holder:, edit_url:, label: "Creds", editable: true, inverted: false) %>
 <div id="<%= dom_id(holder, :gold) %>" class="inline-flex items-baseline gap-1.5 leading-none">
-  <span class="font-sans text-base font-bold leading-none text-ink">
+  <span class="<%= inverted ? 'font-sans text-sm font-bold uppercase tracking-[0.08em] leading-none text-surface' : 'font-sans text-base font-bold leading-none text-ink' %>">
     <%= label %>
   </span>
   <% if editable %>
@@ -8,9 +8,9 @@
           edit_url,
           data: { turbo_frame: "item_editor_frame" },
           title: "Edit #{label} (#{format_exact_creds(holder.gold)})",
-          class: "inline-flex items-baseline font-mono text-base font-normal leading-none text-ink hover:underline hover:decoration-solid hover:decoration-2 hover:underline-offset-4" %>
+          class: "inline-flex items-baseline font-mono #{inverted ? 'text-sm text-surface' : 'text-base text-ink'} font-normal leading-none hover:underline hover:decoration-solid hover:decoration-2 hover:underline-offset-4" %>
   <% else %>
-    <span class="inline-flex items-baseline font-mono text-base font-normal leading-none text-ink">
+    <span class="inline-flex items-baseline font-mono <%= inverted ? 'text-sm text-surface' : 'text-base text-ink' %> font-normal leading-none">
       <%= format_compact_creds(holder.gold) %>
     </span>
   <% end %>
