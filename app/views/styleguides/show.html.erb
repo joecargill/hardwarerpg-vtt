@@ -215,12 +215,12 @@
                data-hex-desktop="wide-top">
             <%= stat_hex_mobile_triangle_svg %>
             <%= stat_hex_narrow_frame_svg(classes: "stat-hex-frame stat-hex-frame-desktop") %>
-            <div class="stat-hex-content flex-col-reverse md:flex-col">
+            <div class="stat-hex-content gap-1 md:gap-0">
               <span class="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase tracking-wider text-armor-ink md:text-[11px]">
-                <%= shield_icon(classes: "h-3 w-3 shrink-0 md:h-3.5 md:w-3.5") %>
-                <span>Armor</span>
+                <%= shield_icon(classes: "h-3.5 w-3.5 shrink-0") %>
+                <span class="sr-only md:not-sr-only">Armor</span>
               </span>
-              <span class="mb-0.5 font-mono text-lg font-bold leading-none text-ink md:mt-1 md:mb-0 md:text-2xl">2</span>
+              <span class="font-mono text-base font-bold leading-none text-ink md:mt-1 md:text-2xl">2</span>
             </div>
           </div>
 
@@ -229,12 +229,12 @@
                data-hex-desktop="wide-bottom">
             <%= stat_hex_mobile_triangle_svg %>
             <%= stat_hex_narrow_frame_svg(classes: "stat-hex-frame stat-hex-frame-desktop") %>
-            <div class="stat-hex-content">
+            <div class="stat-hex-content gap-1 md:gap-0">
               <span class="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase tracking-wider text-buffer-ink md:text-[11px]">
-                <%= buffer_icon(classes: "h-3 w-3 shrink-0 md:h-3.5 md:w-3.5") %>
-                <span>Buffer</span>
+                <%= buffer_icon(classes: "h-3.5 w-3.5 shrink-0") %>
+                <span class="sr-only md:not-sr-only">Buffer</span>
               </span>
-              <span class="mt-0.5 font-mono text-lg font-bold leading-none text-ink md:mt-1 md:text-2xl">1</span>
+              <span class="font-mono text-base font-bold leading-none text-ink md:mt-1 md:text-2xl">1</span>
             </div>
           </div>
         </div>

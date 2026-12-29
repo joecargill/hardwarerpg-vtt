@@ -336,7 +336,7 @@ module IconHelper
     ) do
       tag.polygon(
         class: "stat-hex-polygon",
-        points: "14,1 199,1 199,50 122,99 1,99 1,10"
+        points: "14,1 199,1 199,56 140,99 1,99 1,10"
       )
     end
   end
@@ -350,7 +350,7 @@ module IconHelper
     ) do
       tag.polygon(
         class: "stat-hex-polygon",
-        points: "50,2 98.5,98.5 1.5,98.5"
+        points: "38,2 62,2 98,82 88,98 12,98 2,82"
       )
     end
   end
