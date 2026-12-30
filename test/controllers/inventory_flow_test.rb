@@ -300,8 +300,8 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
       assert_select "#gold_character_#{@bram.id} a.hover\\:decoration-2"
     end
     assert_select "#character_#{@bram.id}.panel-module header .grid.grid-cols-2" do
-      assert_select "a[href='#{new_character_condition_path(@bram)}'][data-turbo-frame='item_editor_frame'][aria-label='Add Condition']", text: "+ Condition"
-      assert_select "a[href='#{party_trash_path(@party, character_id: @bram.id)}'][data-turbo-frame='item_editor_frame']", text: "Trash (1)"
+      assert_select "> *:first-child[href='#{party_trash_path(@party, character_id: @bram.id)}'][data-turbo-frame='item_editor_frame']", text: "Trash (1)"
+      assert_select "> *:last-child[href='#{new_character_condition_path(@bram)}'][data-turbo-frame='item_editor_frame'][aria-label='Add Condition']", text: "+ Condition"
     end
     assert_select "#installed_cyberware_character_#{@bram.id}.panel-module[data-drop-kind='cyberware']" do
       assert_select "h2.panel-module-title", text: "Cyberware"

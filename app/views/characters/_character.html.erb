@@ -96,6 +96,15 @@
     <% if can_manage %>
       <% action_buttons = capture do %>
         <div class="grid <%= show_trash ? 'grid-cols-2' : 'grid-cols-1' %> gap-2">
+          <% if show_trash %>
+            <%= link_to party_trash_path(character.party, character_id: character.id),
+                  data: { turbo_frame: "item_editor_frame" },
+                  class: "btn btn-secondary btn-md w-full whitespace-nowrap" do %>
+              <%= trash_icon(classes: "h-4 w-4 shrink-0") %>
+              <span>Trash<%= " (#{trashed_count.to_i})" if trashed_count.to_i > 0 %></span>
+            <% end %>
+          <% end %>
+
           <% if character.inventory_full? %>
             <button type="button"
                     disabled
@@ -111,15 +120,6 @@
                   title: "Add Condition",
                   "aria-label": "Add Condition",
                   class: "btn btn-secondary btn-md w-full whitespace-nowrap" %>
-          <% end %>
-
-          <% if show_trash %>
-            <%= link_to party_trash_path(character.party, character_id: character.id),
-                  data: { turbo_frame: "item_editor_frame" },
-                  class: "btn btn-secondary btn-md w-full whitespace-nowrap" do %>
-              <%= trash_icon(classes: "h-4 w-4 shrink-0") %>
-              <span>Trash<%= " (#{trashed_count.to_i})" if trashed_count.to_i > 0 %></span>
-            <% end %>
           <% end %>
         </div>
       <% end %>
