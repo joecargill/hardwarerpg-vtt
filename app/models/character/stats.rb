@@ -206,6 +206,7 @@ module Character::Stats
   def adjust_stat!(stat, delta)
     stat_name = validate_stat_name!(stat)
     return if stat_name == "stamina" && inventory_full?
+    return if stat_name == "stamina" && deprived? && delta.to_i > 0
 
     new_value = (effective_stat(stat_name) + delta.to_i).clamp(0, max_stat(stat_name))
     update!(stat_name => new_value)
@@ -243,7 +244,7 @@ module Character::Stats
     was_at_max = (stamina == old_max)
     update!(
       stamina_max: target_max,
-      stamina: was_at_max ? target_max : stamina
+      stamina: (was_at_max && !deprived?) ? target_max : stamina
     )
 
     [ old_max, target_max ]
@@ -289,7 +290,7 @@ module Character::Stats
       return unless attrs.key?(:stamina_max)
 
       if valid_positive_integer_attribute?(:stamina_max)
-        self.stamina = if new_record? || was_at_max["stamina"]
+        self.stamina = if new_record? || (was_at_max["stamina"] && !deprived?)
           stamina_max
         else
           [ stamina, stamina_max ].min

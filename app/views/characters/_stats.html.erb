@@ -10,6 +10,7 @@
       <% current = character.effective_stat(stat) %>
       <% maximum = character.max_stat(stat) %>
       <% stamina_locked = stat == "stamina" && character.inventory_full? %>
+      <% stamina_increase_blocked = stat == "stamina" && character.deprived? %>
       <div id="<%= dom_id(character, stat) %>" class="stat-tile stat-module-tile">
         <span class="font-sans text-base font-bold uppercase tracking-wider text-ink">
           <%= Character::Stats::STAT_LABELS[stat] %>
@@ -34,8 +35,8 @@
             <%= button_to "+", character_stat_path(character, stat),
                   method: :patch,
                   params: { delta: 1 },
-                  disabled: stamina_locked || current >= maximum,
-                  title: "Increase #{Character::Stats::STAT_LABELS[stat]}",
+                  disabled: stamina_locked || stamina_increase_blocked || current >= maximum,
+                  title: (stamina_increase_blocked && !stamina_locked) ? "Cannot increase Stamina while Deprived" : "Increase #{Character::Stats::STAT_LABELS[stat]}",
                   "aria-label": "Increase #{Character::Stats::STAT_LABELS[stat]}",
                   class: "btn btn-secondary btn-stepper" %>
           <% end %>

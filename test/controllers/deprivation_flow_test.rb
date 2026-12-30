@@ -79,4 +79,38 @@ class DeprivationFlowTest < ActionDispatch::IntegrationTest
     assert_match "Deprived", flash[:notice]
     assert_equal 1, @bram.reload.stamina
   end
+
+  test "stamina plus stepper is disabled with deprived title while minus remains enabled" do
+    sign_in_as(@alice)
+    @bram.update!(stamina: 2, stamina_max: 6)
+    @bram.deprive!
+
+    get character_path(@bram)
+
+    assert_response :success
+    assert_select "##{ActionView::RecordIdentifier.dom_id(@bram, :stamina)}" do
+      assert_select "button[aria-label='Increase Stamina'][disabled][title='Cannot increase Stamina while Deprived']"
+      assert_select "button[aria-label='Decrease Stamina']:not([disabled])"
+    end
+  end
+
+  test "stat patch blocks positive stamina delta while deprived and allows it after undepriving" do
+    sign_in_as(@alice)
+    @bram.update!(stamina: 2, stamina_max: 6)
+    @bram.deprive!
+
+    patch character_stat_path(@bram, :stamina), params: { delta: 1 }
+    assert_response :redirect
+    assert_equal 2, @bram.reload.stamina
+
+    patch character_stat_path(@bram, :stamina), params: { delta: -1 }
+    assert_response :redirect
+    assert_equal 1, @bram.reload.stamina
+
+    @bram.undeprive!
+
+    patch character_stat_path(@bram, :stamina), params: { delta: 1 }
+    assert_response :redirect
+    assert_equal 2, @bram.reload.stamina
+  end
 end
