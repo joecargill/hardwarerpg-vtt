@@ -98,6 +98,8 @@ class ScarsTest < ApplicationSystemTestCase
 
     sign_in_as(@user)
     visit character_path(@bram)
+    assert_selector 'section[aria-label="Scars"] [data-scroll-fade-target="content"][data-scroll-fade-bottom="true"]'
+    assert_selector "#installed_cyberware_character_#{@bram.id} [data-scroll-fade-target='content'][data-scroll-fade-bottom='true']"
 
     metrics = evaluate_script(<<~JS)
       ["Traits", "Bonds", "Scars"].map((section) => {
@@ -306,6 +308,6 @@ class ScarsTest < ApplicationSystemTestCase
     assert_equal "static", scars_expanded["position"]
     assert_equal "none", scars_expanded["backgroundImage"]
   ensure
-    current_window.resize_to(1400, 900)
+    current_window.resize_to(1400, 1400)
   end
 end
