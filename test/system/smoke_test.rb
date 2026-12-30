@@ -115,12 +115,14 @@ class SmokeTest < ApplicationSystemTestCase
     assert_equal 18, character.control_base
   end
 
-  test "edit character form omits creds field while updating profile" do
+  test "edit character form omits creds, traits, and bonds while updating profile" do
     bram = characters(:bram)
     sign_in_as(users(:alice))
     visit edit_character_path(bram)
 
     assert_no_field "Creds"
+    assert_no_field "Physique"
+    assert_no_selector "[aria-label='Bonds']"
     fill_in "Character Name", with: "Bramwell"
     click_button "Save Changes"
 
