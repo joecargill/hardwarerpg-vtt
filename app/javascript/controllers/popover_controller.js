@@ -6,6 +6,7 @@ export default class extends Controller {
   static targets = ["panel"]
 
   connect() {
+    this.attachTimer = null
     this.boundHandleDocumentClick = (event) => this.#handleDocumentClick(event)
     this.boundHandleKeydown = (event) => this.#handleKeydown(event)
     this.boundHandleResize = () => this.#handleResize()
@@ -47,19 +48,26 @@ export default class extends Controller {
   }
 
   #attachListeners() {
-    document.addEventListener("click", this.boundHandleDocumentClick)
-    document.addEventListener("keydown", this.boundHandleKeydown)
-    window.addEventListener("resize", this.boundHandleResize)
+    clearTimeout(this.attachTimer)
+    this.attachTimer = setTimeout(() => {
+      if (!this.element.open) return
+      document.addEventListener("click", this.boundHandleDocumentClick)
+      document.addEventListener("keydown", this.boundHandleKeydown)
+      window.addEventListener("resize", this.boundHandleResize)
+    }, 0)
   }
 
   #detachListeners() {
+    clearTimeout(this.attachTimer)
+    this.attachTimer = null
     document.removeEventListener("click", this.boundHandleDocumentClick)
     document.removeEventListener("keydown", this.boundHandleKeydown)
     window.removeEventListener("resize", this.boundHandleResize)
   }
 
   #handleDocumentClick(event) {
-    if (this.element.open && !this.element.contains(event.target)) {
+    const isInside = event.composedPath().includes(this.element) || this.element.contains(event.target)
+    if (this.element.open && !isInside) {
       this.element.open = false
     }
   }
