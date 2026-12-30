@@ -210,6 +210,7 @@ class PartyContainersTest < ApplicationSystemTestCase
     sign_in_as(@user)
     visit party_path(@party)
     assert_selector "[data-section-toggle-initialized='true']"
+    assert_selector "dialog#item_editor_dialog[data-item-dialog-initialized='true']", visible: :all
 
     find("button[aria-label='List view']").click
     assert_selector "button[aria-label='List view'][aria-pressed='true']"
@@ -234,9 +235,28 @@ class PartyContainersTest < ApplicationSystemTestCase
     sign_in_as(users(:gm))
     visit party_path(@party)
     assert_selector "[data-section-toggle-initialized='true']"
+    assert_selector "dialog#item_editor_dialog[data-item-dialog-initialized='true']", visible: :all
+    page.driver.browser.execute_async_script("const done = arguments[0]; document.fonts.ready.then(() => done(true));")
 
     click_link "Manage Party"
-    assert_selector "dialog#item_editor_dialog[open]"
+    begin
+      assert_selector "dialog#item_editor_dialog[open]", wait: 5
+    rescue Minitest::Assertion => e
+      diag = evaluate_script(<<~JS)
+        (() => {
+          const dialog = document.getElementById("item_editor_dialog");
+          const frame = document.getElementById("item_editor_frame");
+          return {
+            url: window.location.href,
+            dialogOpen: dialog?.open,
+            initialized: dialog?.dataset?.itemDialogInitialized,
+            frameSrc: frame?.getAttribute("src"),
+            frameHtml: frame?.innerHTML?.slice(0, 120)
+          };
+        })()
+      JS
+      raise Minitest::Assertion, "#{e.message}\nDiagnostics: #{diag.inspect}"
+    end
 
     within("dialog#item_editor_dialog") do
       find("a[aria-label='Assign #{characters(:pip).name}']").click

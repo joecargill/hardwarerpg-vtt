@@ -9,6 +9,7 @@ export default class extends Controller {
     if (this.hasFrameTarget && this.frameTarget.querySelector("[data-item-dialog-content]")) {
       this.open()
     }
+    this.element.dataset.itemDialogInitialized = "true"
   }
 
   open() {
