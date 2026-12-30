@@ -19,10 +19,10 @@ class ScarsTest < ApplicationSystemTestCase
       assert_text "None yet."
     end
 
-    click_link "Healing"
+    click_link "Recovery"
     assert_selector "dialog#item_editor_dialog[open]"
     within("dialog#item_editor_dialog") do
-      find("label", text: /Recovery/).click
+      find("label", text: /Healing/).click
       find("label", text: /Weeks/).click
       5.times { find("button[aria-label='Increase duration']").click }
       click_button "Apply"

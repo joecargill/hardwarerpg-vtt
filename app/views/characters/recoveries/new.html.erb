@@ -19,7 +19,7 @@
         </span>
 
         <div class="min-w-0">
-          <h2 class="card-title truncate text-base">Healing</h2>
+          <h2 class="card-title truncate text-base">Recovery</h2>
           <p class="mt-0.5 text-xs text-ink-muted"><%= @character.name %></p>
         </div>
       </div>
@@ -51,7 +51,7 @@
         <% [
           [ "short_rest", "Rest", "Restores stamina" ],
           [ "nights_rest", "Sleep", "Clears fatigue" ],
-          [ "extended", "Recovery", "Heals wounds & strain" ]
+          [ "extended", "Healing", "Heals wounds & strain" ]
         ].each do |value, label, hint| %>
           <label class="block cursor-pointer select-none">
             <%= radio_button_tag :mode, value, selected_mode == value,
@@ -159,17 +159,13 @@
           </div>
 
           <% if damaged_attrs %>
-            <label class="choice-row justify-start bg-surface text-xs">
-              <%= check_box_tag :restore_attributes, "1", false,
-                    id: "recovery_restore_attributes",
-                    disabled: selected_mode != "extended",
-                    class: "h-4 w-4 accent-[var(--ds-accent)]",
-                    data: {
-                      recovery_form_target: "restoreAttributesCheckbox",
-                      action: "change->recovery-form#markAttributesManual"
-                    } %>
-              <span>Restore lost Attributes (BOD, AGL, CTL)</span>
-            </label>
+            <% initial_days = initial_duration * (selected_unit == "weeks" ? Item::Conditionable::RECOVERY_POINTS_PER_WEEK : 1) %>
+            <div class="<%= 'hidden' unless initial_days >= Item::Conditionable::RECOVERY_POINTS_PER_WEEK %>"
+                 data-recovery-form-target="restoreAttributesNotice">
+              <p class="border border-line bg-surface px-3 py-2 text-xs font-medium text-ink">
+                Restores lost attributes
+              </p>
+            </div>
           <% end %>
 
           <% if conditions.any? %>

@@ -45,7 +45,7 @@ class DeprivationTest < ActiveSupport::TestCase
     strain = @bram.add_condition!(:strain, value: 1, source: "stress")
     @bram.deprive!
 
-    result = @bram.recover!(days: 7, treatment: "home", restore_attributes: true)
+    result = @bram.recover!(days: 7, treatment: "home")
 
     assert result.deprived
     assert_equal 0, result.fatigue_cleared
