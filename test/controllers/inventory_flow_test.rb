@@ -96,18 +96,26 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame#item_editor_frame" do
       assert_select "form[action='#{character_gold_path(@bram)}'][method='post']" do
         assert_select "input[type='hidden'][name='gold'][value='#{@bram.gold}']"
-        assert_select "span.field-label", text: "Current Creds"
+        assert_select "span.field-label", text: "Current"
         assert_select "[data-gold-modal-current]", text: @bram.gold.to_s
         assert_select ".modal-body" do
+          assert_select "span.field-label", text: "Changes"
+          assert_select "ul[data-gold-modal-target='historyList']"
+          assert_select "input[name='amount']", count: 0
+        end
+        assert_select ".modal-body + div" do
           assert_select "input[type='number'][name='amount']"
+          assert_select "input[name='amount'][data-autofocus]", count: 0
           assert_select "button[type='button'][data-action='click->stepper#decrement']"
           assert_select "button[type='button'][data-action='click->stepper#increment']"
           assert_select "button[type='button'][data-action='click->gold-modal#incrementAmount']", count: 6
-          assert_select ".space-y-2\\.5 > button[type='button']:first-child[data-action='click->gold-modal#add']", text: "Add"
-          assert_select ".space-y-2\\.5 > button[type='button']:last-child[data-action='click->gold-modal#remove']", text: "Remove"
-          assert_select "[data-gold-modal-target='historyWrapper'].hidden"
+          assert_select ".grid.grid-cols-2 > button[type='button'].btn-positive:first-child[data-action='click->gold-modal#add']", text: /Add/
+          assert_select ".grid.grid-cols-2 > button[type='button'].btn-danger:last-child[data-action='click->gold-modal#remove']", text: /Remove/
         end
-        assert_select ".modal-body ~ div [data-gold-modal-total]", text: @bram.gold.to_s
+        assert_select ".modal-body ~ div .flex.items-baseline.justify-between" do
+          assert_select "[data-gold-modal-total]", text: @bram.gold.to_s
+          assert_select "[data-gold-modal-diff].text-right.text-ink-muted", text: ""
+        end
         assert_select "footer.modal-footer > .modal-footer-row" do
           assert_select "button[type='button']", text: "Cancel"
           assert_select "input[type='submit'][value='Save']"

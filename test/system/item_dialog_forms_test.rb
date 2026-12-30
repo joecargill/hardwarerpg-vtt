@@ -187,30 +187,34 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
 
     assert_selector "dialog#item_editor_dialog[open]"
     within("dialog#item_editor_dialog") do
-      assert_text(/Current Creds/i)
+      assert_selector "span.field-label", text: /\ACurrent\z/i
+      assert_text(/Changes/i)
+      assert_no_selector "[data-gold-modal-target='historyList'] li"
       assert_text(/New Total/i)
       assert_selector "[data-gold-modal-current]", text: "1,250"
       assert_selector "[data-gold-modal-total]", text: "1,250"
+      assert_selector "[data-gold-modal-diff]", exact_text: "", visible: :all
       assert_no_text "Current:"
-      assert_selector ".modal-body input#gold_adjust_amount_input.field-number-stepper"
-      assert_selector ".modal-body button[disabled]", text: "Add"
-      assert_selector ".modal-body button[disabled]", text: "Remove"
+      assert_selector "input#gold_adjust_amount_input.field-number-stepper"
+      assert_selector "button[disabled]", text: "Add"
+      assert_selector "button[disabled]", text: "Remove"
       assert_selector "footer.modal-footer button", text: "Cancel"
       assert_selector "footer.modal-footer input[type='submit'][value='Save']"
 
-      assert_selector "button[data-amount='10000']", text: "+10k"
-      assert_selector "button[data-amount='100000']", text: "+100k"
-      assert_selector "button[data-amount='1000000']", text: "+1M"
+      assert_selector "button[data-amount='10000']", text: "10k"
+      assert_selector "button[data-amount='100000']", text: "100k"
+      assert_selector "button[data-amount='1000000']", text: "1M"
 
       find("button[data-amount='100']").click
       find("button[data-amount='100']").click
-      find("button[data-amount='1000']", text: "+1k").click
+      find("button[data-amount='1000']", text: "1k").click
       assert_equal "1200", find("#gold_adjust_amount_input").value
       assert_selector "[data-gold-modal-total]", text: "1,250"
       click_button "Add"
 
       assert_selector "[data-gold-modal-current]", text: "1,250"
       assert_selector "[data-gold-modal-total]", text: "2,450"
+      assert_selector "[data-gold-modal-diff]", text: "+1,200"
       within("[data-gold-modal-target='historyList']") do
         assert_text "+1,200"
         assert_text "= 2,450"
@@ -220,6 +224,7 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
       assert_equal "10", find("#gold_adjust_amount_input").value
       click_button "Remove"
       assert_selector "[data-gold-modal-total]", text: "2,440"
+      assert_selector "[data-gold-modal-diff]", text: "+1,190"
       within("[data-gold-modal-target='historyList']") do
         assert_text "-10"
         assert_text "= 2,440"
@@ -233,6 +238,7 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
 
       assert_selector "[data-gold-modal-current]", text: "1,250"
       assert_selector "[data-gold-modal-total]", text: "2,441"
+      assert_selector "[data-gold-modal-diff]", text: "+1,191"
       assert_equal "", find("#gold_adjust_amount_input").value
       assert_equal 1250, @bram.reload.gold
 
@@ -240,6 +246,7 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
       click_button "Remove"
       assert_selector "[data-gold-modal-current]", text: "1,250"
       assert_selector "[data-gold-modal-total]", text: "2,400"
+      assert_selector "[data-gold-modal-diff]", text: "+1,150"
       assert_equal 1250, @bram.reload.gold
 
       click_button "Cancel"
@@ -253,10 +260,23 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
     end
     assert_selector "dialog#item_editor_dialog[open]"
     within("dialog#item_editor_dialog") do
-      assert_no_selector "[data-gold-modal-target='historyList']", visible: true
+      assert_text(/Changes/i)
+      assert_no_selector "[data-gold-modal-target='historyList'] li"
+      assert_selector "[data-gold-modal-diff]", exact_text: "", visible: :all
+      fill_in "Amount", with: "250"
+      click_button "Remove"
+      assert_selector "[data-gold-modal-total]", text: "1,000"
+      assert_selector "[data-gold-modal-diff]", text: "-250"
+
+      fill_in "Amount", with: "250"
+      click_button "Add"
+      assert_selector "[data-gold-modal-total]", text: "1,250"
+      assert_selector "[data-gold-modal-diff]", exact_text: "", visible: :all
+
       fill_in "Amount", with: "250"
       click_button "Add"
       assert_selector "[data-gold-modal-total]", text: "1,500"
+      assert_selector "[data-gold-modal-diff]", text: "+250"
       click_button "Save"
     end
 

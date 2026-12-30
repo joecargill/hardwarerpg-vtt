@@ -540,6 +540,17 @@
     border-color: var(--ds-danger-solid-hover);
   }
 
+  .btn-positive {
+    background-color: var(--ds-positive-solid);
+    border-color: var(--ds-positive-solid);
+    color: #ffffff;
+  }
+
+  .btn-positive:hover:not(:disabled) {
+    background-color: var(--ds-positive-solid-hover);
+    border-color: var(--ds-positive-solid-hover);
+  }
+
   .btn-danger-soft {
     background-color: var(--ds-surface);
     border-color: var(--ds-line-strong);
@@ -569,7 +580,6 @@
   .btn-wound,
   .btn-strain,
   .btn-fatigue,
-  .btn-positive,
   .btn-armor,
   .btn-cyberware {
     background-color: var(--ds-surface);
@@ -582,7 +592,6 @@
   .btn-wound:hover:not(:disabled),
   .btn-strain:hover:not(:disabled),
   .btn-fatigue:hover:not(:disabled),
-  .btn-positive:hover:not(:disabled),
   .btn-armor:hover:not(:disabled),
   .btn-cyberware:hover:not(:disabled) {
     background-color: var(--ds-control-hover);

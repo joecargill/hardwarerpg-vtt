@@ -5,11 +5,12 @@ import { Controller } from "@hotwired/stimulus"
 export default class extends Controller {
   static targets = [
     "totalDisplay",
+    "diffDisplay",
     "goldInput",
     "adjustInput",
     "addButton",
     "removeButton",
-    "historyWrapper",
+    "historyScroll",
     "historyList"
   ]
 
@@ -95,12 +96,17 @@ export default class extends Controller {
     if (this.hasTotalDisplayTarget) {
       this.totalDisplayTarget.textContent = this.total.toLocaleString()
     }
+    if (this.hasDiffDisplayTarget) {
+      const netDelta = this.total - this.currentValue
+      this.diffDisplayTarget.textContent = netDelta === 0
+        ? ""
+        : `${netDelta > 0 ? "+" : "-"}${Math.abs(netDelta).toLocaleString()}`
+    }
   }
 
   #renderHistory() {
-    if (!this.hasHistoryWrapperTarget || !this.hasHistoryListTarget) return
+    if (!this.hasHistoryListTarget) return
 
-    this.historyWrapperTarget.classList.toggle("hidden", this.history.length === 0)
     this.historyListTarget.replaceChildren()
 
     this.history.forEach((entry) => {
@@ -118,5 +124,9 @@ export default class extends Controller {
       li.append(deltaSpan, totalSpan)
       this.historyListTarget.append(li)
     })
+
+    if (this.hasHistoryScrollTarget) {
+      this.historyScrollTarget.scrollTop = this.historyScrollTarget.scrollHeight
+    }
   }
 }

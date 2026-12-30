@@ -1,4 +1,4 @@
-<%# locals: (holder:, title:, url:, label: "Creds") %>
+<%# locals: (holder:, title:, url:) %>
 <%= turbo_frame_tag "item_editor_frame" do %>
   <div data-item-dialog-content
        data-controller="gold-modal"
@@ -21,110 +21,114 @@
     <%= form_with url: url, method: :patch, class: "flex min-h-0 flex-1 flex-col" do |f| %>
       <%= hidden_field_tag :gold, holder.gold, data: { gold_modal_target: "goldInput" } %>
 
-      <div class="shrink-0 border-b border-line px-5 py-4 sm:px-6">
-        <span class="field-label">Current <%= label %></span>
+      <div class="shrink-0 border-b border-line px-5 py-3.5 sm:px-6">
+        <span class="field-label">Current</span>
         <span data-gold-modal-current
               class="mt-1 block font-mono text-2xl font-bold tracking-tight text-ink sm:text-3xl">
           <%= format_exact_creds(holder.gold) %>
         </span>
       </div>
 
-      <div class="modal-body space-y-5">
-        <div class="space-y-4">
-          <div class="space-y-2.5">
-            <label for="gold_adjust_amount_input" class="field-label">Amount</label>
-            <div data-controller="stepper"
-                 data-stepper-min-value="0"
-                 data-action="stepper:change->gold-modal#sync"
-                 class="flex items-center justify-between gap-3">
-              <button type="button"
-                      data-stepper-target="decrement"
-                      data-action="click->stepper#decrement"
-                      title="Decrease amount"
-                      aria-label="Decrease amount"
-                      class="btn btn-secondary btn-stepper-lg shrink-0">
-                −
-              </button>
-
-              <div class="min-w-0 flex-1">
-                <%= number_field_tag :amount,
-                      nil,
-                      id: "gold_adjust_amount_input",
-                      min: 0,
-                      step: 1,
-                      placeholder: "0",
-                      inputmode: "numeric",
-                      data: {
-                        autofocus: true,
-                        stepper_target: "input",
-                        gold_modal_target: "adjustInput",
-                        action: "input->stepper#sync change->stepper#sync input->gold-modal#sync change->gold-modal#sync"
-                      },
-                      class: "field-input field-number-stepper h-14 text-center font-mono text-3xl font-bold text-ink sm:h-12 sm:text-2xl" %>
-              </div>
-
-              <button type="button"
-                      data-stepper-target="increment"
-                      data-action="click->stepper#increment"
-                      title="Increase amount"
-                      aria-label="Increase amount"
-                      class="btn btn-secondary btn-stepper-lg shrink-0">
-                +
-              </button>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-3 gap-2">
-            <% [
-              [ 10, "+10" ],
-              [ 100, "+100" ],
-              [ 1_000, "+1k" ],
-              [ 10_000, "+10k" ],
-              [ 100_000, "+100k" ],
-              [ 1_000_000, "+1M" ]
-            ].each do |amount, text| %>
-              <button type="button"
-                      data-action="click->gold-modal#incrementAmount"
-                      data-amount="<%= amount %>"
-                      class="btn btn-secondary btn-sm w-full font-mono">
-                <%= text %>
-              </button>
-            <% end %>
-          </div>
-
-          <div class="space-y-2.5">
-            <button type="button"
-                    disabled
-                    data-gold-modal-target="addButton"
-                    data-action="click->gold-modal#add"
-                    class="btn btn-secondary btn-md w-full">
-              Add
-            </button>
-            <button type="button"
-                    disabled
-                    data-gold-modal-target="removeButton"
-                    data-action="click->gold-modal#remove"
-                    class="btn btn-secondary btn-md w-full">
-              Remove
-            </button>
-          </div>
-        </div>
-
-        <div data-gold-modal-target="historyWrapper" class="hidden">
-          <div class="space-y-2 border-t border-line pt-4">
-            <span class="field-label">Changes</span>
-            <ul data-gold-modal-target="historyList" class="space-y-1 font-mono text-xs"></ul>
-          </div>
+      <div data-gold-modal-target="historyScroll" class="modal-body">
+        <div class="space-y-2">
+          <span class="field-label">Changes</span>
+          <ul data-gold-modal-target="historyList" class="space-y-1.5 font-mono text-xs"></ul>
         </div>
       </div>
 
-      <div class="shrink-0 border-t border-line px-5 py-4 sm:px-6">
+      <div class="shrink-0 space-y-3 border-t border-line px-5 py-4 sm:px-6">
+        <div class="space-y-2">
+          <label for="gold_adjust_amount_input" class="field-label">Amount</label>
+          <div data-controller="stepper"
+               data-stepper-min-value="0"
+               data-action="stepper:change->gold-modal#sync"
+               class="flex items-center justify-between gap-3">
+            <button type="button"
+                    data-stepper-target="decrement"
+                    data-action="click->stepper#decrement"
+                    title="Decrease amount"
+                    aria-label="Decrease amount"
+                    class="btn btn-secondary btn-stepper-lg shrink-0">
+              −
+            </button>
+
+            <div class="min-w-0 flex-1">
+              <%= number_field_tag :amount,
+                    nil,
+                    id: "gold_adjust_amount_input",
+                    min: 0,
+                    step: 1,
+                    placeholder: "0",
+                    inputmode: "numeric",
+                    data: {
+                      stepper_target: "input",
+                      gold_modal_target: "adjustInput",
+                      action: "input->stepper#sync change->stepper#sync input->gold-modal#sync change->gold-modal#sync"
+                    },
+                    class: "field-input field-number-stepper h-12 text-center font-mono text-2xl font-bold text-ink sm:h-11" %>
+            </div>
+
+            <button type="button"
+                    data-stepper-target="increment"
+                    data-action="click->stepper#increment"
+                    title="Increase amount"
+                    aria-label="Increase amount"
+                    class="btn btn-secondary btn-stepper-lg shrink-0">
+              +
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <% [
+            [ 10, "10" ],
+            [ 100, "100" ],
+            [ 1_000, "1k" ],
+            [ 10_000, "10k" ],
+            [ 100_000, "100k" ],
+            [ 1_000_000, "1M" ]
+          ].each do |amount, text| %>
+            <button type="button"
+                    data-action="click->gold-modal#incrementAmount"
+                    data-amount="<%= amount %>"
+                    class="btn btn-secondary btn-sm w-full font-mono">
+              <%= text %>
+            </button>
+          <% end %>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <button type="button"
+                  disabled
+                  data-gold-modal-target="addButton"
+                  data-action="click->gold-modal#add"
+                  class="btn btn-positive btn-md w-full">
+            <span aria-hidden="true" class="font-mono text-base leading-none">+</span>
+            <span>Add</span>
+          </button>
+          <button type="button"
+                  disabled
+                  data-gold-modal-target="removeButton"
+                  data-action="click->gold-modal#remove"
+                  class="btn btn-danger btn-md w-full">
+            <span aria-hidden="true" class="font-mono text-base leading-none">−</span>
+            <span>Remove</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="shrink-0 border-t border-line px-5 py-3.5 sm:px-6">
         <span class="field-label">New Total</span>
-        <span data-gold-modal-total
-              data-gold-modal-target="totalDisplay"
-              class="mt-1 block font-mono text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-          <%= format_exact_creds(holder.gold) %>
-        </span>
+        <div class="mt-1 flex items-baseline justify-between gap-3">
+          <span data-gold-modal-total
+                data-gold-modal-target="totalDisplay"
+                class="font-mono text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+            <%= format_exact_creds(holder.gold) %>
+          </span>
+          <span data-gold-modal-diff
+                data-gold-modal-target="diffDisplay"
+                class="shrink-0 text-right font-mono text-sm font-semibold tracking-tight text-ink-muted sm:text-base"></span>
+        </div>
       </div>
 
       <footer class="modal-footer">
