@@ -4,7 +4,7 @@
     has_selectable = destinations.any?(&:selectable?)
     sections = [
       [ "Party", destinations.select { |d| d.container.character_pack? } ],
-      [ "Shared Storage", destinations.select { |d| d.container.party_storage? } ]
+      [ "Storage", destinations.select { |d| d.container.party_storage? } ]
     ].reject { |_, list| list.empty? }
   %>
 

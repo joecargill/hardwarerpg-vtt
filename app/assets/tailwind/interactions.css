@@ -130,3 +130,17 @@
     max-height: none;
   }
 }
+
+[data-section-collapsed="true"] [data-section-toggle-hide-on-collapse="true"] {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  [data-section-toggle-default-collapsed-mobile-value="true"]:not([data-section-toggle-initialized="true"]) [data-section-toggle-target="content"] {
+    display: none;
+  }
+
+  [data-section-collapsed="true"] [data-section-toggle-hide-on-mobile-collapse="true"] {
+    display: none;
+  }
+}

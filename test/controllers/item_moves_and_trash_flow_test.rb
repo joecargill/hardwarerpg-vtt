@@ -438,13 +438,13 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
     assert_response :success
 
     assert_select "h3", text: "Party"
-    assert_select "h3", text: "Shared Storage"
+    assert_select "h3", text: "Storage"
 
     character_names = css_select("section:has(h3:contains('Party')) li span.font-medium").map(&:text)
     assert_equal character_names.sort_by(&:downcase), character_names
     assert character_names.none? { |n| n.include?("Pack") }
 
-    storage_names = css_select("section:has(h3:contains('Shared Storage')) li span.font-medium").map(&:text)
+    storage_names = css_select("section:has(h3:contains('Storage')) li span.font-medium").map(&:text)
     assert_equal storage_names.sort_by(&:downcase), storage_names
   end
 

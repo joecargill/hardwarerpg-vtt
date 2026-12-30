@@ -13,11 +13,11 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1", "The Iron Lanterns"
     assert_select "title", /Terminal/
-    assert_select "header details a[href='#{new_party_character_path(@party)}']", text: /Blank Character/
-    assert_select "header details a[href='#{new_party_character_path(@party, mode: "generated")}']", text: /Generated Character/
+    assert_select "[data-section-toggle-key-value='party-#{@party.id}-members'] details a[href='#{new_party_character_path(@party)}']", text: /Blank Character/
+    assert_select "[data-section-toggle-key-value='party-#{@party.id}-members'] details a[href='#{new_party_character_path(@party, mode: "generated")}']", text: /Generated Character/
     assert_select "header details summary[aria-label='Open navigation menu'] svg"
     assert_select "[data-section-toggle-key-value='party-#{@party.id}-members'] a[href='#{party_trash_path(@party)}']", text: /Trash/
-    assert_select "h2", text: /Shared Storage\s*\(0\/38\)/
+    assert_select "h2", text: /Storage\s*\(0\/38\)/
     assert_select "h3", "Bram"
     assert_select "#character_#{@bram.id} header a[href='#{character_path(@bram)}'][aria-label='#{@bram.name}'] svg[aria-hidden='true']"
     assert_select "h3", "Car"
@@ -184,8 +184,8 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
   test "creating, editing, and deleting shared storage containers via modal" do
     get party_path(@party)
     assert_response :success
-    assert_select "h2", text: /Shared Storage/
-    assert_select "a[href='#{new_party_container_path(@party)}'][data-turbo-frame='item_editor_frame']", text: "+ Add Container"
+    assert_select "h2", text: /Storage/
+    assert_select "a[href='#{new_party_container_path(@party)}'][data-turbo-frame='item_editor_frame']", text: "+ Container"
     assert_select "##{ActionView::RecordIdentifier.dom_id(@car)} header a[href='#{edit_party_container_path(@party, @car)}'][data-turbo-frame='item_editor_frame']"
 
     get new_party_container_path(@party, preset: "van"), headers: { "Turbo-Frame" => "item_editor_frame" }
@@ -348,8 +348,19 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
   test "party view has collapsible Party Members section, per-container Shared Storage toggles, and dense grid" do
     get party_path(@party)
     assert_response :success
-    assert_select "button[data-action='click->section-toggle#toggle'][data-move-passthrough='true'][aria-label='Toggle Party Members']"
-    assert_select "button[aria-label='Toggle Shared Storage']", count: 0
+    assert_select "[data-section-toggle-key-value='party-#{@party.id}-members']" do
+      assert_select "button[data-action='click->section-toggle#toggle'][data-move-passthrough='true'][aria-label='Toggle Party Members']"
+      assert_select "[role='group'][aria-label='Party Members view mode'][data-section-toggle-hide-on-mobile-collapse='true']"
+      assert_select "a[href='#{party_trash_path(@party)}'][data-section-toggle-hide-on-mobile-collapse='true']"
+    end
+    assert_select "[data-section-toggle-key-value='party-#{@party.id}-storage']" do
+      assert_select "button[data-action='click->section-toggle#toggle'][data-move-passthrough='true'][aria-label='Toggle Storage']"
+      assert_select "a[href='#{new_party_container_path(@party)}'] + a[href='#{party_trash_path(@party)}'][data-section-toggle-hide-on-collapse='true']"
+      assert_select "#shared_creds_party_#{@party.id}.panel-module" do
+        assert_select "h3.panel-module-title", text: "Party Creds"
+        assert_select "#gold_party_#{@party.id} a[href='#{edit_party_gold_path(@party)}'][data-turbo-frame='item_editor_frame']"
+      end
+    end
     assert_select "#character_#{@bram.id}.panel-module" do
       assert_select "header .panel-module-bar h3.panel-module-title a[href='#{character_path(@bram)}']", text: @bram.name
       assert_select "header .grid-cols-6 > div:nth-child(1) span", text: "AGL"
@@ -360,7 +371,7 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
       assert_select "header .panel-module-actions"
     end
     assert_select "#character_#{characters(:pip).id}.panel-module header .panel-module-bar .panel-module-meta", text: "(Unassigned)", count: 0
-    assert_select "#container_#{@car.id}.panel-module[data-controller='section-toggle'][data-section-toggle-key-value='party-#{@party.id}-container-#{@car.id}']" do
+    assert_select "#container_#{@car.id}.panel-module[data-controller='section-toggle'][data-section-toggle-key-value='party-#{@party.id}-container-#{@car.id}'][data-section-toggle-default-collapsed-mobile-value='true']" do
       assert_select "header .panel-module-bar" do
         assert_select "button.panel-module-bar-toggle[data-action='click->section-toggle#toggle'][data-section-toggle-target='button'][data-move-passthrough='true'][aria-expanded='true'][aria-label='Toggle Car']"
         assert_select "h3.panel-module-title", text: "Car"

@@ -9,25 +9,6 @@
     </div>
 
     <div class="flex flex-wrap items-center gap-2">
-      <details class="relative">
-        <summary class="btn btn-secondary btn-sm list-none [&::-webkit-details-marker]:hidden">
-          + Add Character
-        </summary>
-        <div class="popover-panel absolute left-0 z-20 mt-2 w-64 max-w-[calc(100vw-2rem)] space-y-1.5 p-2 sm:left-auto sm:right-0">
-          <%= link_to new_party_character_path(@party),
-                class: "block border border-line-strong bg-surface px-3 py-2 transition hover:bg-control-hover" do %>
-            <span class="block text-sm font-semibold text-ink">Blank Character</span>
-            <span class="mt-0.5 block text-xs text-ink-muted">Start with empty fields</span>
-          <% end %>
-
-          <%= link_to new_party_character_path(@party, mode: "generated"),
-                class: "block border border-line-strong bg-surface px-3 py-2 transition hover:bg-control-hover" do %>
-            <span class="block text-sm font-semibold text-ink">Generated Character</span>
-            <span class="mt-0.5 block text-xs text-ink-muted">Pre-roll stats, creds, age &amp; traits</span>
-          <% end %>
-        </div>
-      </details>
-
       <% if @membership.game_master? %>
         <%= link_to "Manage Party",
               party_management_path(@party),
@@ -111,8 +92,11 @@
         </h2>
       </div>
 
-      <div class="flex items-center gap-2">
-        <div role="group" aria-label="Party Members view mode" class="inline-flex">
+      <div class="ml-auto flex flex-wrap items-center gap-2">
+        <div role="group"
+             aria-label="Party Members view mode"
+             data-section-toggle-hide-on-mobile-collapse="true"
+             class="inline-flex">
           <button type="button"
                   data-view-mode-target="galleryButton"
                   data-action="click->view-mode#setGallery"
@@ -133,8 +117,27 @@
           </button>
         </div>
 
+        <details class="relative">
+          <summary class="btn btn-primary btn-sm list-none [&::-webkit-details-marker]:hidden">
+            + Character
+          </summary>
+          <div class="popover-panel absolute right-0 z-20 mt-2 w-64 max-w-[calc(100vw-2rem)] space-y-1.5 p-2">
+            <%= link_to new_party_character_path(@party),
+                  class: "block border border-line-strong bg-surface px-3 py-2 transition hover:bg-control-hover" do %>
+              <span class="block text-sm font-semibold text-ink">Blank Character</span>
+              <span class="mt-0.5 block text-xs text-ink-muted">Start with empty fields</span>
+            <% end %>
+
+            <%= link_to new_party_character_path(@party, mode: "generated"),
+                  class: "block border border-line-strong bg-surface px-3 py-2 transition hover:bg-control-hover" do %>
+              <span class="block text-sm font-semibold text-ink">Generated Character</span>
+              <span class="mt-0.5 block text-xs text-ink-muted">Pre-roll stats, creds, age &amp; traits</span>
+            <% end %>
+          </div>
+        </details>
+
         <%= link_to party_trash_path(@party),
-              data: { turbo_frame: "item_editor_frame" },
+              data: { turbo_frame: "item_editor_frame", section_toggle_hide_on_mobile_collapse: "true" },
               class: "btn btn-secondary btn-sm" do %>
           <%= trash_icon(classes: "h-3.5 w-3.5") %>
           <span>Trash<%= " (#{@trashed_count})" if @trashed_count > 0 %></span>
@@ -167,44 +170,79 @@
     </div>
   </section>
 
-  <%# Section 2: Shared Storage Containers %>
-  <section class="space-y-4">
+  <%# Section 2: Storage Containers %>
+  <section data-controller="section-toggle"
+           data-section-toggle-key-value="party-<%= @party.id %>-storage"
+           class="space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-3">
+      <div class="flex items-center gap-2.5">
+        <button type="button"
+                data-action="click->section-toggle#toggle"
+                data-section-toggle-target="button"
+                data-move-passthrough="true"
+                aria-expanded="true"
+                aria-label="Toggle Storage"
+                title="Collapse or expand Storage"
+                class="btn btn-secondary btn-icon h-10 w-10 sm:h-7 sm:w-7 shrink-0">
+          <%= chevron_down_icon(classes: "h-4 w-4 transition-transform duration-150", data: { section_toggle_target: "icon" }) %>
+        </button>
+
         <% shared_occupied = @party.containers.sum(&:occupied_slot_count) %>
         <% shared_capacity = @party.containers.sum(&:capacity) %>
         <h2 class="section-title flex items-center gap-2">
-          <span>Shared Storage</span>
+          <span>Storage</span>
           <span class="font-mono text-xs font-normal text-ink-muted">
             (<%= shared_occupied %>/<%= shared_capacity %>)
           </span>
         </h2>
-
-        <%= render "shared/gold_control",
-              holder: @party,
-              edit_url: edit_party_gold_path(@party),
-              label: "Creds" %>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <%= link_to "+ Add Container",
+      <div class="ml-auto flex flex-wrap items-center gap-2">
+        <%= link_to "+ Container",
               new_party_container_path(@party),
               data: { turbo_frame: "item_editor_frame" },
               class: "btn btn-primary btn-sm" %>
+
+        <%= link_to party_trash_path(@party),
+              data: { turbo_frame: "item_editor_frame", section_toggle_hide_on_collapse: "true" },
+              class: "btn btn-secondary btn-sm" do %>
+          <%= trash_icon(classes: "h-3.5 w-3.5") %>
+          <span>Trash<%= " (#{@trashed_count})" if @trashed_count > 0 %></span>
+        <% end %>
       </div>
     </div>
 
-    <% if @party.containers.any? %>
-      <div class="grid grid-cols-1 grid-flow-dense items-start gap-5 lg:grid-cols-2 xl:grid-cols-3">
-        <% @party.containers.each do |container| %>
-          <%= render "containers/party_container", container: container %>
+    <div data-section-toggle-target="content">
+      <div class="space-y-4">
+        <section id="<%= dom_id(@party, :shared_creds) %>" class="panel-module flex w-full flex-col sm:max-w-sm">
+          <header class="shrink-0">
+            <div class="panel-module-bar flex min-h-10 items-center sm:min-h-8">
+              <h3 class="panel-module-title">Party Creds</h3>
+            </div>
+          </header>
+
+          <div id="<%= dom_id(@party, :gold) %>" class="flex items-center justify-end px-3 py-2.5 sm:px-4 sm:py-3">
+            <%= link_to format_exact_creds(@party.gold),
+                  edit_party_gold_path(@party),
+                  data: { turbo_frame: "item_editor_frame" },
+                  title: "Edit Party Creds (#{format_exact_creds(@party.gold)})",
+                  class: "inline-flex items-baseline -mx-2 -my-1 px-2 py-1 font-mono text-2xl font-bold leading-none tracking-tight text-ink transition-colors hover:bg-accent hover:text-accent-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:text-3xl" %>
+          </div>
+        </section>
+
+        <% if @party.containers.any? %>
+          <div class="grid grid-cols-1 grid-flow-dense items-start gap-5 lg:grid-cols-2 xl:grid-cols-3">
+            <% @party.containers.each do |container| %>
+              <%= render "containers/party_container", container: container %>
+            <% end %>
+          </div>
+        <% else %>
+          <div class="panel-dashed p-8 text-center text-sm text-ink-muted">
+            No shared party containers yet. Add a Motorcycle, Car, Van, Vault, or custom container above.
+          </div>
         <% end %>
       </div>
-    <% else %>
-      <div class="panel-dashed p-8 text-center text-sm text-ink-muted">
-        No shared party containers yet. Add a Motorcycle, Car, Van, Vault, or custom container above.
-      </div>
-    <% end %>
+    </div>
   </section>
 
   <%# Sticky Tap-to-Move Banner %>
