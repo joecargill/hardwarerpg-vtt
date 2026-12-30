@@ -8,6 +8,12 @@ export default class extends Controller {
   connect() {
     this.mode = this.#readMode()
     this.#applyState()
+    this.boundApplyState = () => this.#applyState()
+    document.addEventListener("turbo:morph", this.boundApplyState)
+  }
+
+  disconnect() {
+    document.removeEventListener("turbo:morph", this.boundApplyState)
   }
 
   setGallery(event) {

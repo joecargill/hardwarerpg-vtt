@@ -15,12 +15,16 @@
               data: { turbo_frame: "item_editor_frame" },
               class: "btn btn-secondary btn-sm" %>
 
-        <details class="relative">
-          <summary class="btn btn-primary btn-sm list-none">
+        <details data-controller="popover"
+                 data-action="toggle->popover#toggle"
+                 class="relative">
+          <summary aria-expanded="false"
+                   class="btn btn-primary btn-sm list-none [&::-webkit-details-marker]:hidden">
             Invite Players
           </summary>
           <div data-controller="clipboard"
-               class="popover-panel absolute right-0 z-20 mt-2 w-80 max-w-[calc(100vw-2rem)]">
+               data-popover-target="panel"
+               class="popover-panel absolute right-0 z-20 mt-2 w-80 max-w-[calc(100vw-1rem)]">
             <% if @active_invite %>
               <p class="kicker">Shareable Invite Link</p>
               <p class="mt-1 text-xs text-ink-muted">Anyone with this URL can join <%= @party.name %> as a Player.</p>
@@ -42,13 +46,13 @@
 
               <div class="mt-3 flex items-center justify-between gap-2 border-t border-line pt-3">
                 <%= button_to "Regenerate", party_invite_path(@party), method: :post,
-                      class: "btn btn-secondary btn-xs" %>
+                      class: "btn btn-secondary btn-sm" %>
                 <%= button_to "Revoke", party_invite_path(@party), method: :delete,
                       data: { turbo_confirm: "Revoke this invite link? People with the old link won't be able to join." },
-                      class: "btn btn-danger-soft btn-xs" %>
+                      class: "btn btn-danger-monochrome btn-sm" %>
               </div>
             <% else %>
-              <p class="text-xs font-semibold text-ink">Invite Players</p>
+              <p class="kicker">Invite Players</p>
               <p class="mt-1 text-xs text-ink-muted">Generate a shareable link so players can join <%= @party.name %>.</p>
               <div class="mt-3">
                 <%= button_to "Generate Invite Link", party_invite_path(@party), method: :post,
@@ -78,9 +82,10 @@
                 data-section-toggle-target="button"
                 data-move-passthrough="true"
                 aria-expanded="true"
+                aria-controls="party_<%= @party.id %>_members_content"
                 aria-label="Toggle Party Members"
                 title="Collapse or expand Party Members"
-                class="btn btn-secondary btn-icon h-10 w-10 sm:h-7 sm:w-7 shrink-0">
+                class="btn btn-secondary btn-icon shrink-0">
           <%= chevron_down_icon(classes: "h-4 w-4 transition-transform duration-150", data: { section_toggle_target: "icon" }) %>
         </button>
 
@@ -117,11 +122,15 @@
           </button>
         </div>
 
-        <details class="relative">
-          <summary class="btn btn-primary btn-sm list-none [&::-webkit-details-marker]:hidden">
+        <details data-controller="popover"
+                 data-action="toggle->popover#toggle"
+                 class="relative">
+          <summary aria-expanded="false"
+                   class="btn btn-primary btn-sm list-none [&::-webkit-details-marker]:hidden">
             + Character
           </summary>
-          <div class="popover-panel absolute right-0 z-20 mt-2 w-64 max-w-[calc(100vw-2rem)] space-y-1.5 p-2">
+          <div data-popover-target="panel"
+               class="popover-panel absolute right-0 z-20 mt-2 w-64 max-w-[calc(100vw-1rem)] space-y-1.5 p-2">
             <%= link_to new_party_character_path(@party),
                   class: "block border border-line-strong bg-surface px-3 py-2 transition hover:bg-control-hover" do %>
               <span class="block text-sm font-semibold text-ink">Blank Character</span>
@@ -145,7 +154,7 @@
       </div>
     </div>
 
-    <div data-section-toggle-target="content">
+    <div id="party_<%= @party.id %>_members_content" data-section-toggle-target="content">
       <% if @party.characters.any? %>
         <div data-view-mode-target="gallery">
           <div class="grid grid-cols-1 gap-5 lg:grid-cols-2 xl:grid-cols-3">
@@ -181,9 +190,10 @@
                 data-section-toggle-target="button"
                 data-move-passthrough="true"
                 aria-expanded="true"
+                aria-controls="party_<%= @party.id %>_storage_content"
                 aria-label="Toggle Storage"
                 title="Collapse or expand Storage"
-                class="btn btn-secondary btn-icon h-10 w-10 sm:h-7 sm:w-7 shrink-0">
+                class="btn btn-secondary btn-icon shrink-0">
           <%= chevron_down_icon(classes: "h-4 w-4 transition-transform duration-150", data: { section_toggle_target: "icon" }) %>
         </button>
 
@@ -212,7 +222,7 @@
       </div>
     </div>
 
-    <div data-section-toggle-target="content">
+    <div id="party_<%= @party.id %>_storage_content" data-section-toggle-target="content">
       <div class="space-y-4">
         <div class="grid grid-cols-1 gap-5 lg:grid-cols-2 xl:grid-cols-3">
           <section id="<%= dom_id(@party, :shared_creds) %>" class="panel-module flex w-1/2 flex-col">
@@ -227,6 +237,7 @@
                     edit_party_gold_path(@party),
                     data: { turbo_frame: "item_editor_frame" },
                     title: "Edit Bank (#{format_exact_creds(@party.gold)})",
+                    "aria-label": "Edit Bank (#{format_exact_creds(@party.gold)})",
                     class: "col-start-2 justify-self-center inline-flex items-baseline -my-1 px-1.5 py-1 font-mono text-2xl font-bold leading-none tracking-tight text-ink transition-colors hover:bg-accent hover:text-accent-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:text-3xl" %>
               <span class="col-start-3 justify-self-start font-mono text-sm text-ink-muted">creds</span>
             </div>
