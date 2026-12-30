@@ -28,6 +28,8 @@ class PartiesAndRolesFlowTest < ActionDispatch::IntegrationTest
   end
 
   test "parties index shows all joined parties with roles and excludes other parties" do
+    @bram.deprive!
+    @bram.update!(stamina: 0)
     sign_in_as(@alice)
     get parties_path
     assert_response :success
@@ -39,6 +41,8 @@ class PartiesAndRolesFlowTest < ActionDispatch::IntegrationTest
     assert_select "#list_row_character_#{@bram.id}" do
       assert_select "a[href='#{character_path(@bram)}']", text: "Bram"
       assert_select "span", text: "(you)", count: 0
+      assert_select "[data-character-deprived]", count: 0
+      assert_select "[data-character-status]", count: 0
     end
     assert_select "#list_row_character_#{@lyra.id}" do
       assert_select "a[href='#{character_path(@lyra)}']", text: "Lyra"
