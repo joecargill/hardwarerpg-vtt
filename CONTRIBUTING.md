@@ -110,6 +110,13 @@ git config --local core.hooksPath .githooks
 
 ---
 
+## Issues
+
+- **Milestones:** When creating an issue, check open milestones (`gh api repos/<owner>/<repo>/milestones?state=open`) and assign the matching milestone if clearly applicable; if none clearly fits or multiple could apply, ask the user and offer the candidate options.
+- **Status:** When starting work on a tracked issue, set its native GitHub issue status to `"In progress"` (`gh api -X PATCH repos/<owner>/<repo>/issues/<number> -F status="In progress"`). This is optional: if it isn't `"In progress"` and you lack permission to update it, let the user know you can do so if granted access.
+
+---
+
 ## Pull Requests
 
 ### PR Title Format
@@ -132,7 +139,6 @@ Pull request titles **MUST** follow the same Conventional Commits v1.0.0 header 
 ### Workflow
 
 - Branch off `main` (direct pushes to `main` are blocked by branch protection rules).
-- When starting work on a tracked issue, set its native GitHub issue status to `"In progress"` (`gh api -X PATCH repos/<owner>/<repo>/issues/<number> -F status="In progress"`). This is optional: if it isn't `"In progress"` and you lack permission to update it, let the user know you can do so if granted access.
 - Fill out [.github/pull_request_template.md](.github/pull_request_template.md) and link resolved issues with `Closes #N` when applicable.
 - Ensure all CI checks (`scan_ruby`, `lint`, `test`, `system-test`) pass before merging.
 
