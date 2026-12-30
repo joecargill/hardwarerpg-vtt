@@ -187,7 +187,7 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
 
     assert_selector "dialog#item_editor_dialog[open]"
     within("dialog#item_editor_dialog") do
-      assert_text(/Current Total/i)
+      assert_text(/Current Creds/i)
       assert_text(/New Total/i)
       assert_selector "[data-gold-modal-current]", text: "1,250"
       assert_selector "[data-gold-modal-total]", text: "1,250"
@@ -198,7 +198,11 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
       assert_selector "footer.modal-footer button", text: "Cancel"
       assert_selector "footer.modal-footer input[type='submit'][value='Save']"
 
-      find("button[data-delta='100']").click
+      find("button[data-amount='100']").click
+      assert_equal "100", find("#gold_adjust_amount_input").value
+      assert_selector "[data-gold-modal-total]", text: "1,250"
+      click_button "Add"
+
       assert_selector "[data-gold-modal-current]", text: "1,250"
       assert_selector "[data-gold-modal-total]", text: "1,350"
       within("[data-gold-modal-target='historyList']") do
@@ -206,7 +210,9 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
         assert_text "= 1,350"
       end
 
-      find("button[data-delta='-10']").click
+      find("button[data-amount='10']").click
+      assert_equal "10", find("#gold_adjust_amount_input").value
+      click_button "Remove"
       assert_selector "[data-gold-modal-total]", text: "1,340"
       within("[data-gold-modal-target='historyList']") do
         assert_text "-10"

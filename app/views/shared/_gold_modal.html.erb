@@ -22,13 +22,11 @@
       <%= hidden_field_tag :gold, holder.gold, data: { gold_modal_target: "goldInput" } %>
 
       <div class="shrink-0 border-b border-line px-5 py-4 sm:px-6">
-        <div class="flex items-center justify-between gap-3">
-          <span class="field-label">Current Total</span>
-          <span data-gold-modal-current
-                class="font-mono text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-            <%= format_exact_creds(holder.gold) %>
-          </span>
-        </div>
+        <span class="field-label">Current <%= label %></span>
+        <span data-gold-modal-current
+              class="mt-1 block font-mono text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+          <%= format_exact_creds(holder.gold) %>
+        </span>
       </div>
 
       <div class="modal-body space-y-5">
@@ -76,14 +74,18 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-3">
-            <button type="button"
-                    disabled
-                    data-gold-modal-target="removeButton"
-                    data-action="click->gold-modal#remove"
-                    class="btn btn-secondary btn-md w-full">
-              Remove
-            </button>
+          <div class="grid grid-cols-3 gap-2">
+            <% [ [ 10, "10" ], [ 100, "100" ], [ 1000, "1,000" ] ].each do |amount, text| %>
+              <button type="button"
+                      data-action="click->gold-modal#presetAmount"
+                      data-amount="<%= amount %>"
+                      class="btn btn-secondary btn-sm w-full font-mono">
+                <%= text %>
+              </button>
+            <% end %>
+          </div>
+
+          <div class="space-y-2.5">
             <button type="button"
                     disabled
                     data-gold-modal-target="addButton"
@@ -91,31 +93,13 @@
                     class="btn btn-secondary btn-md w-full">
               Add
             </button>
-          </div>
-        </div>
-
-        <div class="space-y-2 border-t border-line pt-4">
-          <div class="grid grid-cols-3 gap-2">
-            <% [ [ 10, "+10" ], [ 100, "+100" ], [ 1000, "+1,000" ] ].each do |delta, text| %>
-              <button type="button"
-                      data-action="click->gold-modal#quickAdjust"
-                      data-delta="<%= delta %>"
-                      class="btn btn-secondary btn-sm w-full font-mono">
-                <%= text %>
-              </button>
-            <% end %>
-          </div>
-          <div class="grid grid-cols-3 gap-2">
-            <% [ [ -10, "-10" ], [ -100, "-100" ], [ -1000, "-1,000" ] ].each do |delta, text| %>
-              <button type="button"
-                      <%= "disabled" if holder.gold <= 0 %>
-                      data-action="click->gold-modal#quickAdjust"
-                      data-gold-modal-target="quickRemoveButton"
-                      data-delta="<%= delta %>"
-                      class="btn btn-secondary btn-sm w-full font-mono">
-                <%= text %>
-              </button>
-            <% end %>
+            <button type="button"
+                    disabled
+                    data-gold-modal-target="removeButton"
+                    data-action="click->gold-modal#remove"
+                    class="btn btn-secondary btn-md w-full">
+              Remove
+            </button>
           </div>
         </div>
 
@@ -128,14 +112,12 @@
       </div>
 
       <div class="shrink-0 border-t border-line px-5 py-4 sm:px-6">
-        <div class="flex items-center justify-between gap-3">
-          <span class="field-label">New Total</span>
-          <span data-gold-modal-total
-                data-gold-modal-target="totalDisplay"
-                class="font-mono text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-            <%= format_exact_creds(holder.gold) %>
-          </span>
-        </div>
+        <span class="field-label">New Total</span>
+        <span data-gold-modal-total
+              data-gold-modal-target="totalDisplay"
+              class="mt-1 block font-mono text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+          <%= format_exact_creds(holder.gold) %>
+        </span>
       </div>
 
       <footer class="modal-footer">

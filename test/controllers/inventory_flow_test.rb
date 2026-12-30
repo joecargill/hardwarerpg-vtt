@@ -96,14 +96,15 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame#item_editor_frame" do
       assert_select "form[action='#{character_gold_path(@bram)}'][method='post']" do
         assert_select "input[type='hidden'][name='gold'][value='#{@bram.gold}']"
+        assert_select "span.field-label", text: "Current Creds"
         assert_select "[data-gold-modal-current]", text: @bram.gold.to_s
         assert_select ".modal-body" do
           assert_select "input[type='number'][name='amount']"
           assert_select "button[type='button'][data-action='click->stepper#decrement']"
           assert_select "button[type='button'][data-action='click->stepper#increment']"
-          assert_select "button[type='button'][data-action='click->gold-modal#remove']", text: "Remove"
-          assert_select "button[type='button'][data-action='click->gold-modal#add']", text: "Add"
-          assert_select "button[type='button'][data-action='click->gold-modal#quickAdjust']", count: 6
+          assert_select "button[type='button'][data-action='click->gold-modal#presetAmount']", count: 3
+          assert_select ".space-y-2\\.5 > button[type='button']:first-child[data-action='click->gold-modal#add']", text: "Add"
+          assert_select ".space-y-2\\.5 > button[type='button']:last-child[data-action='click->gold-modal#remove']", text: "Remove"
           assert_select "[data-gold-modal-target='historyWrapper'].hidden"
         end
         assert_select ".modal-body ~ div [data-gold-modal-total]", text: @bram.gold.to_s

@@ -1,4 +1,4 @@
-// Creds modal: stages Add/Remove and quick-adjust changes with ephemeral calculator history until Save.
+// Creds modal: stages Add/Remove adjustments with preset amounts and ephemeral calculator history until Save.
 // Listens for: stepper:change -> sync
 import { Controller } from "@hotwired/stimulus"
 
@@ -9,7 +9,6 @@ export default class extends Controller {
     "adjustInput",
     "addButton",
     "removeButton",
-    "quickRemoveButton",
     "historyWrapper",
     "historyList"
   ]
@@ -24,13 +23,16 @@ export default class extends Controller {
     this.sync()
   }
 
-  quickAdjust(event) {
+  presetAmount(event) {
     event.preventDefault()
+    if (!this.hasAdjustInputTarget) return
 
-    const delta = parseInt(event.currentTarget.dataset.delta, 10) || 0
-    if (delta === 0) return
+    const amount = parseInt(event.currentTarget.dataset.amount, 10) || 0
+    if (amount <= 0) return
 
-    this.#applyDelta(delta)
+    this.adjustInputTarget.value = String(amount)
+    this.adjustInputTarget.dispatchEvent(new Event("input", { bubbles: true }))
+    this.sync()
   }
 
   add(event) {
@@ -66,9 +68,6 @@ export default class extends Controller {
     if (this.hasRemoveButtonTarget) {
       this.removeButtonTarget.disabled = amount <= 0 || this.total <= 0
     }
-    this.quickRemoveButtonTargets.forEach((button) => {
-      button.disabled = this.total <= 0
-    })
   }
 
   #applyDelta(delta) {
