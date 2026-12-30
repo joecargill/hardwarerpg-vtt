@@ -15,7 +15,7 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_select "title", /Terminal/
     assert_select "[data-section-toggle-key-value='party-#{@party.id}-members'] details a[href='#{new_party_character_path(@party)}']", text: /Blank Character/
     assert_select "[data-section-toggle-key-value='party-#{@party.id}-members'] details a[href='#{new_party_character_path(@party, mode: "generated")}']", text: /Generated Character/
-    assert_select "header details summary[aria-label='Open navigation menu'] svg"
+    assert_select "header button[aria-label='Open navigation menu'] svg"
     assert_select "[data-section-toggle-key-value='party-#{@party.id}-members'] a[href='#{party_trash_path(@party)}']", text: /Trash/
     assert_select "h2", text: /Storage\s*\(0\/38\)/
     assert_select "h3", "Bram"
