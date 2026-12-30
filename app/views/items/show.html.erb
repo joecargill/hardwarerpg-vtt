@@ -7,7 +7,7 @@
     end
   %>
 
-  <div data-item-dialog-content class="modal-dialog modal-dialog-auto">
+  <div data-item-dialog-content class="modal-dialog<%= " modal-dialog-auto" unless @item.trashed? %>">
     <header class="modal-header">
       <div class="min-w-0">
         <h2 class="card-title truncate text-lg"><%= @item.name %></h2>

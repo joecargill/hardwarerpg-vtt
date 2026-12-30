@@ -397,13 +397,19 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
     get item_path(@vial), headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_response :success
 
-    assert_select ".modal-dialog.modal-dialog-auto"
+    assert_select ".modal-dialog"
+    assert_select ".modal-dialog.modal-dialog-auto", count: 0
     assert_select "footer .modal-footer-row" do
       assert_select "> a[href='#{party_trash_path(@party)}'][data-turbo-frame='item_editor_frame']", text: "Cancel"
       assert_select "> a[href='#{edit_item_move_path(@vial)}'][data-turbo-frame='item_editor_frame']", text: "Take"
     end
     assert_select "a[href='#{edit_item_path(@vial)}']", count: 0
     assert_select "button[aria-label='Delete #{@vial.name}']", count: 0
+
+    rope = @bram.pack.add_item!(name: "Hempen Rope", slot_position: 0)
+    get item_path(rope), headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :success
+    assert_select ".modal-dialog.modal-dialog-auto"
   end
 
   test "trashed items cannot be edited or individually deleted" do
