@@ -85,19 +85,19 @@ class Character < ApplicationRecord
     end
   end
 
-  def adopt_by!(adopting_user)
+  def assign_to!(assigned_user)
     with_lock do
       if user_id.present?
         errors.add(:base, "Character is already assigned to a player")
         raise ActiveRecord::RecordInvalid, self
       end
 
-      unless party.player?(adopting_user)
+      unless party.player?(assigned_user)
         errors.add(:user, "must be a player in this party")
         raise ActiveRecord::RecordInvalid, self
       end
 
-      update!(user: adopting_user)
+      update!(user: assigned_user)
     end
   end
 

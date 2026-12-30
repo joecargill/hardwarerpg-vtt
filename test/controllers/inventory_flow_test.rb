@@ -359,7 +359,7 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
       assert_select "header span[title='Installed Cyberware']", text: /\+0/
       assert_select "header .panel-module-actions"
     end
-    assert_select "#character_#{characters(:pip).id}.panel-module header .panel-module-bar .panel-module-meta", text: "(Unassigned)"
+    assert_select "#character_#{characters(:pip).id}.panel-module header .panel-module-bar .panel-module-meta", text: "(Unassigned)", count: 0
     assert_select "#container_#{@car.id}.panel-module[data-controller='section-toggle'][data-section-toggle-key-value='party-#{@party.id}-container-#{@car.id}']" do
       assert_select "header .panel-module-bar" do
         assert_select "button.panel-module-bar-toggle[data-action='click->section-toggle#toggle'][data-section-toggle-target='button'][data-move-passthrough='true'][aria-expanded='true'][aria-label='Toggle Car']"

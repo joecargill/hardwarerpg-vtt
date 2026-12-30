@@ -28,7 +28,7 @@ Rails.application.routes.draw do
   end
 
   resources :characters, only: %i[ index show edit update ] do
-    resource :assignment, only: %i[ create destroy ], module: :characters
+    resource :assignment, only: %i[ new create destroy ], module: :characters
     resource :cyberware_installation, only: %i[ new create ], module: :characters
     resource :gold, only: %i[ edit update ], module: :characters
     resources :stats, only: :update, module: :characters, param: :name

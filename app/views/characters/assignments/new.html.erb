@@ -1,0 +1,64 @@
+<%= turbo_frame_tag "item_editor_frame" do %>
+  <div data-item-dialog-content class="modal-dialog">
+    <header class="modal-header">
+      <div class="min-w-0">
+        <h2 class="card-title truncate text-lg">Assign <%= @character.name %></h2>
+        <p class="mt-0.5 text-xs text-ink-muted"><%= @character.party.name %></p>
+      </div>
+
+      <button type="button"
+              data-action="click->item-dialog#close"
+              title="Close"
+              aria-label="Close"
+              class="btn btn-ghost btn-icon-lg shrink-0">
+        <%= close_icon(classes: "h-5 w-5 sm:h-4 sm:w-4") %>
+      </button>
+    </header>
+
+    <div class="modal-body space-y-4">
+      <% if @character.errors.any? %>
+        <div role="alert" class="alert-danger">
+          <%= @character.errors.full_messages.to_sentence %>
+        </div>
+      <% end %>
+
+      <% if @players.any? %>
+        <%= form_with url: character_assignment_path(@character),
+              method: :post,
+              data: { keep_dialog_open: "true" },
+              class: "space-y-4" do %>
+          <fieldset class="space-y-2">
+            <legend class="field-label">Select Player</legend>
+            <div class="space-y-2">
+              <% @players.each do |player| %>
+                <label class="block cursor-pointer">
+                  <%= radio_button_tag :user_id, player.id, false, required: true, class: "sr-only" %>
+                  <span class="choice-row text-sm">
+                    <span class="font-medium text-ink"><%= player.display_name %></span>
+                  </span>
+                </label>
+              <% end %>
+            </div>
+          </fieldset>
+
+          <div class="flex items-center justify-end gap-2 pt-2">
+            <%= link_to "Cancel",
+                  party_management_path(@character.party),
+                  data: { turbo_frame: "item_editor_frame" },
+                  class: "btn btn-secondary btn-md" %>
+            <%= submit_tag "Assign", class: "btn btn-primary btn-md" %>
+          </div>
+        <% end %>
+      <% else %>
+        <p class="text-sm text-ink-muted">No players in this party yet. Invite a player first before assigning a character.</p>
+
+        <div class="flex items-center justify-end pt-2">
+          <%= link_to "Cancel",
+                party_management_path(@character.party),
+                data: { turbo_frame: "item_editor_frame" },
+                class: "btn btn-secondary btn-md" %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+<% end %>

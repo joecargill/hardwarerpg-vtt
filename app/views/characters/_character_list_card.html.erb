@@ -15,9 +15,6 @@
       </div>
 
       <div class="flex shrink-0 items-center gap-2">
-        <% if character.user.blank? %>
-          <span class="panel-module-meta shrink-0">(Unassigned)</span>
-        <% end %>
         <% if show_party %>
           <%= link_to character.party.name, party_path(character.party),
                 class: "panel-module-meta max-w-36 truncate underline-offset-4 hover:underline" %>

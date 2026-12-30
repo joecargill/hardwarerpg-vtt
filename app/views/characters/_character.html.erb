@@ -19,10 +19,6 @@
             <%= link_to character.name, character_path(character), class: "block truncate underline-offset-4 hover:underline" %>
           </h3>
         </div>
-
-        <% if character.user.blank? %>
-          <span class="panel-module-meta shrink-0">(Unassigned)</span>
-        <% end %>
       </div>
 
       <div class="@container border-b border-line px-2.5 py-2.5 sm:px-4 sm:py-3">
