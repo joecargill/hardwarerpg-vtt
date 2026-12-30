@@ -56,6 +56,10 @@
     touch-action: manipulation;
   }
 
+  summary.list-none::-webkit-details-marker {
+    display: none;
+  }
+
   @media (max-width: 639px), (pointer: coarse) {
     input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
     select,

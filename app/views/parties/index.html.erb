@@ -8,11 +8,15 @@
     </div>
 
     <% if @memberships.any? && !Current.user.demo? %>
-      <details class="relative">
-        <summary class="btn btn-primary btn-sm list-none">
+      <details data-controller="popover"
+               data-action="toggle->popover#toggle"
+               class="relative">
+        <summary aria-expanded="false"
+                 class="btn btn-primary btn-sm list-none [&::-webkit-details-marker]:hidden">
           + New Party
         </summary>
-        <div class="popover-panel absolute right-0 z-20 mt-2 w-72 max-w-[calc(100vw-2rem)]">
+        <div data-popover-target="panel"
+             class="popover-panel absolute right-0 z-20 mt-2 w-72 max-w-[calc(100vw-1rem)]">
           <p class="mb-2.5 text-xs text-ink-muted">You will be the Game Master of the new party.</p>
           <%= form_with model: @party, class: "space-y-2.5" do |f| %>
             <%= f.text_field :name, required: true, placeholder: "Party name...", class: "field-input" %>

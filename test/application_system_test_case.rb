@@ -33,6 +33,14 @@ Capybara::Selenium::Driver::ChromeDriver.prepend(CapybaraChromeResetPatch)
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   parallelize(workers: 1)
 
+  # Chrome --headless renders native Save Password / Password Leak bubbles over the
+  # top-right viewport after sign-in, intercepting clicks without firing DOM events.
+  disable_password_manager = ->(driver_options) do
+    driver_options.add_preference(:credentials_enable_service, false)
+    driver_options.add_preference("profile.password_manager_enabled", false)
+    driver_options.add_preference("profile.password_manager_leak_detection", false)
+  end
+
   if ENV["CAPYBARA_SERVER_PORT"]
     served_by host: "0.0.0.0", port: ENV["CAPYBARA_SERVER_PORT"]
     Capybara.app_host = "http://rails-app:#{ENV["CAPYBARA_SERVER_PORT"]}"
@@ -40,9 +48,9 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1400 ], options: {
       browser: :remote,
       url: "http://#{ENV["SELENIUM_HOST"]}:4444"
-    }
+    }, &disable_password_manager
   else
-    driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1400 ]
+    driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1400 ], &disable_password_manager
   end
 
   private

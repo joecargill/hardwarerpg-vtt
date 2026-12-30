@@ -133,8 +133,10 @@ class PartiesAndRolesFlowTest < ActionDispatch::IntegrationTest
       assert_select "input[type='radio'][name='user_id'][value='#{@alice.id}']"
       assert_select "input[type='radio'][name='user_id'][value='#{@bob.id}']"
       assert_select "input[type='radio'][name='user_id'][value='#{@gm.id}']", count: 0
-      assert_select "a[href='#{party_management_path(@iron_lanterns)}']", text: "Cancel"
-      assert_select "input[type='submit'][value='Assign']"
+      assert_select "footer.modal-footer > .modal-footer-row" do
+        assert_select "a.w-full[href='#{party_management_path(@iron_lanterns)}']", text: "Cancel"
+        assert_select "input.w-full[type='submit'][value='Assign']"
+      end
     end
 
     post character_assignment_path(@pip), params: { user_id: "" }, headers: { "Turbo-Frame" => "item_editor_frame" }
@@ -378,6 +380,7 @@ class PartiesAndRolesFlowTest < ActionDispatch::IntegrationTest
     get party_path(@iron_lanterns)
     assert_response :success
     assert_select "a[href='#{party_management_path(@iron_lanterns)}'][data-turbo-frame='item_editor_frame']", text: "Manage Party"
+    assert_select "details[data-controller='popover'][data-action='toggle->popover#toggle'] summary", text: /Invite Players/
 
     get party_management_path(@iron_lanterns), headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_response :success
@@ -389,9 +392,9 @@ class PartiesAndRolesFlowTest < ActionDispatch::IntegrationTest
       assert_select "p", text: "Unassigned", count: 0
       assert_select "form[action='#{character_assignment_path(@pip)}']", count: 0
       assert_select "form[action='#{party_character_path(@iron_lanterns, @pip)}']" do
-        assert_select "button[data-turbo-confirm*='This cannot be undone.']"
+        assert_select "button.btn-danger-monochrome.btn-sm[data-turbo-confirm*='This cannot be undone.']"
       end
-      assert_select "form[action='#{party_membership_path(@iron_lanterns, bob_membership)}']"
+      assert_select "form[action='#{party_membership_path(@iron_lanterns, bob_membership)}'] button.btn-danger-monochrome.btn-sm"
       assert_select "section:has(> h3.field-label:contains('Game Master'))" do
         assert_select "h3.field-label", text: "Game Master"
         assert_select "p", text: @gm.display_name

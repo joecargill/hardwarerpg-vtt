@@ -5,6 +5,13 @@ import { Controller } from "@hotwired/stimulus"
 export default class extends Controller {
   static targets = ["frame"]
 
+  connect() {
+    if (this.hasFrameTarget && this.frameTarget.querySelector("[data-item-dialog-content]")) {
+      this.open()
+    }
+    this.element.dataset.itemDialogInitialized = "true"
+  }
+
   open() {
     if (!this.frameTarget.querySelector("[data-item-dialog-content]")) {
       this.clearFrame()
