@@ -176,7 +176,7 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
     assert_equal "stress", strain.condition_source
   end
 
-  test "creds modal stages Add/Remove adjustments in body until Save and supports Set Creds mode" do
+  test "creds modal stages Add/Remove and quick-adjust changes with session history until Save" do
     @bram.set_gold!(1250)
     sign_in_as(@user)
     visit character_path(@bram)
@@ -198,6 +198,21 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
       assert_selector "footer.modal-footer button", text: "Cancel"
       assert_selector "footer.modal-footer input[type='submit'][value='Save']"
 
+      find("button[data-delta='100']").click
+      assert_selector "[data-gold-modal-current]", text: "1,250"
+      assert_selector "[data-gold-modal-total]", text: "1,350"
+      within("[data-gold-modal-target='historyList']") do
+        assert_text "+100"
+        assert_text "= 1,350"
+      end
+
+      find("button[data-delta='-10']").click
+      assert_selector "[data-gold-modal-total]", text: "1,340"
+      within("[data-gold-modal-target='historyList']") do
+        assert_text "-10"
+        assert_text "= 1,340"
+      end
+
       find("button[aria-label='Increase amount']").click
       find("button[aria-label='Increase amount']").click
       find("button[aria-label='Decrease amount']").click
@@ -205,14 +220,14 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
       click_button "Add"
 
       assert_selector "[data-gold-modal-current]", text: "1,250"
-      assert_selector "[data-gold-modal-total]", text: "1,251"
+      assert_selector "[data-gold-modal-total]", text: "1,341"
       assert_equal "", find("#gold_adjust_amount_input").value
       assert_equal 1250, @bram.reload.gold
 
-      fill_in "Amount", with: "51"
+      fill_in "Amount", with: "41"
       click_button "Remove"
       assert_selector "[data-gold-modal-current]", text: "1,250"
-      assert_selector "[data-gold-modal-total]", text: "1,200"
+      assert_selector "[data-gold-modal-total]", text: "1,300"
       assert_equal 1250, @bram.reload.gold
 
       click_button "Cancel"
@@ -226,6 +241,7 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
     end
     assert_selector "dialog#item_editor_dialog[open]"
     within("dialog#item_editor_dialog") do
+      assert_no_selector "[data-gold-modal-target='historyList']", visible: true
       fill_in "Amount", with: "250"
       click_button "Add"
       assert_selector "[data-gold-modal-total]", text: "1,500"
@@ -234,26 +250,6 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
 
     assert_no_selector "dialog#item_editor_dialog[open]"
     assert_equal 1500, @bram.reload.gold
-
-    within("#gold_character_#{@bram.id}") do
-      find("a[href='#{edit_character_gold_path(@bram)}']").click
-    end
-    assert_selector "dialog#item_editor_dialog[open]"
-    within("dialog#item_editor_dialog") do
-      find("button[aria-label='Set Creds']").click
-      assert_no_selector "#gold_adjust_amount_input", visible: true
-      assert_selector "input#gold_amount_input"
-      assert_equal "1500", find("#gold_amount_input").value
-      assert_no_selector "[data-gold-modal-target='setPanel'] button[data-action='click->stepper#increment']"
-
-      fill_in "Set Creds", with: "5000"
-      assert_selector "[data-gold-modal-current]", text: "1,500"
-      assert_selector "[data-gold-modal-total]", text: "5,000"
-      click_button "Save"
-    end
-
-    assert_no_selector "dialog#item_editor_dialog[open]"
-    assert_equal 5000, @bram.reload.gold
 
     visit party_path(@party)
     click_link "+ Add Container"

@@ -97,19 +97,16 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
       assert_select "form[action='#{character_gold_path(@bram)}'][method='post']" do
         assert_select "input[type='hidden'][name='gold'][value='#{@bram.gold}']"
         assert_select "[data-gold-modal-current]", text: @bram.gold.to_s
-        assert_select "[data-gold-modal-total]", text: @bram.gold.to_s
-        assert_select "button[aria-label='Set Creds']"
-        assert_select ".modal-body [data-gold-modal-target='adjustPanel']" do
+        assert_select ".modal-body" do
           assert_select "input[type='number'][name='amount']"
           assert_select "button[type='button'][data-action='click->stepper#decrement']"
           assert_select "button[type='button'][data-action='click->stepper#increment']"
           assert_select "button[type='button'][data-action='click->gold-modal#remove']", text: "Remove"
           assert_select "button[type='button'][data-action='click->gold-modal#add']", text: "Add"
+          assert_select "button[type='button'][data-action='click->gold-modal#quickAdjust']", count: 6
+          assert_select "[data-gold-modal-target='historyWrapper'].hidden"
         end
-        assert_select ".modal-body [data-gold-modal-target='setPanel'].hidden" do
-          assert_select "input#gold_amount_input[type='number'][value='#{@bram.gold}']"
-          assert_select "button[data-action='click->stepper#decrement']", count: 0
-        end
+        assert_select ".modal-body ~ div [data-gold-modal-total]", text: @bram.gold.to_s
         assert_select "footer.modal-footer > .modal-footer-row" do
           assert_select "button[type='button']", text: "Cancel"
           assert_select "input[type='submit'][value='Save']"
@@ -138,9 +135,9 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     @bram.set_gold!(999)
     get character_path(@bram)
     assert_response :success
-    assert_select "#gold_character_#{@bram.id}" do
+    assert_select "#gold_character_#{@bram.id} a[href='#{edit_character_gold_path(@bram)}'].panel-module-bar-action" do
       assert_select "span", text: "Creds"
-      assert_select "a[href='#{edit_character_gold_path(@bram)}'].hover\\:underline", text: "999"
+      assert_select "[data-gold-amount]", text: "999"
     end
 
     {
@@ -158,7 +155,7 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
       @bram.set_gold!(amount)
       get party_path(@party)
       assert_response :success
-      assert_select "#gold_character_#{@bram.id} a", text: expected
+      assert_select "#gold_character_#{@bram.id} a [data-gold-amount]", text: expected
     end
 
     @bram.set_gold!(1_000_000)
@@ -314,7 +311,7 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_select "#character_#{@bram.id}.panel-module header .justify-between" do
       assert_select "span", text: /Inventory/
       assert_select "span", text: "(0/10)"
-      assert_select "#gold_character_#{@bram.id} a.hover\\:decoration-2"
+      assert_select "#gold_character_#{@bram.id} a.panel-module-bar-action"
     end
     assert_select "#character_#{@bram.id}.panel-module header .grid.grid-cols-2" do
       assert_select "> *:first-child[href='#{party_trash_path(@party, character_id: @bram.id)}'][data-turbo-frame='item_editor_frame']", text: "Trash (1)"

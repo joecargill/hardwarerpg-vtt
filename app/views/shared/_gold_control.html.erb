@@ -1,17 +1,36 @@
 <%# locals: (holder:, edit_url:, label: "Creds", editable: true, inverted: false) %>
-<div id="<%= dom_id(holder, :gold) %>" class="inline-flex items-baseline gap-1.5 leading-none">
-  <span class="<%= inverted ? 'font-sans text-sm font-bold uppercase tracking-[0.08em] leading-none text-surface' : 'font-sans text-base font-bold leading-none text-ink' %>">
-    <%= label %>
-  </span>
-  <% if editable %>
-    <%= link_to format_compact_creds(holder.gold),
-          edit_url,
-          data: { turbo_frame: "item_editor_frame" },
-          title: "Edit #{label} (#{format_exact_creds(holder.gold)})",
-          class: "inline-flex items-baseline font-mono #{inverted ? 'text-sm text-surface' : 'text-base text-ink'} font-normal leading-none hover:underline hover:decoration-solid hover:decoration-2 hover:underline-offset-4" %>
-  <% else %>
-    <span class="inline-flex items-baseline font-mono <%= inverted ? 'text-sm text-surface' : 'text-base text-ink' %> font-normal leading-none">
-      <%= format_compact_creds(holder.gold) %>
-    </span>
-  <% end %>
-</div>
+<% if inverted %>
+  <div id="<%= dom_id(holder, :gold) %>" class="flex shrink-0 self-stretch items-center">
+    <% if editable %>
+      <%= link_to edit_url,
+            data: { turbo_frame: "item_editor_frame" },
+            title: "Edit #{label} (#{format_exact_creds(holder.gold)})",
+            class: "panel-module-bar-action gap-1.5 px-3" do %>
+        <span class="font-sans text-sm font-bold uppercase tracking-[0.08em] leading-none"><%= label %></span>
+        <span data-gold-amount class="font-mono text-sm font-normal leading-none"><%= format_compact_creds(holder.gold) %></span>
+      <% end %>
+    <% else %>
+      <span class="inline-flex items-baseline gap-1.5 leading-none text-surface">
+        <span class="font-sans text-sm font-bold uppercase tracking-[0.08em] leading-none"><%= label %></span>
+        <span data-gold-amount class="font-mono text-sm font-normal leading-none"><%= format_compact_creds(holder.gold) %></span>
+      </span>
+    <% end %>
+  </div>
+<% else %>
+  <div id="<%= dom_id(holder, :gold) %>" class="inline-flex items-baseline gap-1.5 leading-none">
+    <% if editable %>
+      <%= link_to edit_url,
+            data: { turbo_frame: "item_editor_frame" },
+            title: "Edit #{label} (#{format_exact_creds(holder.gold)})",
+            class: "inline-flex items-baseline gap-1.5 -mx-2 -my-1 px-2 py-1 leading-none text-ink transition-colors hover:bg-accent hover:text-accent-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" do %>
+        <span class="font-sans text-base font-bold leading-none"><%= label %></span>
+        <span data-gold-amount class="font-mono text-base font-normal leading-none"><%= format_compact_creds(holder.gold) %></span>
+      <% end %>
+    <% else %>
+      <span class="font-sans text-base font-bold leading-none text-ink"><%= label %></span>
+      <span data-gold-amount class="inline-flex items-baseline font-mono text-base font-normal leading-none text-ink">
+        <%= format_compact_creds(holder.gold) %>
+      </span>
+    <% end %>
+  </div>
+<% end %>
