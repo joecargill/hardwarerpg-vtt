@@ -4,18 +4,14 @@ class Characters::NotesController < ApplicationController
   before_action :set_character
   before_action :require_character_manager
 
+  def edit
+  end
+
   def update
     if @character.update(notes_params)
-      respond_to do |format|
-        format.json { render json: { saved: true, notes: @character.notes.to_s }, status: :ok }
-        format.html { redirect_back_or_to @character }
-      end
+      redirect_to @character, notice: "Notes updated."
     else
-      message = @character.errors.full_messages.to_sentence
-      respond_to do |format|
-        format.json { render json: { error: message }, status: :unprocessable_entity }
-        format.html { redirect_back_or_to @character, alert: message }
-      end
+      render :edit, status: :unprocessable_entity
     end
   end
 

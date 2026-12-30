@@ -2,75 +2,46 @@
 
 <section id="<%= dom_id(character, :notes) %>"
          aria-label="Notes"
-         <% if can_manage %>
-           data-controller="character-notes"
-           data-character-notes-url-value="<%= character_notes_path(character) %>"
-         <% else %>
-           data-controller="scroll-fade"
-         <% end %>
+         data-controller="scroll-fade"
          class="panel-module flex flex-col">
   <header class="shrink-0">
     <div class="panel-module-bar flex min-h-10 items-center justify-between gap-2 sm:min-h-8">
       <h2 class="panel-module-title">Notes</h2>
       <% if can_manage %>
-        <span data-character-notes-target="status"
-              role="status"
-              aria-live="polite"
-              class="panel-module-meta opacity-80"></span>
+        <%= link_to edit_character_notes_path(character),
+              data: { turbo_frame: "item_editor_frame" },
+              title: "Edit Notes",
+              "aria-label": "Edit Notes",
+              class: "panel-module-bar-action" do %>
+          <%= edit_icon(classes: "h-4 w-4") %>
+        <% end %>
       <% end %>
     </div>
   </header>
 
-  <% if can_manage %>
-    <%= form_with model: character,
-          url: character_notes_path(character),
-          method: :patch,
-          class: "flex flex-1 flex-col p-3 sm:p-4" do |f| %>
-      <label for="<%= dom_id(character, :notes_input) %>" class="sr-only">Character notes</label>
-      <%= f.text_area :notes,
-            id: dom_id(character, :notes_input),
-            rows: 6,
-            maxlength: Character::MAX_NOTES_LENGTH,
-            placeholder: "Jot down session reminders, leads, contacts, or other notes...",
-            data: {
-              character_notes_target: "textarea",
-              action: "input->character-notes#scheduleSave blur->character-notes#saveNow focus->character-notes#handleFocus"
-            },
-            class: "field-input min-h-40 flex-1 resize-y text-sm leading-relaxed" %>
-      <p data-character-notes-target="error"
-         role="alert"
-         class="mt-2 hidden text-xs text-danger-ink"></p>
-      <noscript>
-        <div class="mt-2 flex justify-end">
-          <button type="submit" class="btn btn-secondary btn-sm">Save notes</button>
-        </div>
-      </noscript>
-    <% end %>
-  <% else %>
-    <div class="relative flex-1">
-      <div data-scroll-fade-target="content"
-           data-action="scroll->scroll-fade#sync"
-           class="scroll-fade overflow-panel-content max-h-72 overflow-y-hidden px-3 py-3 sm:p-4 lg:overflow-y-auto lg:overscroll-contain">
-        <% if character.notes.present? %>
-          <div class="whitespace-pre-wrap break-words text-sm leading-relaxed text-ink"><%= character.notes %></div>
-        <% else %>
-          <p class="text-sm text-ink-muted">No notes yet.</p>
-        <% end %>
-      </div>
-
-      <div data-scroll-fade-target="toggleWrapper"
-           data-overflow-expanded="false"
-           style="--overflow-fade-bg: var(--ds-surface)"
-           class="overflow-expand-bar hidden lg:hidden">
-        <button type="button"
-                data-scroll-fade-target="toggleButton"
-                data-action="click->scroll-fade#toggle"
-                aria-expanded="false"
-                class="overflow-expand-btn">
-          <span data-scroll-fade-target="toggleLabel">Show more</span>
-          <%= chevron_down_icon(classes: "h-3.5 w-3.5 shrink-0") %>
-        </button>
-      </div>
+  <div class="relative flex-1">
+    <div data-scroll-fade-target="content"
+         data-action="scroll->scroll-fade#sync"
+         class="scroll-fade overflow-panel-content max-h-72 overflow-y-hidden px-3 py-3 sm:p-4 lg:overflow-y-auto lg:overscroll-contain">
+      <% if character.notes.present? %>
+        <div class="whitespace-pre-wrap break-words text-sm leading-relaxed text-ink"><%= character.notes %></div>
+      <% else %>
+        <p class="text-sm text-ink-muted">No notes yet.</p>
+      <% end %>
     </div>
-  <% end %>
+
+    <div data-scroll-fade-target="toggleWrapper"
+         data-overflow-expanded="false"
+         style="--overflow-fade-bg: var(--ds-surface)"
+         class="overflow-expand-bar hidden lg:hidden">
+      <button type="button"
+              data-scroll-fade-target="toggleButton"
+              data-action="click->scroll-fade#toggle"
+              aria-expanded="false"
+              class="overflow-expand-btn">
+        <span data-scroll-fade-target="toggleLabel">Show more</span>
+        <%= chevron_down_icon(classes: "h-3.5 w-3.5 shrink-0") %>
+      </button>
+    </div>
+  </div>
 </section>

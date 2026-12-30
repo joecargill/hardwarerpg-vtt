@@ -9,88 +9,71 @@ class CharacterNotesFlowTest < ActionDispatch::IntegrationTest
     @bram = characters(:bram)
   end
 
-  test "assigned player updates notes via JSON and HTML" do
+  test "assigned player and GM see read-only notes with Edit Notes modal and can update notes" do
     sign_in_as(@alice)
 
-    patch character_notes_path(@bram),
-      params: { character: { notes: "Lead: Docks warehouse\nContact: Rook" } },
-      as: :json
+    get character_path(@bram)
+    assert_response :success
+    assert_select "##{ActionView::RecordIdentifier.dom_id(@bram, :notes)} textarea", count: 0
+    assert_select "##{ActionView::RecordIdentifier.dom_id(@bram, :notes)} a[href='#{edit_character_notes_path(@bram)}'][aria-label='Edit Notes']"
+    assert_select "##{ActionView::RecordIdentifier.dom_id(@bram, :notes)}", text: /No notes yet\./
 
-    assert_response :ok
-    assert_equal({ "saved" => true, "notes" => "Lead: Docks warehouse\nContact: Rook" }, response.parsed_body)
+    get edit_character_notes_path(@bram), headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :success
+    assert_select "turbo-frame#item_editor_frame h2", text: "Edit Notes"
+    assert_select "turbo-frame#item_editor_frame textarea[name='character[notes]']"
+
+    patch character_notes_path(@bram), params: { character: { notes: "Lead: Docks warehouse\nContact: Rook" } }
+    assert_redirected_to character_path(@bram)
     assert_equal "Lead: Docks warehouse\nContact: Rook", @bram.reload.notes
 
-    patch character_notes_path(@bram),
-      params: { character: { notes: "Updated via HTML" } },
-      headers: { "Referer" => character_url(@bram) }
-
-    assert_redirected_to character_url(@bram)
-    assert_equal "Updated via HTML", @bram.reload.notes
-  end
-
-  test "gm updates notes" do
     sign_in_as(@gm)
-
-    patch character_notes_path(@bram),
-      params: { character: { notes: "GM reminder" } },
-      as: :json
-
-    assert_response :ok
+    get edit_character_notes_path(@bram), headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :success
+    patch character_notes_path(@bram), params: { character: { notes: "GM reminder" } }
+    assert_redirected_to character_path(@bram)
     assert_equal "GM reminder", @bram.reload.notes
   end
 
-  test "other party player is rejected and sees read-only notes" do
+  test "other party player is rejected and sees read-only notes without Edit Notes" do
+    @bram.update!(notes: "Secret stash\nBehind the bar")
     sign_in_as(@bob)
 
     get character_path(@bram)
     assert_response :success
     assert_select "##{ActionView::RecordIdentifier.dom_id(@bram, :notes)} textarea", count: 0
-    assert_select "##{ActionView::RecordIdentifier.dom_id(@bram, :notes)}", text: /No notes yet\./
-
-    @bram.update!(notes: "Secret stash\nBehind the bar")
-
-    get character_path(@bram)
-    assert_response :success
-    assert_select "##{ActionView::RecordIdentifier.dom_id(@bram, :notes)} textarea", count: 0
+    assert_select "##{ActionView::RecordIdentifier.dom_id(@bram, :notes)} a[href='#{edit_character_notes_path(@bram)}']", count: 0
     assert_select "##{ActionView::RecordIdentifier.dom_id(@bram, :notes)}", text: /Secret stash/
 
-    patch character_notes_path(@bram),
-      params: { character: { notes: "Hacked" } },
-      as: :json
+    get edit_character_notes_path(@bram)
+    assert_redirected_to character_path(@bram)
 
-    assert_response :see_other
+    patch character_notes_path(@bram), params: { character: { notes: "Hacked" } }
+    assert_redirected_to character_path(@bram)
     assert_equal "Secret stash\nBehind the bar", @bram.reload.notes
   end
 
   test "non-party user receives 404" do
     sign_in_as(@outsider)
 
-    patch character_notes_path(@bram),
-      params: { character: { notes: "Outsider" } },
-      as: :json
+    get edit_character_notes_path(@bram)
+    assert_response :not_found
 
+    patch character_notes_path(@bram), params: { character: { notes: "Outsider" } }
     assert_response :not_found
     assert_nil @bram.reload.notes
   end
 
-  test "rejects notes exceeding max length with 422 JSON or HTML alert" do
+  test "rejects notes exceeding max length with 422" do
     sign_in_as(@alice)
     too_long = "x" * (Character::MAX_NOTES_LENGTH + 1)
 
     patch character_notes_path(@bram),
       params: { character: { notes: too_long } },
-      as: :json
+      headers: { "Turbo-Frame" => "item_editor_frame" }
 
     assert_response :unprocessable_entity
-    assert_match "too long", response.parsed_body["error"]
-    assert_nil @bram.reload.notes
-
-    patch character_notes_path(@bram),
-      params: { character: { notes: too_long } },
-      headers: { "Referer" => character_url(@bram) }
-
-    assert_redirected_to character_url(@bram)
-    assert_match "too long", flash[:alert]
+    assert_select "[role='alert']", text: /too long/
     assert_nil @bram.reload.notes
   end
 

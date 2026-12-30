@@ -238,6 +238,7 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     assert_select "header a[href='#{edit_character_path(@bram)}']", text: /Edit/
     assert_select "#traits_character_#{@bram.id} a[href='#{edit_character_traits_path(@bram)}'][aria-label='Edit Traits']"
     assert_select "#bonds_character_#{@bram.id} a[href='#{edit_character_bonds_path(@bram)}'][aria-label='Edit Bonds']"
+    assert_select "#notes_character_#{@bram.id} a[href='#{edit_character_notes_path(@bram)}'][aria-label='Edit Notes']"
     assert_select "#scars_character_#{@bram.id} a", count: 0
     assert_select "#traits_character_#{@bram.id} p", text: /31 years old\. Has an athletic physique/
     assert_select "#bonds_character_#{@bram.id} p", text: "No bonds set."
@@ -247,12 +248,14 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     assert_select "header a[href='#{edit_character_path(@lyra)}']", count: 0
     assert_select "#traits_character_#{@lyra.id} a[href='#{edit_character_traits_path(@lyra)}']", count: 0
     assert_select "#bonds_character_#{@lyra.id} a[href='#{edit_character_bonds_path(@lyra)}']", count: 0
+    assert_select "#notes_character_#{@lyra.id} a[href='#{edit_character_notes_path(@lyra)}']", count: 0
 
     get character_path(@pip)
     assert_response :success
     assert_select "header a[href='#{edit_character_path(@pip)}']", count: 0
     assert_select "#traits_character_#{@pip.id} a[href='#{edit_character_traits_path(@pip)}']", count: 0
     assert_select "#bonds_character_#{@pip.id} a[href='#{edit_character_bonds_path(@pip)}']", count: 0
+    assert_select "#notes_character_#{@pip.id} a[href='#{edit_character_notes_path(@pip)}']", count: 0
 
     sign_in_as(@gm)
     get character_path(@lyra)
@@ -260,6 +263,7 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     assert_select "header a[href='#{edit_character_path(@lyra)}']", text: /Edit/
     assert_select "#traits_character_#{@lyra.id} a[href='#{edit_character_traits_path(@lyra)}'][aria-label='Edit Traits']"
     assert_select "#bonds_character_#{@lyra.id} a[href='#{edit_character_bonds_path(@lyra)}'][aria-label='Edit Bonds']"
+    assert_select "#notes_character_#{@lyra.id} a[href='#{edit_character_notes_path(@lyra)}'][aria-label='Edit Notes']"
   end
 
   test "owner and GM can edit character profile and stats while other players and outsiders cannot" do

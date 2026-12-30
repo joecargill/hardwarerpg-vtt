@@ -121,9 +121,11 @@
     align-items: center;
     justify-content: center;
     min-width: 2.5rem;
-    margin: -0.625rem -0.75rem -0.625rem 0;
-    border-left: 1px solid color-mix(in oklch, var(--ds-surface) 22%, transparent);
+    margin: -0.625rem calc(-0.75rem + 1px) -0.625rem 0;
+    border-top: 2px solid transparent;
+    border-bottom: 2px solid transparent;
     background-color: transparent;
+    background-clip: padding-box;
     color: var(--ds-surface);
     transition: background-color 150ms ease, color 150ms ease;
   }
@@ -135,7 +137,7 @@
 
   .panel-module-bar-action:focus-visible {
     outline: 2px solid var(--ds-surface);
-    outline-offset: -3px;
+    outline-offset: -4px;
   }
 
   .panel-module-bar-action:hover:focus-visible {
@@ -226,7 +228,6 @@
     }
 
     .panel-module-bar-action {
-      border-left: 1px solid CanvasText;
       color: LinkText;
     }
 
@@ -252,7 +253,7 @@
 
     .panel-module-bar-action {
       min-width: 2.375rem;
-      margin-right: -1rem;
+      margin-right: calc(-1rem + 1px);
     }
 
     .panel-module-actions {
