@@ -95,7 +95,7 @@ class PartyContainersTest < ApplicationSystemTestCase
     page.current_window.resize_to(1400, 1400)
   end
 
-  test "minimizing Storage hides Party Creds, containers, and Storage Trash while keeping + Container and preserving inner collapse states" do
+  test "minimizing Storage hides Bank, containers, and Storage Trash while keeping + Container and preserving inner collapse states" do
     sign_in_as(@user)
     visit party_path(@party)
 

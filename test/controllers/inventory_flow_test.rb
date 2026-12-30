@@ -357,8 +357,11 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
       assert_select "button[data-action='click->section-toggle#toggle'][data-move-passthrough='true'][aria-label='Toggle Storage']"
       assert_select "a[href='#{new_party_container_path(@party)}'] + a[href='#{party_trash_path(@party)}'][data-section-toggle-hide-on-collapse='true']"
       assert_select "#shared_creds_party_#{@party.id}.panel-module" do
-        assert_select "h3.panel-module-title", text: "Party Creds"
-        assert_select "#gold_party_#{@party.id} a[href='#{edit_party_gold_path(@party)}'][data-turbo-frame='item_editor_frame']"
+        assert_select "h3.panel-module-title", text: "Bank"
+        assert_select "#gold_party_#{@party.id}" do
+          assert_select "a[href='#{edit_party_gold_path(@party)}'][data-turbo-frame='item_editor_frame']", text: @party.gold.to_s
+          assert_select "span", text: "creds"
+        end
       end
     end
     assert_select "#character_#{@bram.id}.panel-module" do

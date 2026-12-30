@@ -217,16 +217,17 @@
         <section id="<%= dom_id(@party, :shared_creds) %>" class="panel-module flex w-full flex-col sm:max-w-sm">
           <header class="shrink-0">
             <div class="panel-module-bar flex min-h-10 items-center sm:min-h-8">
-              <h3 class="panel-module-title">Party Creds</h3>
+              <h3 class="panel-module-title">Bank</h3>
             </div>
           </header>
 
-          <div id="<%= dom_id(@party, :gold) %>" class="flex items-center justify-end px-3 py-2.5 sm:px-4 sm:py-3">
+          <div id="<%= dom_id(@party, :gold) %>" class="flex items-baseline justify-end gap-1.5 px-3 py-2.5 sm:px-4 sm:py-3">
             <%= link_to format_exact_creds(@party.gold),
                   edit_party_gold_path(@party),
                   data: { turbo_frame: "item_editor_frame" },
-                  title: "Edit Party Creds (#{format_exact_creds(@party.gold)})",
-                  class: "inline-flex items-baseline -mx-2 -my-1 px-2 py-1 font-mono text-2xl font-bold leading-none tracking-tight text-ink transition-colors hover:bg-accent hover:text-accent-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:text-3xl" %>
+                  title: "Edit Bank (#{format_exact_creds(@party.gold)})",
+                  class: "inline-flex items-baseline -my-1 px-1.5 py-1 font-mono text-2xl font-bold leading-none tracking-tight text-ink transition-colors hover:bg-accent hover:text-accent-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:text-3xl" %>
+            <span class="font-mono text-sm text-ink-muted">creds</span>
           </div>
         </section>
 
