@@ -41,7 +41,8 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
         assert_select "a[href='#{edit_character_gold_path(@bram)}']", count: 0
         assert_select "a[href='#{new_character_condition_path(@bram)}']", count: 0
         assert_select "span", text: "Inventory"
-        assert_select "span", text: "(0/10)"
+        assert_select "span", text: "0/10"
+        assert_select "span[title='Installed Cyberware']", text: /\+0/
       end
     end
   end
@@ -348,13 +349,43 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "button[data-action='click->section-toggle#toggle'][data-move-passthrough='true'][aria-label='Toggle Party Members']"
     assert_select "button[aria-label='Toggle Shared Storage']", count: 0
-    assert_select "#container_#{@car.id}[data-controller='section-toggle'][data-section-toggle-key-value='party-#{@party.id}-container-#{@car.id}']" do
-      assert_select "button[data-action='click->section-toggle#toggle'][data-section-toggle-target='button'][data-move-passthrough='true'][aria-expanded='true'][aria-label='Toggle Car']"
+    assert_select "#character_#{@bram.id}.panel-module" do
+      assert_select "header .panel-module-bar h3.panel-module-title a[href='#{character_path(@bram)}']", text: @bram.name
+      assert_select "header .grid-cols-6 > div:nth-child(1) span", text: "AGL"
+      assert_select "header .grid-cols-6 > div:nth-child(2) span", text: "BOD"
+      assert_select "header .grid-cols-6 > div:nth-child(3) span", text: "CTL"
+      assert_select "header .grid-cols-6 > div:nth-child(4) span", text: "Stamina"
+      assert_select "header span[title='Installed Cyberware']", text: /\+0/
+      assert_select "header .panel-module-actions"
+    end
+    assert_select "#character_#{characters(:pip).id}.panel-module header .panel-module-bar .panel-module-meta", text: "(Unassigned)"
+    assert_select "#container_#{@car.id}.panel-module[data-controller='section-toggle'][data-section-toggle-key-value='party-#{@party.id}-container-#{@car.id}']" do
+      assert_select "header .panel-module-bar" do
+        assert_select "button.panel-module-bar-toggle[data-action='click->section-toggle#toggle'][data-section-toggle-target='button'][data-move-passthrough='true'][aria-expanded='true'][aria-label='Toggle Car']"
+        assert_select "h3.panel-module-title", text: "Car"
+        assert_select ".panel-module-meta", text: "(0/6)"
+        assert_select "a.panel-module-bar-action[href='#{edit_party_container_path(@party, @car)}']"
+      end
       assert_select "[data-section-toggle-target='content'] .grid-flow-dense"
     end
+    assert_select "[data-view-mode-target='list'] section#list_row_character_#{@bram.id}.panel-module header .panel-module-bar h3.panel-module-title a[href='#{character_path(@bram)}']", text: @bram.name
     assert_select "#container_#{@car.id} [data-drop-kind='petty'] a[href='#{new_container_item_path(@car, petty: true)}'][aria-label='Add petty item']", text: "+"
     assert_select "#character_#{@bram.id} [data-petty-list].flex.flex-wrap"
     assert_select "#character_#{@bram.id} .grid-cols-2"
+  end
+
+  test "party view renders deprived and status alert badges inside character stats box" do
+    @bram.deprive!
+    @bram.update!(stamina: 0)
+
+    get party_path(@party)
+    assert_response :success
+    assert_select "#character_#{@bram.id}.panel-module header .panel-module-bar [data-character-deprived]", count: 0
+    assert_select "#character_#{@bram.id}.panel-module header .panel-module-bar [data-character-status]", count: 0
+    assert_select "#character_#{@bram.id}.panel-module header .grid-cols-6 ~ div" do
+      assert_select "[data-character-deprived]", text: "Deprived"
+      assert_select "[data-character-status]", text: "Exposed"
+    end
   end
 
   test "adjusting character stats via PATCH" do
@@ -923,10 +954,11 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
       assert_select "a[href='#{character_path(@bram)}'][aria-label='#{@bram.name}'] svg[aria-hidden='true']"
       assert_select "h2 a[href='#{character_path(@bram)}']", text: "Bram"
       assert_select "a[href='#{party_path(@party)}']", text: @party.name
-      assert_select "span[title='Armor']", text: "2"
-      assert_select "span[title='Buffer']", text: "0"
+      assert_select "span[title='Armor']", text: /2/
+      assert_select "span[title='Buffer']", text: /0/
       assert_select "span", text: "Inventory"
-      assert_select "span", text: "(4/10)"
+      assert_select "span", text: "4/10"
+      assert_select "span[title='Installed Cyberware']", text: /\+0/
     end
   end
 

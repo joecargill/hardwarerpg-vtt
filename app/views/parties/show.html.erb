@@ -153,9 +153,9 @@
         </div>
 
         <div data-view-mode-target="list" class="hidden">
-          <div class="panel panel-edge max-w-5xl divide-y divide-line">
+          <div class="max-w-5xl space-y-3">
             <% @party.characters.each do |character| %>
-              <%= render "characters/character_list_row", character: character %>
+              <%= render "characters/character_list_card", character: character %>
             <% end %>
           </div>
         </div>

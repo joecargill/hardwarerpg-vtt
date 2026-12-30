@@ -1,0 +1,32 @@
+<%# locals: (character:, show_party: false, heading_tag: :h3) %>
+<section id="<%= dom_id(character, :list_row) %>" class="panel-module flex flex-col">
+  <header class="shrink-0">
+    <div class="panel-module-bar flex min-h-10 flex-nowrap items-center justify-between gap-2 sm:min-h-8">
+      <div class="flex min-w-0 flex-1 items-center gap-2">
+        <%= link_to character_path(character),
+              "aria-label": character.name,
+              class: "flex h-7 w-7 -my-1 shrink-0 items-end justify-center overflow-hidden rounded-inner border border-surface bg-surface text-ink-muted transition hover:bg-control-hover hover:text-ink" do %>
+          <%= profile_silhouette_icon(classes: "h-full w-full") %>
+        <% end %>
+
+        <%= content_tag(heading_tag, class: "panel-module-title min-w-0 truncate") do %>
+          <%= link_to character.name, character_path(character), class: "block truncate underline-offset-4 hover:underline" %>
+        <% end %>
+      </div>
+
+      <div class="flex shrink-0 items-center gap-2">
+        <% if character.user.blank? %>
+          <span class="panel-module-meta shrink-0">(Unassigned)</span>
+        <% end %>
+        <% if show_party %>
+          <%= link_to character.party.name, party_path(character.party),
+                class: "panel-module-meta max-w-36 truncate underline-offset-4 hover:underline" %>
+        <% end %>
+      </div>
+    </div>
+  </header>
+
+  <div class="px-3 py-2.5 sm:px-4 sm:py-3">
+    <%= render "characters/stats_summary", character: character, show_status: true %>
+  </div>
+</section>

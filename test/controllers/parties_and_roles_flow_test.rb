@@ -31,11 +31,14 @@ class PartiesAndRolesFlowTest < ActionDispatch::IntegrationTest
     sign_in_as(@alice)
     get parties_path
     assert_response :success
-    assert_select "a", text: "The Iron Lanterns"
+    assert_select "section.panel-module header .panel-module-bar" do
+      assert_select "h2.panel-module-title a[href='#{party_path(@iron_lanterns)}']", text: "The Iron Lanterns"
+      assert_select "span", text: "Game Master"
+    end
     assert_select "a", text: "The Rust Syndicate"
     assert_select "#list_row_character_#{@bram.id}" do
       assert_select "a[href='#{character_path(@bram)}']", text: "Bram"
-      assert_select "span", text: "(you)"
+      assert_select "span", text: "(you)", count: 0
     end
     assert_select "#list_row_character_#{@lyra.id}" do
       assert_select "a[href='#{character_path(@lyra)}']", text: "Lyra"
@@ -50,13 +53,14 @@ class PartiesAndRolesFlowTest < ActionDispatch::IntegrationTest
     sign_in_as(@outsider)
     get parties_path
     assert_response :success
-    assert_select "h2", text: "Create your first party"
+    assert_select "section.panel-module header .panel-module-bar h2.panel-module-title", text: "Create your first party"
   end
 
   test "characters index shows only current user player characters across parties" do
     sign_in_as(@alice)
     get characters_path
     assert_response :success
+    assert_select "section#list_row_character_#{@bram.id}.panel-module header .panel-module-bar h2.panel-module-title a[href='#{character_path(@bram)}']", text: "Bram"
     assert_select "h2 a", text: "Bram"
     assert_select "h2 a", text: "Lyra", count: 0
     assert_select "h2 a", text: "Pip", count: 0

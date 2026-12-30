@@ -15,13 +15,14 @@ class PartyContainersTest < ApplicationSystemTestCase
     car_selector = "#container_#{@car.id}"
     vault_selector = "#container_#{@vault.id}"
 
-    assert_selector "#{car_selector} [data-section-toggle-target='content']"
-    assert_selector "#{vault_selector} [data-section-toggle-target='content']"
+    assert_selector "#{car_selector}.panel-module [data-section-toggle-target='content']"
+    assert_selector "#{vault_selector}.panel-module [data-section-toggle-target='content']"
 
     within(car_selector) do
-      find("button[aria-label='Toggle Car']").click
-      assert_selector "button[aria-label='Toggle Car'][aria-expanded='false']"
-      assert_selector "h3", text: "Car"
+      assert_selector "a.panel-module-bar-action[aria-label='Edit Car']"
+      find("button.panel-module-bar-toggle[aria-label='Toggle Car']").click
+      assert_selector "button.panel-module-bar-toggle[aria-label='Toggle Car'][aria-expanded='false']"
+      assert_selector "h3.panel-module-title", text: /Car/i
       assert_no_selector "[data-section-toggle-target='content']", visible: true
     end
 

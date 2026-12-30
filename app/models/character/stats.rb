@@ -7,11 +7,11 @@ module Character::Stats
   MAX_BASE_ATTRIBUTE = 18
   BASE_ATTRIBUTE_RANGE = (MIN_BASE_ATTRIBUTE..MAX_BASE_ATTRIBUTE)
 
-  ATTRIBUTES = %w[ body agility control ].freeze
-  STATS = %w[ body agility control stamina ].freeze
+  ATTRIBUTES = %w[ agility body control ].freeze
+  STATS = %w[ agility body control stamina ].freeze
   STAT_LABELS = {
-    "body" => "BOD",
     "agility" => "AGL",
+    "body" => "BOD",
     "control" => "CTL",
     "stamina" => "Stamina"
   }.freeze
