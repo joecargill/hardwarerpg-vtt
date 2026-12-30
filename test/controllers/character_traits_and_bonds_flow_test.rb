@@ -19,6 +19,7 @@ class CharacterTraitsAndBondsFlowTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame#item_editor_frame h2", text: "Edit Traits"
     assert_select "input[name='character[physique]'][value='#{@bram.physique}']"
     assert_select "button[data-action='click->character-form#rollField']", count: 8
+    assert_select "button.w-full[data-action='click->nested-fields#add']", text: /Add Trait/
 
     patch character_traits_path(@bram), params: {
       character: {
@@ -78,7 +79,7 @@ class CharacterTraitsAndBondsFlowTest < ActionDispatch::IntegrationTest
     get edit_character_bonds_path(@bram), headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_response :success
     assert_select "turbo-frame#item_editor_frame h2", text: "Edit Bonds"
-    assert_select "button[data-action='click->nested-fields#add']", text: /Add Bond/
+    assert_select "button.w-full[data-action='click->nested-fields#add']", text: /Add Bond/
 
     # Submitting with zero bonds succeeds cleanly without ParameterMissing
     patch character_bonds_path(@bram)

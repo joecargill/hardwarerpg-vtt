@@ -1,4 +1,4 @@
-<%# locals: (f:, columns: "sm:grid-cols-2") %>
+<%# locals: (f:, columns: "sm:grid-cols-2", modal: false) %>
 <div class="grid grid-cols-1 gap-4 <%= columns %>">
   <% Character::Traits::TRAITS.each do |trait| %>
     <% trait_label = trait.humanize %>
@@ -43,12 +43,14 @@
       <h3 class="card-title">Custom Traits</h3>
       <p class="text-xs text-ink-muted">Add any extra traits, quirks, or background details.</p>
     </div>
-    <button type="button"
-            data-action="click->nested-fields#add"
-            class="btn btn-secondary btn-sm shrink-0">
-      <%= plus_icon(classes: "h-4 w-4") %>
-      <span>Add Trait</span>
-    </button>
+    <% unless modal %>
+      <button type="button"
+              data-action="click->nested-fields#add"
+              class="btn btn-secondary btn-sm shrink-0">
+        <%= plus_icon(classes: "h-4 w-4") %>
+        <span>Add Trait</span>
+      </button>
+    <% end %>
   </div>
 
   <div data-nested-fields-target="container" class="space-y-2.5">
@@ -56,6 +58,15 @@
       <%= render "characters/custom_trait_fields", f: trait_form %>
     <% end %>
   </div>
+
+  <% if modal %>
+    <button type="button"
+            data-action="click->nested-fields#add"
+            class="btn btn-secondary btn-sm w-full">
+      <%= plus_icon(classes: "h-4 w-4") %>
+      <span>Add Trait</span>
+    </button>
+  <% end %>
 
   <template data-nested-fields-target="template">
     <%= f.fields_for :character_traits, CharacterTrait.new, child_index: "NEW_RECORD" do |trait_form| %>
