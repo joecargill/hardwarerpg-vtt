@@ -3,9 +3,6 @@
 <div class="panel mx-auto mt-10 max-w-md p-8">
   <p class="kicker">Account Settings</p>
   <h1 class="page-title mt-1">Profile &amp; Appearance</h1>
-  <p class="mt-1.5 text-sm text-ink-muted">
-    Customize your display name and preferred color scheme across devices.
-  </p>
 
   <% if @user.errors.any? %>
     <div role="alert" class="alert-danger mt-4">
@@ -80,7 +77,10 @@
         </div>
       </div>
 
-      <%= form.submit "Save settings", class: "btn btn-primary btn-md w-full" %>
+      <div class="grid grid-cols-2 gap-3">
+        <%= link_to "Cancel", @return_to, class: "btn btn-secondary btn-md w-full" %>
+        <%= form.submit "Save", class: "btn btn-primary btn-md w-full" %>
+      </div>
     <% end %>
   <% end %>
 </div>

@@ -62,7 +62,7 @@ class DeprivationFlowTest < ActionDispatch::IntegrationTest
     get character_path(@bram)
 
     assert_response :success
-    assert_select "button[aria-pressed]", count: 0
+    assert_select "main button[aria-pressed]", count: 0
     assert_select "span[role=status]", text: "Deprived"
   end
 

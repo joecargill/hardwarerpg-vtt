@@ -15,7 +15,7 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_session_path
   end
 
-  test "edit shows user email, display name, appearance radios, and single Save settings button" do
+  test "edit shows user email, display name, appearance radios, Cancel link, and Save button" do
     sign_in_as(@alice)
 
     get edit_profile_path
@@ -25,7 +25,20 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[type='radio'][name='user[theme]'][value='system'][checked]"
     assert_select "input[type='radio'][name='user[theme]'][value='light']"
     assert_select "input[type='radio'][name='user[theme]'][value='dark']"
-    assert_select "input[type='submit'][value='Save settings']", count: 1
+    assert_select "a[href='#{root_path}']", text: "Cancel"
+    assert_select "input[type='submit'][value='Save']", count: 1
+  end
+
+  test "update via JSON persists quick theme toggle" do
+    sign_in_as(@alice)
+
+    patch profile_path, params: { user: { theme: "dark" } }, as: :json
+    assert_response :ok
+    assert_equal "dark", @alice.reload.theme
+
+    patch profile_path, params: { user: { theme: "light" } }, as: :json
+    assert_response :ok
+    assert_equal "light", @alice.reload.theme
   end
 
   test "update persists theme preference and reflects it in meta color-scheme" do
@@ -98,7 +111,7 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
     get party_path(@party)
     assert_response :success
     # Navbar link beside Sign out shows Current.user.email_address
-    assert_select "header a[href=?]", edit_profile_path, text: /#{Regexp.escape(@alice.email_address)}/
+    assert_select "header a[href=?][title='Account settings']", edit_profile_path, text: /#{Regexp.escape(@alice.email_address)}/
     # Character cards on party view do not display player name
     assert_select "#character_#{characters(:lyra).id} header", text: /#{Regexp.escape(@bob.email_address)}/, count: 0
 

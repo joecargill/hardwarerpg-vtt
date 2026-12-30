@@ -131,4 +131,57 @@ class SmokeTest < ApplicationSystemTestCase
     assert_text "Bramwell updated."
     assert_equal "Bramwell", bram.reload.name
   end
+
+  test "mobile menu opens edge-to-edge, swaps button to close, and toggles theme" do
+    alice = users(:alice)
+    sign_in_as(alice)
+    page.current_window.resize_to(390, 844)
+    visit parties_path
+
+    open_btn = find("button[aria-label='Open navigation menu']")
+    open_rect = page.evaluate_script("document.querySelector(\"button[aria-label='Open navigation menu']\").getBoundingClientRect()")
+    open_btn.click
+
+    assert_selector "#mobile_nav_overlay > div", visible: true
+    metrics = page.evaluate_script(<<~JS)
+      (() => {
+        const rect = document.querySelector('#mobile_nav_overlay > div').getBoundingClientRect();
+        return {
+          left: rect.left,
+          top: rect.top,
+          width: rect.width,
+          height: rect.height,
+          vw: document.documentElement.clientWidth,
+          vh: document.documentElement.clientHeight
+        };
+      })()
+    JS
+    assert_in_delta 0, metrics["left"], 1
+    assert_in_delta 0, metrics["top"], 1
+    assert_operator metrics["width"], :>=, 375
+    assert_in_delta metrics["vh"], metrics["height"], 2
+
+    close_btn = find("button[aria-label='Close navigation menu']")
+    close_rect = page.evaluate_script("document.querySelector(\"button[aria-label='Close navigation menu']\").getBoundingClientRect()")
+    assert_in_delta open_rect["left"], close_rect["left"], 2
+    assert_in_delta open_rect["top"], close_rect["top"], 2
+
+    initial_scheme = find("meta[name='color-scheme']", visible: :all)[:content]
+    within("#mobile_nav_overlay") do
+      find("button[data-theme-target='toggleButton']").click
+    end
+
+    expected_theme = initial_scheme == "dark" ? "light" : "dark"
+    assert_selector "meta[name='color-scheme'][content='#{expected_theme}']", visible: :all
+    40.times do
+      break if alice.reload.theme == expected_theme
+      sleep 0.05
+    end
+    assert_equal expected_theme, alice.reload.theme
+
+    close_btn.click
+    assert_no_selector "#mobile_nav_overlay", visible: true
+  ensure
+    page.current_window.resize_to(1400, 1400)
+  end
 end
