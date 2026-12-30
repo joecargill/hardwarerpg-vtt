@@ -238,6 +238,21 @@ class PartyContainersTest < ApplicationSystemTestCase
     assert_selector "dialog#item_editor_dialog[data-item-dialog-initialized='true']", visible: :all
     page.driver.browser.execute_async_script("const done = arguments[0]; document.fonts.ready.then(() => done(true));")
 
+    execute_script(<<~JS)
+      window.__diag = [];
+      document.addEventListener("click", (e) => {
+        window.__diag.push({ type: "click:capture", tag: e.target?.tagName, text: e.target?.textContent?.trim()?.slice(0, 30), dp: e.defaultPrevented });
+      }, true);
+      ["turbo:click", "turbo:before-fetch-request", "turbo:before-fetch-response", "turbo:frame-load", "turbo:frame-missing", "turbo:fetch-request-error"].forEach((ev) => {
+        document.addEventListener(ev, (e) => {
+          window.__diag.push({ type: ev, url: e.detail?.url || e.detail?.fetchResponse?.response?.url, status: e.detail?.fetchResponse?.statusCode, target: e.target?.id || e.target?.tagName });
+        });
+      });
+      document.getElementById("item_editor_dialog")?.addEventListener("close", () => {
+        window.__diag.push({ type: "dialog:close" });
+      });
+    JS
+
     click_link "Manage Party"
     begin
       assert_selector "dialog#item_editor_dialog[open]", wait: 5
@@ -246,12 +261,20 @@ class PartyContainersTest < ApplicationSystemTestCase
         (() => {
           const dialog = document.getElementById("item_editor_dialog");
           const frame = document.getElementById("item_editor_frame");
+          const link = document.querySelector("a[href*='/management']");
+          const r = link?.getBoundingClientRect();
+          const hit = r ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : null;
           return {
             url: window.location.href,
             dialogOpen: dialog?.open,
             initialized: dialog?.dataset?.itemDialogInitialized,
             frameSrc: frame?.getAttribute("src"),
-            frameHtml: frame?.innerHTML?.slice(0, 120)
+            frameHtml: frame?.innerHTML?.slice(0, 120),
+            turboLoaded: Boolean(window.Turbo),
+            viewport: { w: window.innerWidth, h: window.innerHeight },
+            linkRect: r ? { left: r.left, top: r.top, width: r.width, height: r.height } : null,
+            hitTag: hit?.outerHTML?.slice(0, 120),
+            events: window.__diag
           };
         })()
       JS
