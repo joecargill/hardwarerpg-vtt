@@ -11,9 +11,14 @@ class RecoveryFlowTest < ActionDispatch::IntegrationTest
   test "owner and GM can open recovery modal, perform quick rests, and record extended recovery" do
     sign_in_as(@alice)
 
+    get character_path(@bram)
+    assert_response :success
+    assert_select "#header_actions_character_#{@bram.id} a", text: "Recovery"
+
     get new_character_recovery_path(@bram)
     assert_response :success
-    assert_select "h2", "Healing"
+    assert_select "h2", "Recovery"
+    assert_select "label", text: /Healing/
 
     @bram.update!(stamina: 2)
     post character_recovery_path(@bram), params: { mode: "short_rest" }
@@ -35,10 +40,40 @@ class RecoveryFlowTest < ActionDispatch::IntegrationTest
     assert_equal 100, @bram.gold
     assert_equal 14, wound.reload.recovery_progress
 
-    # Condition detail modal shows recovery progress
+    # Condition detail modal shows recovery progress while slot card does not
+    get character_path(@bram)
+    assert_response :success
+    assert_select "#character_#{@bram.id} [data-item-id='#{wound.id}'] [style*='width:']", count: 0
+
     get character_condition_path(@bram, wound)
     assert_response :success
     assert_select "p", /1w at home · 1d in Hospital/
+  end
+
+  test "attribute restoration is derived server-side from 7+ day recovery duration" do
+    sign_in_as(@alice)
+    @bram.update!(body: 10, agility: 8)
+
+    post character_recovery_path(@bram), params: {
+      mode: "extended",
+      treatment: "home",
+      duration: 6,
+      unit: "days",
+      restore_attributes: "1"
+    }
+    assert_redirected_to character_path(@bram)
+    assert_equal 10, @bram.reload.body
+    assert_equal 8, @bram.agility
+
+    post character_recovery_path(@bram), params: {
+      mode: "extended",
+      treatment: "home",
+      duration: 1,
+      unit: "weeks"
+    }
+    assert_redirected_to character_path(@bram)
+    assert_equal @bram.body_max, @bram.reload.body
+    assert_equal @bram.agility_max, @bram.agility
   end
 
   test "insufficient creds in turbo frame returns 422 with inline alert" do

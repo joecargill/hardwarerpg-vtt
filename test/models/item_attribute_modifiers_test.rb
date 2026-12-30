@@ -57,7 +57,7 @@ class ItemAttributeModifiersTest < ActiveSupport::TestCase
     @bram.adjust_stat!("body", 6)
     assert_equal 19, @bram.reload.body
     @bram.update!(body: 5)
-    @bram.recover!(days: 1, treatment: "home", restore_attributes: true)
+    @bram.recover!(days: 7, treatment: "home")
     assert_equal 19, @bram.reload.body
 
     # Uninstalling drops Max BOD back to 13 without breaking unrelated character saves

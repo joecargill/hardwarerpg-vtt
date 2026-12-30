@@ -1,4 +1,4 @@
-// Healing modal form: mode selection (Rest/Sleep/Recovery), extended treatment cost preview, duration, and condition progress.
+// Recovery modal form: mode selection (Rest/Sleep/Healing), extended treatment cost preview, duration, and condition progress.
 // Listens for: stepper:change -> sync
 import { Controller } from "@hotwired/stimulus"
 
@@ -19,7 +19,7 @@ export default class extends Controller {
     "credsWrapper",
     "credsCostLabel",
     "credsBalanceLabel",
-    "restoreAttributesCheckbox",
+    "restoreAttributesNotice",
     "conditionRow",
     "conditionBar",
     "conditionProjectedBar",
@@ -31,12 +31,7 @@ export default class extends Controller {
   }
 
   connect() {
-    this.attributesManuallyToggled = false
     this.sync()
-  }
-
-  markAttributesManual() {
-    this.attributesManuallyToggled = true
   }
 
   sync() {
@@ -80,8 +75,8 @@ export default class extends Controller {
         ? `${this.goldValue.toLocaleString()} → ${(this.goldValue - cost).toLocaleString()} creds`
         : `Not enough creds (have ${this.goldValue.toLocaleString()} creds)`
     }
-    if (this.hasRestoreAttributesCheckboxTarget && !this.attributesManuallyToggled) {
-      this.restoreAttributesCheckboxTarget.checked = days >= 7
+    if (this.hasRestoreAttributesNoticeTarget) {
+      this.restoreAttributesNoticeTarget.classList.toggle("hidden", days < 7)
     }
 
     this.#syncConditionPreviews(treatment, days)
