@@ -798,12 +798,13 @@
     font-size: 0.75rem;
     line-height: 1rem;
     letter-spacing: 0.04em;
-    color: var(--ds-ink-muted);
-    transition: color 150ms ease;
+    color: var(--ds-ink);
+    transition: background-color 150ms ease, color 150ms ease;
     cursor: pointer;
   }
 
   .overflow-expand-btn:hover {
+    background-color: var(--ds-control-hover);
     color: var(--ds-ink);
   }
 
