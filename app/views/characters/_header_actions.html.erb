@@ -8,10 +8,6 @@
         <%= healing_icon(classes: "h-4 w-4") %>
         <span>Healing</span>
       <% end %>
-      <%= link_to edit_character_path(character), class: "btn btn-secondary btn-md flex-1 sm:flex-none whitespace-nowrap" do %>
-        <%= edit_icon(classes: "h-4 w-4") %>
-        <span>Edit</span>
-      <% end %>
     <% end %>
     <% if character.unassigned? && membership&.player? %>
       <%= button_to "Adopt Character", character_assignment_path(character), method: :post,
