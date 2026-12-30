@@ -10,7 +10,6 @@ export default class extends Controller {
     this.selectedEl = null
     this.selectedZoneEl = null
     this.selectedSourceContainerEl = null
-    this.selectedIsCondition = false
     this.selectedIsCyberware = false
 
     this.boundHandleTargetTap = (event) => this.#handleTargetTap(event)
@@ -85,10 +84,8 @@ export default class extends Controller {
     this.selectedEl = null
     this.selectedZoneEl = null
     this.selectedSourceContainerEl = null
-    this.selectedIsCondition = false
     this.selectedIsCyberware = false
     delete this.element.dataset.moving
-    delete this.element.dataset.movingCondition
     delete this.element.dataset.movingCyberware
     document.removeEventListener("click", this.boundHandleTargetTap, true)
 
@@ -120,12 +117,13 @@ export default class extends Controller {
   }
 
   #selectForMove(itemEl) {
+    if (itemEl.dataset.itemCondition === "true") return
+
     const itemId = itemEl.dataset.itemId
     if (!itemId) return
 
     this.selectedItemId = itemId
     this.selectedEl = itemEl
-    this.selectedIsCondition = itemEl.dataset.itemCondition === "true"
     this.selectedIsCyberware = itemEl.dataset.itemCyberware === "true"
     this.selectedZoneEl = itemEl.closest("[data-drop-kind='slot'], [data-drop-kind='petty'], [data-drop-kind='cyberware'], [data-drop-kind='trash']")
     this.selectedSourceContainerEl = itemEl.closest("[data-drop-kind='container'], [data-drop-kind='cyberware'], [data-drop-kind='trash']")
@@ -139,9 +137,6 @@ export default class extends Controller {
       this.selectedSourceContainerEl.dataset.moveSourceContainer = "true"
     }
     this.element.dataset.moving = "true"
-    if (this.selectedIsCondition) {
-      this.element.dataset.movingCondition = "true"
-    }
     if (this.selectedIsCyberware) {
       this.element.dataset.movingCyberware = "true"
     }
@@ -190,7 +185,7 @@ export default class extends Controller {
           event.preventDefault()
           event.stopPropagation()
 
-          if (this.selectedIsCondition || pettyZone === this.selectedZoneEl) {
+          if (pettyZone === this.selectedZoneEl) {
             this.cancelMove()
             return
           }
@@ -207,6 +202,11 @@ export default class extends Controller {
           event.preventDefault()
           event.stopPropagation()
 
+          if (slotZone.dataset.immovableSlot === "true") {
+            this.cancelMove()
+            return
+          }
+
           const itemId = this.selectedItemId
           const itemEl = this.selectedEl
           this.cancelMove()
@@ -215,14 +215,6 @@ export default class extends Controller {
         }
       }
 
-      event.preventDefault()
-      event.stopPropagation()
-      this.cancelMove()
-      return
-    }
-
-    // Conditions can only move within their own character pack
-    if (this.selectedIsCondition) {
       event.preventDefault()
       event.stopPropagation()
       this.cancelMove()

@@ -99,4 +99,39 @@ class FatigueAndRestFlowTest < ActionDispatch::IntegrationTest
     get edit_item_move_path(fatigue)
     assert_redirected_to party_path(@party)
   end
+
+  test "fatigue cards are unmovable in the UI and move endpoint rejects fatigue and condition moves" do
+    sign_in_as(@alice)
+
+    fatigue = @bram.add_fatigue!
+    wound = @bram.add_condition!(:wound, value: 2, source: "cutting")
+    gear = @bram.pack.add_item!(name: "Crowbar", slot_position: 5, item_category: "gear")
+
+    get character_path(@bram)
+    assert_response :success
+    assert_select "[data-drop-kind='slot'][data-container-id='#{@bram.pack.id}'][data-slot-position='#{fatigue.slot_position}'][data-immovable-slot='true']" do
+      assert_select "#card_item_#{fatigue.id}" do
+        assert_select "button.item-move-handle", count: 0
+      end
+    end
+
+    patch item_move_path(fatigue),
+          params: { container_id: @bram.pack.id, slot_position: 3 },
+          as: :json
+    assert_response :unprocessable_entity
+    assert_equal 0, fatigue.reload.slot_position
+
+    patch item_move_path(gear),
+          params: { container_id: @bram.pack.id, slot_position: fatigue.slot_position },
+          as: :json
+    assert_response :unprocessable_entity
+    assert_equal 5, gear.reload.slot_position
+    assert_equal 0, fatigue.reload.slot_position
+
+    patch item_move_path(wound),
+          params: { container_id: @bram.pack.id, slot_position: 3 },
+          as: :json
+    assert_response :unprocessable_entity
+    assert_equal 1, wound.reload.slot_position
+  end
 end

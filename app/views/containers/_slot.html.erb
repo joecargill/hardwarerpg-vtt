@@ -4,7 +4,8 @@
 <div class="group relative h-16 rounded-inner transition-all <%= span_class %>"
      data-drop-kind="slot"
      data-container-id="<%= container.id %>"
-     data-slot-position="<%= slot.position %>">
+     data-slot-position="<%= slot.position %>"
+     <% if slot.item&.pack_bound? %>data-immovable-slot="true"<% end %>>
 
   <% if slot.item.present? && slot.item.condition? %>
     <% is_strain = slot.item.strain? %>
@@ -91,15 +92,6 @@
                         class: "truncate text-[13px] leading-5 sm:text-sm font-medium text-ink transition hover:opacity-80" %>
                 </div>
               </div>
-              <% if can_manage %>
-                <button type="button"
-                        data-action="click->inventory-move#startMoveFromHandle"
-                        title="Move Fatigue"
-                        aria-label="Move Fatigue"
-                        class="item-move-handle">
-                  <%= move_cross_icon(classes: "h-[18px] w-[18px]") %>
-                </button>
-              <% end %>
             </div>
       <% if can_manage %>
           </div>
