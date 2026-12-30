@@ -730,12 +730,19 @@
 
     <footer class="modal-footer">
       <div class="modal-footer-row">
-        <button type="button"
-                data-action="click->item-dialog#close"
-                class="btn btn-secondary btn-md w-full">
-          Cancel
-        </button>
-        <%= f.submit item.persisted? ? "Save Changes" : "Add Item",
+        <% if item.persisted? %>
+          <%= link_to "Cancel",
+                item_path(item),
+                data: { turbo_frame: "item_editor_frame" },
+                class: "btn btn-secondary btn-md w-full" %>
+        <% else %>
+          <button type="button"
+                  data-action="click->item-dialog#close"
+                  class="btn btn-secondary btn-md w-full">
+            Cancel
+          </button>
+        <% end %>
+        <%= f.submit item.persisted? ? "Save" : "Add Item",
               class: "btn btn-primary btn-md w-full" %>
       </div>
     </footer>

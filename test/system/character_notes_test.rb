@@ -7,7 +7,7 @@ class CharacterNotesTest < ApplicationSystemTestCase
     @bram = characters(:bram)
   end
 
-  test "owner edits notes via modal with Cancel and Save Changes" do
+  test "owner edits notes via modal with Cancel and Save" do
     sign_in_as(@alice)
     visit character_path(@bram)
 
@@ -51,7 +51,7 @@ class CharacterNotesTest < ApplicationSystemTestCase
     assert_selector "dialog#item_editor_dialog[open]"
     within("dialog#item_editor_dialog") do
       fill_in "Notes", with: notes_text
-      click_button "Save Changes"
+      click_button "Save"
     end
 
     assert_no_selector "dialog#item_editor_dialog[open]"

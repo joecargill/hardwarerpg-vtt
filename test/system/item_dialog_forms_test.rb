@@ -135,7 +135,7 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
     within("dialog#item_editor_dialog") do
       find("button[aria-label='Decrease slots']").click
       assert_equal "10", find_field("Slots").value
-      click_button "Save Changes"
+      click_button "Save"
     end
 
     assert_no_selector "dialog#item_editor_dialog[open]"
@@ -561,7 +561,7 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
     assert_not_equal "hidden", restored_scroll_styles[1]
   end
 
-  test "item show and edit modals share unified full-height layout, edge-to-edge borders, and primary unique action styling" do
+  test "item show uses auto-height modal and edit uses full-height modal with Cancel returning to show" do
     item = containers(:bram_pack).add_item!(name: "Kuang X.20", item_category: "weapon", die_sides: 8, slot_position: 0)
 
     sign_in_as(@user)
@@ -610,6 +610,11 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
     end
 
     edit_height = evaluate_script("document.querySelector('dialog#item_editor_dialog [data-item-dialog-content].modal-dialog').getBoundingClientRect().height")
-    assert_in_delta show_metrics["contentHeight"], edit_height, 1
+    assert_operator show_metrics["contentHeight"], :<, edit_height
+
+    within("dialog#item_editor_dialog") do
+      click_link "Cancel"
+      assert_selector "h2", text: "Kuang X.20"
+    end
   end
 end

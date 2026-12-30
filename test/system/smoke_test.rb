@@ -108,7 +108,7 @@ class SmokeTest < ApplicationSystemTestCase
 
     fill_in "Base BOD", with: "18"
     fill_in "Base CTL", with: "18"
-    click_button "Save Changes"
+    click_button "Save"
 
     assert_text "Boundary Runner updated."
     assert_equal 18, character.reload.body_base
@@ -126,7 +126,7 @@ class SmokeTest < ApplicationSystemTestCase
     assert_no_field "Physique"
     assert_no_selector "[aria-label='Bonds']"
     fill_in "Character Name", with: "Bramwell"
-    click_button "Save Changes"
+    click_button "Save"
 
     assert_text "Bramwell updated."
     assert_equal "Bramwell", bram.reload.name

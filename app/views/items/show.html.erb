@@ -7,7 +7,7 @@
     end
   %>
 
-  <div data-item-dialog-content class="modal-dialog">
+  <div data-item-dialog-content class="modal-dialog modal-dialog-auto">
     <header class="modal-header">
       <div class="min-w-0">
         <h2 class="card-title truncate text-lg"><%= @item.name %></h2>
@@ -128,27 +128,34 @@
 
     <% if @item.trashed? %>
       <footer class="modal-footer">
-        <% if @context_character.present? && @context_character.manageable_by?(Current.user) %>
-          <%= button_to item_trashing_path(@item),
-                method: :delete,
-                params: { character_id: @context_character.id },
-                form: { class: "w-full" },
-                title: "Take #{@item.name}",
-                "aria-label": "Take #{@item.name}",
-                class: "btn btn-primary btn-md w-full" do %>
-            <%= trash_restore_icon(classes: "h-4 w-4") %>
-            <span>Take item</span>
-          <% end %>
-        <% else %>
-          <%= link_to edit_item_move_path(@item),
+        <div class="modal-footer-row">
+          <%= link_to "Cancel",
+                party_trash_path(@item.party, character_id: @context_character&.id),
                 data: { turbo_frame: "item_editor_frame" },
-                title: "Restore #{@item.name}",
-                "aria-label": "Restore #{@item.name}",
-                class: "btn btn-primary btn-md w-full" do %>
-            <%= trash_restore_icon(classes: "h-4 w-4") %>
-            <span>Restore</span>
+                class: "btn btn-secondary btn-md w-full" %>
+
+          <% if @context_character.present? && @context_character.manageable_by?(Current.user) %>
+            <%= button_to item_trashing_path(@item),
+                  method: :delete,
+                  params: { character_id: @context_character.id },
+                  form: { class: "block w-full" },
+                  title: "Take #{@item.name}",
+                  "aria-label": "Take #{@item.name}",
+                  class: "btn btn-primary btn-md w-full" do %>
+              <%= trash_restore_icon(classes: "h-4 w-4") %>
+              <span>Take</span>
+            <% end %>
+          <% else %>
+            <%= link_to edit_item_move_path(@item),
+                  data: { turbo_frame: "item_editor_frame" },
+                  title: "Take #{@item.name}",
+                  "aria-label": "Take #{@item.name}",
+                  class: "btn btn-primary btn-md w-full" do %>
+              <%= trash_restore_icon(classes: "h-4 w-4") %>
+              <span>Take</span>
+            <% end %>
           <% end %>
-        <% end %>
+        </div>
       </footer>
     <% elsif can_manage %>
       <% show_uninstall = @item.installed_cyberware? && @item.container.owner.manageable_by?(Current.user) %>
