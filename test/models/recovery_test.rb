@@ -123,13 +123,15 @@ class RecoveryTest < ActiveSupport::TestCase
     assert_equal 1, @bram.active_wounds.size
   end
 
-  test "lowering condition severity clamps recovery_progress below threshold" do
+  test "condition severity cannot be changed mid-recovery" do
     wound = @bram.add_condition!(:wound, value: 4, source: "gunshot")
     @bram.recover!(days: 3, treatment: "hospital")
     assert_equal 21, wound.reload.recovery_progress
 
-    @bram.update_condition!(wound.id, value: 2)
-    assert_equal 13, wound.reload.recovery_progress
-    assert_equal 14, wound.recovery_points_required
+    assert_not wound.update(condition_value: 2)
+    assert_includes wound.errors[:condition_value], "cannot be changed after creation"
+    assert_equal 4, wound.reload.condition_value
+    assert_equal 21, wound.recovery_progress
+    assert_equal 28, wound.recovery_points_required
   end
 end
