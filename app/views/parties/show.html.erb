@@ -222,13 +222,13 @@
               </div>
             </header>
 
-            <div id="<%= dom_id(@party, :gold) %>" class="flex items-baseline justify-end gap-1.5 px-3 py-2.5 sm:px-4 sm:py-3">
+            <div id="<%= dom_id(@party, :gold) %>" class="grid grid-cols-[1fr_auto_1fr] items-baseline gap-x-1.5 px-3 py-2.5 sm:px-4 sm:py-3">
               <%= link_to format_compact_creds(@party.gold),
                     edit_party_gold_path(@party),
                     data: { turbo_frame: "item_editor_frame" },
                     title: "Edit Bank (#{format_exact_creds(@party.gold)})",
-                    class: "inline-flex items-baseline -my-1 px-1.5 py-1 font-mono text-2xl font-bold leading-none tracking-tight text-ink transition-colors hover:bg-accent hover:text-accent-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:text-3xl" %>
-              <span class="font-mono text-sm text-ink-muted">creds</span>
+                    class: "col-start-2 justify-self-center inline-flex items-baseline -my-1 px-1.5 py-1 font-mono text-2xl font-bold leading-none tracking-tight text-ink transition-colors hover:bg-accent hover:text-accent-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:text-3xl" %>
+              <span class="col-start-3 justify-self-start font-mono text-sm text-ink-muted">creds</span>
             </div>
           </section>
         </div>
