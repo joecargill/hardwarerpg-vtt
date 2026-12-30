@@ -144,6 +144,41 @@
     outline-color: var(--ds-ink);
   }
 
+  .panel-module-bar-toggle {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-self: stretch;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.25rem;
+    margin: -0.625rem 0;
+    border-top: 2px solid transparent;
+    border-bottom: 2px solid transparent;
+    background-color: transparent;
+    background-clip: padding-box;
+    color: var(--ds-surface);
+    cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+
+  .panel-module-bar-toggle:hover {
+    background-color: var(--ds-surface);
+    color: var(--ds-ink);
+  }
+
+  .panel-module-bar-toggle:focus-visible {
+    outline: 2px solid var(--ds-surface);
+    outline-offset: -4px;
+  }
+
+  .panel-module-bar-toggle:hover:focus-visible {
+    outline-color: var(--ds-ink);
+  }
+
+  .panel-module-bar a:not(.panel-module-bar-action):focus-visible {
+    outline-color: var(--ds-surface);
+  }
+
   .panel-module .panel-footer {
     padding-inline: 0.625rem;
   }
@@ -236,6 +271,21 @@
       outline: 2px solid Highlight;
       outline-offset: -2px;
     }
+
+    .panel-module-bar-toggle {
+      color: ButtonText;
+    }
+
+    .panel-module-bar-toggle:hover,
+    .panel-module-bar-toggle:focus-visible {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+
+    .panel-module-bar a:not(.panel-module-bar-action):focus-visible {
+      outline: 2px solid Highlight;
+      outline-offset: 2px;
+    }
   }
 
   @media (min-width: 640px) {
@@ -254,6 +304,10 @@
     .panel-module-bar-action {
       min-width: 2.375rem;
       margin-right: calc(-1rem + 1px);
+    }
+
+    .panel-module-bar-toggle {
+      min-width: 2rem;
     }
 
     .panel-module-actions {

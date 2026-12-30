@@ -6,7 +6,7 @@
   <h2 class="stat-module-heading">Attributes</h2>
 
   <div class="stat-module-grid">
-    <% %w[ agility body control stamina ].each do |stat| %>
+    <% Character::Stats::STATS.each do |stat| %>
       <% current = character.effective_stat(stat) %>
       <% maximum = character.max_stat(stat) %>
       <% stamina_locked = stat == "stamina" && character.inventory_full? %>

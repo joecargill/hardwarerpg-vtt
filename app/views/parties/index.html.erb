@@ -5,9 +5,6 @@
     <div>
       <p class="kicker">Campaigns</p>
       <h1 class="page-title mt-1">Your Parties</h1>
-      <p class="mt-1 text-xs text-ink-muted">
-        Parties you run as Game Master or play in as a Player.
-      </p>
     </div>
 
     <% if @memberships.any? && !Current.user.demo? %>
@@ -30,39 +27,27 @@
     <div class="max-w-5xl space-y-6">
       <% @memberships.each do |membership| %>
         <% party = membership.party %>
-        <section class="panel panel-edge">
-          <header class="panel-header flex flex-wrap items-center justify-between gap-3">
-            <div class="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-              <h2 class="card-title truncate text-lg">
-                <%= link_to party.name, party_path(party), class: "transition hover:text-ink-muted" %>
+        <section class="panel-module flex flex-col">
+          <header class="shrink-0">
+            <div class="panel-module-bar flex min-h-10 flex-nowrap items-center justify-between gap-2 sm:min-h-8">
+              <h2 class="panel-module-title min-w-0 truncate">
+                <%= link_to party.name, party_path(party), class: "block truncate underline-offset-4 hover:underline" %>
               </h2>
 
-              <% if membership.game_master? %>
-                <span class="kicker shrink-0 text-ink">Game Master</span>
-              <% else %>
-                <span class="kicker shrink-0">Player</span>
-              <% end %>
-
-              <span class="inline-flex items-baseline gap-1 font-mono text-xs text-ink-muted">
-                <span class="font-semibold uppercase tracking-wider">Creds</span>
-                <span class="font-bold text-ink"><%= format_compact_creds(party.gold) %></span>
+              <span class="inline-flex shrink-0 items-center rounded-inner border border-surface bg-surface px-1.5 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wider text-ink">
+                <%= membership.game_master? ? "Game Master" : "Player" %>
               </span>
             </div>
-
-            <%= link_to party_path(party), class: "btn btn-secondary btn-sm shrink-0" do %>
-              <span>Open Party</span>
-              <span aria-hidden="true">&rarr;</span>
-            <% end %>
           </header>
 
           <% if party.characters.any? %>
             <div class="divide-y divide-line">
               <% party.characters.each do |character| %>
-                <%= render "characters/character_list_row", character: character, show_you: true %>
+                <%= render "characters/character_list_row", character: character %>
               <% end %>
             </div>
           <% else %>
-            <p class="px-4 py-4 text-xs text-ink-muted">
+            <p class="px-3 py-4 text-xs text-ink-muted sm:px-4">
               No characters in this party yet.
             </p>
           <% end %>
@@ -70,21 +55,28 @@
       <% end %>
     </div>
   <% else %>
-    <div class="panel mx-auto mt-10 max-w-md p-8">
-      <h2 class="page-title text-xl">Create your first party</h2>
-      <p class="mt-2 text-sm text-ink-muted">
-        Create a party to become its Game Master, or ask your GM for a party invite URL to join as a Player.
-      </p>
-
-      <%= form_with model: @party, class: "mt-6 space-y-4" do |f| %>
-        <div>
-          <%= f.label :name, "Party Name", class: "field-label" %>
-          <%= f.text_field :name, required: true, autofocus: true, placeholder: "e.g. The Iron Lanterns",
-                class: "field-input mt-1.5" %>
+    <section class="panel-module mx-auto mt-10 flex max-w-md flex-col">
+      <header class="shrink-0">
+        <div class="panel-module-bar flex min-h-10 items-center sm:min-h-8">
+          <h2 class="panel-module-title">Create your first party</h2>
         </div>
+      </header>
 
-        <%= f.submit "Create Party", class: "btn btn-primary btn-md w-full" %>
-      <% end %>
-    </div>
+      <div class="p-6 sm:p-8">
+        <p class="text-sm text-ink-muted">
+          Create a party to become its Game Master, or ask your GM for a party invite URL to join as a Player.
+        </p>
+
+        <%= form_with model: @party, class: "mt-6 space-y-4" do |f| %>
+          <div>
+            <%= f.label :name, "Party Name", class: "field-label" %>
+            <%= f.text_field :name, required: true, autofocus: true, placeholder: "e.g. The Iron Lanterns",
+                  class: "field-input mt-1.5" %>
+          </div>
+
+          <%= f.submit "Create Party", class: "btn btn-primary btn-md w-full" %>
+        <% end %>
+      </div>
+    </section>
   <% end %>
 </div>

@@ -14,39 +14,41 @@
          data-section-toggle-key-value="party-<%= container.owner_id %>-container-<%= container.id %>"
          data-drop-kind="container"
          data-container-id="<%= container.id %>"
-         class="panel panel-edge flex flex-col <%= card_span %>">
-  <header class="panel-header border-b-0 flex items-center justify-between gap-2 py-3">
-    <div class="flex min-w-0 items-center gap-2">
-      <button type="button"
-              data-action="click->section-toggle#toggle"
-              data-section-toggle-target="button"
-              data-move-passthrough="true"
-              aria-expanded="true"
-              aria-label="Toggle <%= container.name %>"
-              title="Collapse or expand <%= container.name %>"
-              class="btn btn-ghost btn-icon shrink-0">
-        <%= chevron_down_icon(classes: "h-4 w-4 transition-transform duration-150", data: { section_toggle_target: "icon" }) %>
-      </button>
+         class="panel-module flex flex-col <%= card_span %>">
+  <header class="shrink-0">
+    <div class="panel-module-bar flex min-h-10 flex-nowrap items-center justify-between gap-2 sm:min-h-8">
+      <div class="flex min-w-0 flex-1 items-center gap-1.5 self-stretch">
+        <button type="button"
+                data-action="click->section-toggle#toggle"
+                data-section-toggle-target="button"
+                data-move-passthrough="true"
+                aria-expanded="true"
+                aria-label="Toggle <%= container.name %>"
+                title="Collapse or expand <%= container.name %>"
+                class="panel-module-bar-toggle">
+          <%= chevron_down_icon(classes: "h-4 w-4 transition-transform duration-150", data: { section_toggle_target: "icon" }) %>
+        </button>
 
-      <div class="flex min-w-0 items-baseline gap-1.5">
-        <h3 class="card-title truncate text-base"><%= container.name %></h3>
-        <span class="shrink-0 font-mono text-sm font-semibold text-ink-muted">
-          (<%= container.occupied_slot_count %>/<%= container.capacity %>)
-        </span>
+        <div class="flex min-w-0 items-baseline gap-1.5 leading-none">
+          <h3 class="panel-module-title truncate"><%= container.name %></h3>
+          <span class="panel-module-meta shrink-0">
+            (<%= container.occupied_slot_count %>/<%= container.capacity %>)
+          </span>
+        </div>
       </div>
-    </div>
 
-    <%= link_to edit_party_container_path(container.owner, container),
-          data: { turbo_frame: "item_editor_frame" },
-          title: "Edit #{container.name}",
-          "aria-label": "Edit #{container.name}",
-          class: "btn btn-ghost btn-icon shrink-0" do %>
-      <%= edit_icon(classes: "h-4 w-4") %>
-    <% end %>
+      <%= link_to edit_party_container_path(container.owner, container),
+            data: { turbo_frame: "item_editor_frame" },
+            title: "Edit #{container.name}",
+            "aria-label": "Edit #{container.name}",
+            class: "panel-module-bar-action" do %>
+        <%= edit_icon(classes: "h-4 w-4") %>
+      <% end %>
+    </div>
   </header>
 
-  <div data-section-toggle-target="content" class="border-t border-line">
-    <div class="grid <%= grid_cols %> grid-flow-dense gap-1.5 px-2 py-3 sm:gap-2 sm:p-4">
+  <div data-section-toggle-target="content">
+    <div class="grid <%= grid_cols %> grid-flow-dense gap-1.5 px-2.5 py-3 sm:gap-2 sm:p-4">
       <% container.slots.each do |slot| %>
         <%= render "containers/slot", container: container, slot: slot, manageable: true %>
       <% end %>

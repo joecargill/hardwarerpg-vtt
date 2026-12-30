@@ -1,0 +1,48 @@
+<%# locals: (character:, show_status: false) %>
+<div class="flex flex-col gap-y-1.5 font-mono text-xs sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-5 sm:gap-y-2">
+  <div class="flex items-center justify-between gap-x-1.5 sm:justify-start sm:gap-x-4">
+    <% Character::Stats::STATS.each do |stat| %>
+      <span class="inline-flex items-baseline gap-1 whitespace-nowrap">
+        <span class="font-sans text-[10px] font-bold uppercase tracking-wider text-ink-muted"><%= Character::Stats::STAT_LABELS[stat] %></span>
+        <span class="font-bold text-ink"><%= character.effective_stat(stat) %><span class="font-normal text-ink-subtle">/<%= character.max_stat(stat) %></span></span>
+      </span>
+    <% end %>
+
+    <span class="inline-flex items-center gap-1 whitespace-nowrap" title="Armor">
+      <%= shield_icon(classes: "h-3 w-3 text-armor-ink") %>
+      <span class="sr-only">Armor</span>
+      <span class="font-bold text-ink"><%= character.armor %></span>
+    </span>
+
+    <span class="inline-flex items-center gap-1 whitespace-nowrap" title="Buffer">
+      <%= buffer_icon(classes: "h-3 w-3 text-buffer-ink") %>
+      <span class="sr-only">Buffer</span>
+      <span class="font-bold text-ink"><%= character.buffer %></span>
+    </span>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+    <span class="inline-flex items-baseline gap-1 whitespace-nowrap">
+      <span class="font-sans text-[10px] font-bold uppercase tracking-wider text-ink-muted">Creds</span>
+      <span class="font-bold text-ink"><%= format_compact_creds(character.gold) %></span>
+    </span>
+
+    <span class="inline-flex items-baseline gap-1 whitespace-nowrap">
+      <span class="font-sans text-[10px] font-bold uppercase tracking-wider text-ink-muted">Inventory</span>
+      <span class="font-bold text-ink"><%= character.occupied_slot_count %><span class="font-normal text-ink-subtle">/<%= character.capacity %></span></span>
+      <span class="inline-flex items-center gap-0.5 text-ink-muted" title="Installed Cyberware">
+        +<%= character.installed_cyberware_count %><%= cyberware_icon(classes: "h-3 w-3 shrink-0") %><span class="sr-only"> installed cyberware</span>
+      </span>
+    </span>
+
+    <% if show_status && (character.status_alert.present? || character.deprived?) %>
+      <div class="ml-auto flex shrink-0 items-center gap-1.5">
+        <% if character.deprived? %>
+          <span class="inline-flex shrink-0 items-center rounded-inner border border-line-strong bg-ink px-2 py-0.5 font-mono text-xs font-bold uppercase tracking-wider text-surface"
+                data-character-deprived>Deprived</span>
+        <% end %>
+        <%= render "characters/status_alert", character: character %>
+      </div>
+    <% end %>
+  </div>
+</div>
