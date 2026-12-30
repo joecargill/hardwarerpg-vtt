@@ -107,7 +107,7 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
     sign_in_as(@user)
     visit party_path(@party)
 
-    click_link "+ Add Container"
+    click_link "+ Container"
     assert_selector "dialog#item_editor_dialog[open]"
 
     within("dialog#item_editor_dialog") do
@@ -289,7 +289,7 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
     assert_equal 1500, @bram.reload.gold
 
     visit party_path(@party)
-    click_link "+ Add Container"
+    click_link "+ Container"
     assert_selector "dialog#item_editor_dialog[open]"
     within("dialog#item_editor_dialog") do
       assert_selector "input#container_capacity_input.field-number-stepper"

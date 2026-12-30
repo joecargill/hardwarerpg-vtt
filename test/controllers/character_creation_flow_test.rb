@@ -29,9 +29,11 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     get party_path(@party)
     assert_response :success
 
-    assert_select "header details summary", text: "+ Add Character"
-    assert_select "header details a[href='#{new_party_character_path(@party)}']", text: /Blank Character/
-    assert_select "header details a[href='#{new_party_character_path(@party, mode: "generated")}']", text: /Generated Character/
+    assert_select "[data-section-toggle-key-value='party-#{@party.id}-members'] details" do
+      assert_select "summary.btn.btn-primary.btn-sm", text: "+ Character"
+      assert_select "a[href='#{new_party_character_path(@party)}']", text: /Blank Character/
+      assert_select "a[href='#{new_party_character_path(@party, mode: "generated")}']", text: /Generated Character/
+    end
   end
 
   test "blank character creation page renders empty editable fields with per-field roll buttons" do
