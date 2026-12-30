@@ -8,11 +8,12 @@ class Characters::GoldsController < ApplicationController
   end
 
   def update
-    if params[:delta].present?
-      @character.adjust_gold!(params[:delta])
-    else
-      @character.set_gold!(params[:gold])
-    end
+    @character.update_gold!(
+      gold: params[:gold],
+      delta: params[:delta],
+      amount: params[:amount],
+      operation: params[:operation]
+    )
 
     redirect_back_or_to @character.party
   end

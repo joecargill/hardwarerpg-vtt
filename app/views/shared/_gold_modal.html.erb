@@ -1,10 +1,12 @@
 <%# locals: (holder:, title:, url:, label: "Creds") %>
 <%= turbo_frame_tag "item_editor_frame" do %>
-  <div data-item-dialog-content class="modal-dialog">
+  <div data-item-dialog-content
+       data-controller="gold-modal"
+       data-gold-modal-current-value="<%= holder.gold %>"
+       class="modal-dialog">
     <header class="modal-header">
       <div class="min-w-0">
         <h2 class="card-title truncate text-lg"><%= title %></h2>
-        <p class="mt-0.5 text-xs text-ink-muted">Current: <%= format_exact_creds(holder.gold) %> <%= label %></p>
       </div>
 
       <button type="button"
@@ -16,57 +18,122 @@
       </button>
     </header>
 
-    <%= form_with url: url, method: :patch, class: "flex min-h-0 flex-1 flex-col" do |f| %>
-      <div class="modal-body flex flex-col justify-center">
-      <div data-controller="stepper"
-           data-stepper-min-value="0"
-           class="flex items-center justify-between gap-3 py-2">
-        <button type="button"
-                data-stepper-target="decrement"
-                data-action="click->stepper#decrement"
-                title="Decrease <%= label %>"
-                aria-label="Decrease <%= label %>"
-                class="btn btn-cyberware btn-stepper-lg shrink-0">
-          −
-        </button>
+    <div class="shrink-0 border-b border-line px-5 py-5 sm:px-6">
+      <span class="field-label">Total <%= label %></span>
+      <div class="mt-1.5 flex items-center justify-between gap-3">
+        <span data-gold-modal-total class="font-mono text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+          <%= format_exact_creds(holder.gold) %>
+        </span>
 
-        <div class="min-w-0 flex-1">
-          <label for="gold_amount_input" class="sr-only"><%= label %> amount</label>
-          <%= f.number_field :gold,
-                id: "gold_amount_input",
-                value: holder.gold,
-                min: 0,
-                step: 1,
-                inputmode: "numeric",
-                required: true,
-                data: {
-                  stepper_target: "input",
-                  action: "input->stepper#sync change->stepper#sync"
-                },
-                class: "field-input field-number-stepper h-14 text-center font-mono text-3xl font-bold text-cyberware-ink sm:h-12 sm:text-2xl" %>
-        </div>
-
-        <button type="button"
-                data-stepper-target="increment"
-                data-action="click->stepper#increment"
-                title="Increase <%= label %>"
-                aria-label="Increase <%= label %>"
-                class="btn btn-cyberware btn-stepper-lg shrink-0">
-          +
-        </button>
-      </div>
-      </div>
-
-      <footer class="modal-footer">
-        <div class="modal-footer-row">
+        <div data-gold-modal-target="editTriggerWrapper">
           <button type="button"
-                  data-action="click->item-dialog#close"
-                  class="btn btn-secondary btn-md w-full">
-            Cancel
+                  data-action="click->gold-modal#enterSetMode"
+                  title="Set <%= label %>"
+                  aria-label="Set <%= label %>"
+                  class="btn btn-ghost btn-icon shrink-0">
+            <%= edit_icon(classes: "h-4 w-4") %>
           </button>
-          <%= f.submit "Save", class: "btn btn-primary btn-md w-full" %>
         </div>
-      </footer>
-    <% end %>
+      </div>
+    </div>
+
+    <div data-gold-modal-target="adjustPanel" class="min-h-0 flex-1">
+      <%= form_with url: url, method: :patch, class: "flex h-full min-h-0 flex-col" do %>
+        <div class="modal-body flex flex-col justify-center space-y-5">
+          <div class="space-y-2.5">
+            <label for="gold_adjust_amount_input" class="field-label">Amount</label>
+            <div data-controller="stepper"
+                 data-stepper-min-value="0"
+                 data-action="stepper:change->gold-modal#sync"
+                 class="flex items-center justify-between gap-3">
+              <button type="button"
+                      data-stepper-target="decrement"
+                      data-action="click->stepper#decrement"
+                      title="Decrease amount"
+                      aria-label="Decrease amount"
+                      class="btn btn-secondary btn-stepper-lg shrink-0">
+                −
+              </button>
+
+              <div class="min-w-0 flex-1">
+                <%= number_field_tag :amount,
+                      nil,
+                      id: "gold_adjust_amount_input",
+                      min: 0,
+                      step: 1,
+                      placeholder: "0",
+                      inputmode: "numeric",
+                      required: true,
+                      data: {
+                        autofocus: true,
+                        stepper_target: "input",
+                        gold_modal_target: "adjustInput",
+                        action: "input->stepper#sync change->stepper#sync input->gold-modal#sync change->gold-modal#sync"
+                      },
+                      class: "field-input field-number-stepper h-14 text-center font-mono text-3xl font-bold text-ink sm:h-12 sm:text-2xl" %>
+              </div>
+
+              <button type="button"
+                      data-stepper-target="increment"
+                      data-action="click->stepper#increment"
+                      title="Increase amount"
+                      aria-label="Increase amount"
+                      class="btn btn-secondary btn-stepper-lg shrink-0">
+                +
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <footer class="modal-footer">
+          <div class="modal-footer-row">
+            <%= button_tag "Remove",
+                  type: :submit,
+                  name: "operation",
+                  value: "remove",
+                  disabled: true,
+                  data: { gold_modal_target: "removeButton" },
+                  class: "btn btn-secondary btn-md w-full" %>
+            <%= button_tag "Add",
+                  type: :submit,
+                  name: "operation",
+                  value: "add",
+                  disabled: true,
+                  data: { gold_modal_target: "addButton" },
+                  class: "btn btn-primary btn-md w-full" %>
+          </div>
+        </footer>
+      <% end %>
+    </div>
+
+    <div data-gold-modal-target="setPanel" class="hidden min-h-0 flex-1">
+      <%= form_with url: url, method: :patch, class: "flex h-full min-h-0 flex-col" do |f| %>
+        <div class="modal-body flex flex-col justify-center space-y-5">
+          <div>
+            <label for="gold_amount_input" class="field-label">Set <%= label %></label>
+            <%= f.number_field :gold,
+                  id: "gold_amount_input",
+                  value: holder.gold,
+                  min: 0,
+                  step: 1,
+                  inputmode: "numeric",
+                  required: true,
+                  data: { gold_modal_target: "setInput" },
+                  class: "field-input mt-2 h-14 text-center font-mono text-3xl font-bold text-ink sm:h-12 sm:text-2xl" %>
+          </div>
+        </div>
+
+        <footer class="modal-footer">
+          <div class="modal-footer-row">
+            <button type="button"
+                    data-action="click->gold-modal#exitSetMode"
+                    class="btn btn-secondary btn-md w-full">
+              Cancel
+            </button>
+            <%= f.submit "Save", class: "btn btn-primary btn-md w-full" %>
+          </div>
+        </footer>
+      <% end %>
+    </div>
   </div>
 <% end %>

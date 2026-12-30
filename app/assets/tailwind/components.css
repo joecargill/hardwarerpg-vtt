@@ -337,7 +337,7 @@
   @media (min-width: 640px) {
     .dialog-shell {
       width: calc(100% - 2rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
-      max-width: 28rem;
+      max-width: 32rem;
       max-height: calc(100vh - 2rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
       max-height: calc(100dvh - 2rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
     }

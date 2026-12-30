@@ -94,10 +94,18 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     get edit_character_gold_path(@bram), headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_response :success
     assert_select "turbo-frame#item_editor_frame" do
-      assert_select "form[action='#{character_gold_path(@bram)}'][method='post']" do
-        assert_select "input[type='number'][name='gold'][value='#{@bram.gold}']"
+      assert_select "[data-gold-modal-total]", text: @bram.gold.to_s
+      assert_select "button[aria-label='Set Creds']"
+      assert_select "[data-gold-modal-target='adjustPanel'] form[action='#{character_gold_path(@bram)}'][method='post']" do
+        assert_select "input[type='number'][name='amount']"
         assert_select "button[type='button'][data-action='click->stepper#decrement']"
         assert_select "button[type='button'][data-action='click->stepper#increment']"
+        assert_select "button[type='submit'][name='operation'][value='remove']", text: "Remove"
+        assert_select "button[type='submit'][name='operation'][value='add']", text: "Add"
+      end
+      assert_select "[data-gold-modal-target='setPanel'].hidden form[action='#{character_gold_path(@bram)}'][method='post']" do
+        assert_select "input[type='number'][name='gold'][value='#{@bram.gold}']"
+        assert_select "button[data-action='click->stepper#decrement']", count: 0
         assert_select "button[type='button']", text: "Cancel"
         assert_select "input[type='submit'][value='Save']"
       end
@@ -106,14 +114,21 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     get edit_party_gold_path(@party), headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_response :success
     assert_select "turbo-frame#item_editor_frame" do
-      assert_select "form[action='#{party_gold_path(@party)}'][method='post']" do
+      assert_select "[data-gold-modal-total]", text: @party.gold.to_s
+      assert_select "[data-gold-modal-target='setPanel'].hidden form[action='#{party_gold_path(@party)}'][method='post']" do
         assert_select "input[type='number'][name='gold'][value='#{@party.gold}']"
         assert_select "input[type='submit'][value='Save']"
       end
     end
 
-    patch character_gold_path(@bram), params: { delta: 5 }
+    patch character_gold_path(@bram), params: { amount: 25, operation: "add" }
+    assert_equal 50, @bram.reload.gold
+
+    patch character_gold_path(@bram), params: { amount: 20, operation: "remove" }
     assert_equal 30, @bram.reload.gold
+
+    patch character_gold_path(@bram), params: { delta: 5 }
+    assert_equal 35, @bram.reload.gold
 
     patch party_gold_path(@party), params: { gold: 350 }
     assert_equal 350, @party.reload.gold
@@ -149,7 +164,8 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     @bram.set_gold!(1_000_000)
     get edit_character_gold_path(@bram), headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_response :success
-    assert_select "p", text: "Current: 1,000,000 Creds"
+    assert_select "header p", count: 0
+    assert_select "[data-gold-modal-total]", text: "1,000,000"
     assert_select "input[type='number'][name='gold'][value='1000000']"
 
     patch character_gold_path(@bram), params: { gold: 1111 }
@@ -676,8 +692,18 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
       assert_select "> header.modal-header" do
         assert_select "p", text: "Bram's Pack"
       end
-      assert_select "> .modal-body"
+      assert_select "> .modal-body" do
+        assert_select "span.field-label", text: "Description"
+        assert_select "p", text: "Reinforced alloy suit."
+      end
       assert_select "> footer.modal-footer a.btn-primary[href='#{edit_item_move_path(armor)}']", text: /Move/
+    end
+
+    get item_path(cyberdeck)
+    assert_response :success
+    assert_select "turbo-frame#item_editor_frame [data-item-dialog-content].modal-dialog > .modal-body" do
+      assert_select "span.field-label", text: "Description", count: 0
+      assert_select "p", text: "No description.", count: 0
     end
 
     get edit_item_move_path(armor)

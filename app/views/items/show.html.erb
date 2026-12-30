@@ -118,14 +118,12 @@
       </div>
     <% end %>
 
-    <div class="border-t border-line pt-4">
-      <span class="field-label">Description</span>
-      <% if @item.description.present? %>
+    <% if @item.description.present? %>
+      <div class="border-t border-line pt-4">
+        <span class="field-label">Description</span>
         <p class="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-ink"><%= @item.description %></p>
-      <% else %>
-        <p class="mt-1.5 text-sm italic text-ink-subtle">No description.</p>
-      <% end %>
-    </div>
+      </div>
+    <% end %>
     </div>
 
     <% if @item.trashed? %>
