@@ -7,7 +7,7 @@
 
     <header class="modal-header">
       <div class="min-w-0">
-        <h2 class="card-title truncate text-base">Edit Traits</h2>
+        <h2 class="card-title truncate text-lg">Edit Traits</h2>
         <p class="mt-0.5 text-xs text-ink-muted"><%= @character.name %></p>
       </div>
 
@@ -21,7 +21,7 @@
     </header>
 
     <%= form_with model: @character, url: character_traits_path(@character), method: :patch, class: "flex min-h-0 flex-1 flex-col" do |f| %>
-      <div class="modal-body space-y-4">
+      <div class="modal-body space-y-5">
         <% if @character.errors.any? %>
           <div role="alert" class="alert-danger">
             <ul class="list-disc space-y-0.5 pl-4">

@@ -1,7 +1,7 @@
 <%= turbo_frame_tag "item_editor_frame" do %>
   <%
     conditions = @character.active_conditions
-    damaged_attrs = @character.damaged_attributes?
+    damaged_attribute_changes = @character.damaged_attribute_changes
     selected_mode = params[:mode].presence
     selected_treatment = params[:treatment].presence || "home"
     selected_unit = params[:unit].presence || "days"
@@ -19,7 +19,7 @@
         </span>
 
         <div class="min-w-0">
-          <h2 class="card-title truncate text-base">Recovery</h2>
+          <h2 class="card-title truncate text-lg">Recovery</h2>
           <p class="mt-0.5 text-xs text-ink-muted"><%= @character.name %></p>
         </div>
       </div>
@@ -37,7 +37,7 @@
           method: :post,
           data: { keep_dialog_open: "true" },
           class: "flex min-h-0 flex-1 flex-col" do |f| %>
-      <div class="modal-body space-y-4">
+      <div class="modal-body space-y-5">
         <% if flash[:alert].present? %>
           <div role="alert" class="alert-danger"><%= flash[:alert] %></div>
         <% end %>
@@ -61,7 +61,7 @@
                     recovery_form_target: "modeRadio",
                     action: "change->recovery-form#sync"
                   } %>
-            <span class="choice-row bg-surface text-ink-muted hover:text-ink">
+            <span class="choice-row bg-surface py-2.5 text-ink-muted hover:text-ink">
               <span class="text-sm font-semibold whitespace-nowrap"><%= label %></span>
               <span class="font-mono text-[11px] opacity-80 whitespace-nowrap"><%= hint %></span>
             </span>
@@ -158,23 +158,28 @@
             </div>
           </div>
 
-          <% if damaged_attrs %>
+          <% if damaged_attribute_changes.any? %>
             <% initial_days = initial_duration * (selected_unit == "weeks" ? Item::Conditionable::RECOVERY_POINTS_PER_WEEK : 1) %>
             <div class="<%= 'hidden' unless initial_days >= Item::Conditionable::RECOVERY_POINTS_PER_WEEK %>"
                  data-recovery-form-target="restoreAttributesNotice">
-              <p class="border border-line bg-surface px-3 py-2 text-xs font-medium text-ink">
-                Restores lost attributes
-              </p>
+              <div class="space-y-1 border border-line bg-surface px-3.5 py-2.5 text-sm text-ink">
+                <p class="font-bold">Restores max attributes</p>
+                <ul class="space-y-0.5 font-mono text-xs text-ink-muted">
+                  <% damaged_attribute_changes.each do |change| %>
+                    <li><%= change[:label] %> <%= change[:from] %> → <%= change[:to] %></li>
+                  <% end %>
+                </ul>
+              </div>
             </div>
           <% end %>
 
           <% if conditions.any? %>
-            <ul class="space-y-2 border-t border-line pt-3">
+            <ul class="space-y-2.5 border-t border-line pt-4">
               <% conditions.each do |condition| %>
                 <%
                   skilled_treatment = condition.strain? ? "therapy" : "hospital"
                   skilled_label = condition.strain? ? "Rehab" : "Hospital"
-                  default_status = "#{condition.recovery_remaining_label('home')} at home · #{condition.recovery_days_remaining(skilled_treatment)}d #{skilled_label}"
+                  default_status = "#{condition.recovery_remaining_label('home')} at home · #{condition.recovery_remaining_label(skilled_treatment)} in #{skilled_label}"
                 %>
                 <li data-recovery-form-target="conditionRow"
                     data-condition-kind="<%= condition.condition_kind %>"
@@ -182,10 +187,10 @@
                     data-recovery-required="<%= condition.recovery_points_required %>"
                     data-current-percent="<%= condition.recovery_progress_percent %>"
                     data-default-status="<%= default_status %>"
-                    class="space-y-1 border border-line px-2.5 py-2">
-                  <div class="flex items-center justify-between gap-2 text-xs">
-                    <span class="font-semibold text-ink"><%= condition.display_name %></span>
-                    <span data-recovery-form-target="conditionStatus" class="font-mono text-[11px] text-ink-muted">
+                    class="space-y-1.5 border border-line p-3">
+                  <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+                    <span class="text-sm font-semibold text-ink"><%= condition.display_name %></span>
+                    <span data-recovery-form-target="conditionStatus" class="font-mono text-xs text-ink-muted">
                       <%= default_status %>
                     </span>
                   </div>

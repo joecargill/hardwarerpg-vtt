@@ -12,10 +12,6 @@
 
   subtitle = if item.petty?
     "#{item.container.display_label} · Petty"
-  elsif cyberware_only
-    item.container.display_label
-  elsif item.slot_position.present?
-    "#{item.container.display_label} · Slot #{item.slot_position + 1}"
   else
     item.container.display_label
   end
@@ -47,7 +43,7 @@
      class="modal-dialog">
   <header class="modal-header">
     <div class="min-w-0">
-      <h2 class="card-title truncate text-base"><%= title %></h2>
+      <h2 class="card-title truncate text-lg"><%= title %></h2>
       <p class="mt-0.5 text-xs text-ink-muted"><%= subtitle %></p>
     </div>
 
@@ -63,7 +59,7 @@
   </header>
 
   <%= form_with model: item.persisted? ? item : [ item.container, item ], class: "flex min-h-0 flex-1 flex-col" do |f| %>
-    <div class="modal-body space-y-4">
+    <div class="modal-body space-y-5">
       <% if item.errors.any? %>
       <div role="alert" class="alert-danger">
         <ul class="list-disc space-y-0.5 pl-4">
@@ -110,7 +106,7 @@
     <div>
       <%= f.label :description, class: "field-label" %>
       <%= f.text_area :description,
-            rows: 3,
+            rows: 4,
             maxlength: 1000,
             placeholder: "Notes, rules, or special effects...",
             data: { item_form_target: "descriptionInput" },

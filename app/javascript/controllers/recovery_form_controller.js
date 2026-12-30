@@ -73,7 +73,7 @@ export default class extends Controller {
     if (this.hasCredsBalanceLabelTarget) {
       this.credsBalanceLabelTarget.textContent = canAfford
         ? `${this.goldValue.toLocaleString()} → ${(this.goldValue - cost).toLocaleString()} creds`
-        : `Not enough creds (have ${this.goldValue.toLocaleString()} creds)`
+        : "Not enough creds"
     }
     if (this.hasRestoreAttributesNoticeTarget) {
       this.restoreAttributesNoticeTarget.classList.toggle("hidden", days < 7)
@@ -143,9 +143,24 @@ export default class extends Controller {
         } else {
           const remaining = required - projected
           const remDays = Math.ceil(remaining / rate)
-          status.textContent = `${remDays}d left after rest`
+          status.textContent = `${this.#formatDuration(remDays, rate === 1)} left after rest`
         }
       }
     })
+  }
+
+  #formatDuration(days, useWeeks) {
+    if (days <= 0) return "0 days"
+
+    if (useWeeks) {
+      const weeks = Math.floor(days / 7)
+      const remDays = days % 7
+      const parts = []
+      if (weeks > 0) parts.push(`${weeks} ${weeks === 1 ? "week" : "weeks"}`)
+      if (remDays > 0) parts.push(`${remDays} ${remDays === 1 ? "day" : "days"}`)
+      return parts.join(" ")
+    }
+
+    return `${days} ${days === 1 ? "day" : "days"}`
   }
 }

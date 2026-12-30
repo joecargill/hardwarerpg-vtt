@@ -199,19 +199,16 @@ module Item::Conditionable
 
   def recovery_remaining_label(treatment = "home")
     days = recovery_days_remaining(treatment)
-    return "0d" if days <= 0
+    return "0 days" if days <= 0
 
     if treatment.to_s == "home" || (wound? && treatment.to_s == "therapy") || (strain? && treatment.to_s == "hospital")
       weeks, rem_days = days.divmod(RECOVERY_POINTS_PER_WEEK)
-      if weeks.positive? && rem_days.positive?
-        "#{weeks}w #{rem_days}d"
-      elsif weeks.positive?
-        "#{weeks}w"
-      else
-        "#{rem_days}d"
-      end
+      parts = []
+      parts << "#{weeks} #{weeks == 1 ? 'week' : 'weeks'}" if weeks.positive?
+      parts << "#{rem_days} #{rem_days == 1 ? 'day' : 'days'}" if rem_days.positive?
+      parts.join(" ")
     else
-      "#{days}d"
+      "#{days} #{days == 1 ? 'day' : 'days'}"
     end
   end
 

@@ -11,7 +11,7 @@
   <div data-item-dialog-content class="modal-dialog">
     <header class="modal-header">
       <div class="min-w-0">
-        <h2 class="card-title truncate text-base">Uninstall <%= @item.name %></h2>
+        <h2 class="card-title truncate text-lg">Uninstall <%= @item.name %></h2>
         <p class="mt-0.5 text-xs text-ink-muted">
           <%= @item.container.display_label %>
         </p>
@@ -27,14 +27,14 @@
     </header>
 
     <%= form_with url: item_uninstall_path(@item), method: :post, class: "flex min-h-0 flex-1 flex-col" do %>
-      <div class="modal-body space-y-4">
+      <div class="modal-body space-y-5">
         <% if flash.now[:alert].present? %>
           <p role="alert" class="alert-danger font-medium"><%= flash.now[:alert] %></p>
         <% end %>
         <% sections.each do |group_name, group_destinations| %>
           <section>
-            <h3 class="field-label mb-1.5"><%= group_name %></h3>
-            <ul class="space-y-1.5">
+            <h3 class="field-label mb-2"><%= group_name %></h3>
+            <ul class="space-y-2">
               <% group_destinations.each do |destination| %>
                 <% container = destination.container %>
                 <% name = container.party_storage? ? container.name : container.owner.name %>

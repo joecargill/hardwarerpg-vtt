@@ -5,7 +5,7 @@
      class="modal-dialog">
   <header class="modal-header">
     <div class="min-w-0">
-      <h2 class="card-title truncate text-base">
+      <h2 class="card-title truncate text-lg">
         <%= container.persisted? ? "Edit Container" : "New Container" %>
       </h2>
       <p class="mt-0.5 text-xs text-ink-muted"><%= party.name %></p>
@@ -20,8 +20,8 @@
     </button>
   </header>
 
-  <div class="modal-body space-y-5">
-    <%= form_with model: [ party, container ], id: "container_form", class: "space-y-5" do |f| %>
+  <div class="modal-body space-y-6">
+    <%= form_with model: [ party, container ], id: "container_form", class: "space-y-6" do |f| %>
     <% if container.errors.any? %>
       <div role="alert" class="alert-danger">
         <ul class="list-disc space-y-0.5 pl-4">

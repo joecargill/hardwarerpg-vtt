@@ -6,7 +6,7 @@
        class="modal-dialog">
     <header class="modal-header">
       <div class="min-w-0">
-        <h2 class="card-title truncate text-base">Install Cyberware</h2>
+        <h2 class="card-title truncate text-lg">Install Cyberware</h2>
         <p class="mt-0.5 text-xs text-ink-muted">
           <%= @character.name %> · <%= @character.installed_cyberware_count %> installed
         </p>
@@ -25,7 +25,7 @@
     <% selected_ids = Array(@selected_item_ids) %>
 
     <%= form_with url: character_cyberware_installation_path(@character), method: :post, class: "flex min-h-0 flex-1 flex-col" do %>
-      <div class="modal-body space-y-4">
+      <div class="modal-body space-y-5">
         <% if flash.now[:alert].present? %>
           <p role="alert" class="alert-danger font-medium"><%= flash.now[:alert] %></p>
         <% elsif !can_install %>
@@ -33,11 +33,11 @@
         <% end %>
 
         <% if can_install && @sources.any? %>
-          <div class="space-y-4">
+          <div class="space-y-5">
           <% @sources.each do |source_label, items| %>
             <section>
-              <h3 class="field-label mb-1.5"><%= source_label %></h3>
-              <ul class="space-y-1.5">
+              <h3 class="field-label mb-2"><%= source_label %></h3>
+              <ul class="space-y-2">
                 <% items.each do |item| %>
                   <li id="<%= dom_id(item, :install_option) %>">
                     <label class="block cursor-pointer select-none">
@@ -67,7 +67,7 @@
           <% end %>
         </div>
       <% elsif can_install %>
-        <p class="py-6 text-center text-xs text-ink-muted">
+        <p class="py-6 text-center text-sm text-ink-muted">
           No cyberware available in <%= @character.name %>'s Pack or Shared Storage.
         </p>
       <% end %>

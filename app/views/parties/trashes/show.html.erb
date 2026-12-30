@@ -4,14 +4,11 @@
       <div class="min-w-0">
         <div class="flex items-center gap-2">
           <%= trash_icon(classes: "h-4 w-4 shrink-0 text-ink") %>
-          <h2 class="card-title text-base">Trash</h2>
+          <h2 class="card-title text-lg">Trash</h2>
           <span class="font-mono text-xs text-ink-muted">
             <%= @trashed_items.size %>
           </span>
         </div>
-        <p class="mt-0.5 text-xs text-ink-muted">
-          Select a trashed item to view or move it back into a container.
-        </p>
       </div>
 
       <button type="button"
@@ -23,9 +20,9 @@
       </button>
     </header>
 
-    <div class="modal-body space-y-4">
+    <div class="modal-body flex flex-col">
       <% if @trashed_items.any? %>
-        <ul class="space-y-1.5">
+        <ul class="space-y-2">
         <% @trashed_items.each do |item| %>
           <li data-trash-item data-item-id="<%= item.id %>">
             <%= link_to item_path(item, character_id: @context_character&.id),
@@ -40,7 +37,7 @@
         <% end %>
       </ul>
     <% else %>
-      <p class="py-6 text-center text-xs text-ink-subtle">
+      <p class="my-auto py-6 text-center text-sm text-ink-subtle">
         Trash is empty. Deleted items appear here until emptied by the Game Master.
       </p>
     <% end %>

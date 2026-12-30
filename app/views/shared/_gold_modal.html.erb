@@ -3,7 +3,7 @@
   <div data-item-dialog-content class="modal-dialog">
     <header class="modal-header">
       <div class="min-w-0">
-        <h2 class="card-title truncate text-base"><%= title %></h2>
+        <h2 class="card-title truncate text-lg"><%= title %></h2>
         <p class="mt-0.5 text-xs text-ink-muted">Current: <%= format_exact_creds(holder.gold) %> <%= label %></p>
       </div>
 
@@ -17,7 +17,7 @@
     </header>
 
     <%= form_with url: url, method: :patch, class: "flex min-h-0 flex-1 flex-col" do |f| %>
-      <div class="modal-body space-y-5">
+      <div class="modal-body flex flex-col justify-center">
       <div data-controller="stepper"
            data-stepper-min-value="0"
            class="flex items-center justify-between gap-3 py-2">
@@ -43,7 +43,7 @@
                   stepper_target: "input",
                   action: "input->stepper#sync change->stepper#sync"
                 },
-                class: "field-input field-number-stepper h-12 text-center font-mono text-2xl font-bold text-cyberware-ink sm:h-10 sm:text-xl" %>
+                class: "field-input field-number-stepper h-14 text-center font-mono text-3xl font-bold text-cyberware-ink sm:h-12 sm:text-2xl" %>
         </div>
 
         <button type="button"

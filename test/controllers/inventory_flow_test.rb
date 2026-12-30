@@ -495,7 +495,7 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
           headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_response :success
     assert_equal 1, wound.reload.condition_value
-    assert_select "turbo-frame#item_editor_frame span.text-3xl", text: "1"
+    assert_select "turbo-frame#item_editor_frame span.text-4xl", text: "1"
 
     patch character_condition_path(@bram, wound),
           params: { condition_source: "cutting" },
@@ -673,7 +673,9 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     get item_path(armor)
     assert_response :success
     assert_select "turbo-frame#item_editor_frame [data-item-dialog-content].modal-dialog" do
-      assert_select "> header.modal-header"
+      assert_select "> header.modal-header" do
+        assert_select "p", text: "Bram's Pack"
+      end
       assert_select "> .modal-body"
       assert_select "> footer.modal-footer a.btn-primary[href='#{edit_item_move_path(armor)}']", text: /Move/
     end

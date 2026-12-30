@@ -346,6 +346,18 @@
       height: min(44rem, calc(100vh - 2rem - 2px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
       height: min(44rem, calc(100dvh - 2rem - 2px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
     }
+
+    .modal-header {
+      padding: 1.25rem 1.5rem 1rem;
+    }
+
+    .modal-body {
+      padding: 1.25rem 1.5rem;
+    }
+
+    .modal-footer {
+      padding: 1rem 1.5rem;
+    }
   }
 
   .modal-header {
@@ -355,7 +367,7 @@
     justify-content: space-between;
     gap: 0.75rem;
     border-bottom: 1px solid var(--ds-line);
-    padding: 1.25rem 1.25rem 0.75rem;
+    padding: 1.25rem 1.25rem 0.875rem;
   }
 
   .modal-body {
@@ -363,7 +375,7 @@
     flex: 1 1 auto;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 1rem 1.25rem;
+    padding: 1.25rem;
   }
 
   .popover-panel {

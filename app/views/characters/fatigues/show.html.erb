@@ -1,7 +1,6 @@
 <%= turbo_frame_tag "item_editor_frame" do %>
   <%
     can_manage = @character.manageable_by?(Current.user)
-    subtitle = "#{@fatigue.container.display_label} · Slot #{@fatigue.slot_position + 1}"
   %>
 
   <div data-item-dialog-content class="modal-dialog">
@@ -12,8 +11,8 @@
         </span>
 
         <div class="min-w-0">
-          <h2 class="card-title truncate text-base">Fatigue</h2>
-          <p class="mt-0.5 text-xs text-ink-muted"><%= subtitle %></p>
+          <h2 class="card-title truncate text-lg">Fatigue</h2>
+          <p class="mt-0.5 text-xs text-ink-muted"><%= @character.name %></p>
         </div>
       </div>
 
@@ -26,8 +25,8 @@
       </button>
     </header>
 
-    <div class="modal-body space-y-5">
-      <p class="text-xs leading-relaxed text-ink-muted">
+    <div class="modal-body flex flex-col justify-center">
+      <p class="text-center text-sm leading-relaxed text-ink-muted">
         Occupies 1 inventory slot. Clears after a full night's rest in a safe spot.
       </p>
     </div>
