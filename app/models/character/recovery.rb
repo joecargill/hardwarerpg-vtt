@@ -51,6 +51,21 @@ module Character::Recovery
     Character::Stats::ATTRIBUTES.any? { |stat| effective_stat(stat) < max_stat(stat) }
   end
 
+  def damaged_attribute_changes
+    Character::Stats::ATTRIBUTES.filter_map do |stat|
+      current_val = effective_stat(stat)
+      max_val = max_stat(stat)
+      next unless current_val < max_val
+
+      {
+        stat: stat,
+        label: Character::Stats::STAT_LABELS.fetch(stat),
+        from: current_val,
+        to: max_val
+      }
+    end
+  end
+
   def stamina_restorable?
     stamina < stamina_max
   end

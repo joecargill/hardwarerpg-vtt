@@ -140,4 +140,25 @@ class RecoveryTest < ActiveSupport::TestCase
     assert_equal 21, wound.recovery_progress
     assert_equal 28, wound.recovery_points_required
   end
+
+  test "recovery_remaining_label uses full words and damaged_attribute_changes lists damaged attributes" do
+    wound = @bram.add_condition!(:wound, value: 3, source: "gunshot")
+    assert_equal "3 weeks", wound.recovery_remaining_label("home")
+    assert_equal "3 days", wound.recovery_remaining_label("hospital")
+
+    wound.advance_recovery!(days: 1, treatment: "hospital")
+    wound.advance_recovery!(days: 5, treatment: "home")
+    assert_equal "1 week 2 days", wound.recovery_remaining_label("home")
+    assert_equal "2 days", wound.recovery_remaining_label("hospital")
+
+    wound.advance_recovery!(days: 2, treatment: "home")
+    assert_equal "1 week", wound.recovery_remaining_label("home")
+    assert_equal "1 day", wound.recovery_remaining_label("hospital")
+
+    @bram.update!(body: 10, control: 7)
+    assert_equal [
+      { stat: "body", label: "BOD", from: 10, to: 14 },
+      { stat: "control", label: "CTL", from: 7, to: 9 }
+    ], @bram.damaged_attribute_changes
+  end
 end

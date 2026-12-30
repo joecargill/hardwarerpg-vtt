@@ -176,8 +176,8 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
     assert_equal "stress", strain.condition_source
   end
 
-  test "creds modal steps gold value and saves" do
-    initial_gold = @bram.gold
+  test "creds modal stages Add/Remove and quick-adjust changes with session history until Save" do
+    @bram.set_gold!(1250)
     sign_in_as(@user)
     visit character_path(@bram)
 
@@ -187,16 +187,106 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
 
     assert_selector "dialog#item_editor_dialog[open]"
     within("dialog#item_editor_dialog") do
-      assert_selector "input#gold_amount_input.field-number-stepper"
-      find("button[aria-label='Increase Creds']").click
-      find("button[aria-label='Increase Creds']").click
-      find("button[aria-label='Decrease Creds']").click
-      assert_equal (initial_gold + 1).to_s, find("#gold_amount_input").value
+      assert_selector "span.field-label", text: /\ACurrent\z/i
+      assert_text(/Changes/i)
+      assert_no_selector "[data-gold-modal-target='historyList'] li"
+      assert_text(/New Total/i)
+      assert_selector "[data-gold-modal-current]", text: "1,250"
+      assert_selector "[data-gold-modal-total]", text: "1,250"
+      assert_selector "[data-gold-modal-diff]", exact_text: "", visible: :all
+      assert_no_text "Current:"
+      assert_selector "input#gold_adjust_amount_input.field-number-stepper"
+      assert_selector "button[disabled]", text: "Add"
+      assert_selector "button[disabled]", text: "Remove"
+      assert_selector "footer.modal-footer button", text: "Cancel"
+      assert_selector "footer.modal-footer input[type='submit'][value='Save']"
+
+      assert_selector "button[data-amount='10000']", text: "10k"
+      assert_selector "button[data-amount='100000']", text: "100k"
+      assert_selector "button[data-amount='1000000']", text: "1M"
+
+      find("button[data-amount='100']").click
+      find("button[data-amount='100']").click
+      find("button[data-amount='1000']", text: "1k").click
+      assert_equal "1200", find("#gold_adjust_amount_input").value
+      assert_selector "[data-gold-modal-total]", text: "1,250"
+      click_button "Add"
+
+      assert_selector "[data-gold-modal-current]", text: "1,250"
+      assert_selector "[data-gold-modal-total]", text: "2,450"
+      assert_selector "[data-gold-modal-diff]", text: "+1,200"
+      within("[data-gold-modal-target='historyList']") do
+        assert_text "+1,200"
+        assert_text "= 2,450"
+      end
+
+      find("button[data-amount='10']").click
+      assert_equal "10", find("#gold_adjust_amount_input").value
+      click_button "Remove"
+      assert_selector "[data-gold-modal-total]", text: "2,440"
+      assert_selector "[data-gold-modal-diff]", text: "+1,190"
+      within("[data-gold-modal-target='historyList']") do
+        assert_text "-10"
+        assert_text "= 2,440"
+      end
+
+      find("button[aria-label='Increase amount']").click
+      find("button[aria-label='Increase amount']").click
+      find("button[aria-label='Decrease amount']").click
+      assert_equal "1", find("#gold_adjust_amount_input").value
+      click_button "Add"
+
+      assert_selector "[data-gold-modal-current]", text: "1,250"
+      assert_selector "[data-gold-modal-total]", text: "2,441"
+      assert_selector "[data-gold-modal-diff]", text: "+1,191"
+      assert_equal "", find("#gold_adjust_amount_input").value
+      assert_equal 1250, @bram.reload.gold
+
+      fill_in "Amount", with: "41"
+      find("#gold_adjust_amount_input").send_keys(:enter)
+      assert_selector "input#gold_adjust_amount_input"
+      assert_equal "41", find("#gold_adjust_amount_input").value
+      assert_equal 1250, @bram.reload.gold
+
+      click_button "Remove"
+      assert_selector "[data-gold-modal-current]", text: "1,250"
+      assert_selector "[data-gold-modal-total]", text: "2,400"
+      assert_selector "[data-gold-modal-diff]", text: "+1,150"
+      assert_equal 1250, @bram.reload.gold
+
+      click_button "Cancel"
+    end
+
+    assert_no_selector "dialog#item_editor_dialog[open]"
+    assert_equal 1250, @bram.reload.gold
+
+    within("#gold_character_#{@bram.id}") do
+      find("a[href='#{edit_character_gold_path(@bram)}']").click
+    end
+    assert_selector "dialog#item_editor_dialog[open]"
+    within("dialog#item_editor_dialog") do
+      assert_text(/Changes/i)
+      assert_no_selector "[data-gold-modal-target='historyList'] li"
+      assert_selector "[data-gold-modal-diff]", exact_text: "", visible: :all
+      fill_in "Amount", with: "250"
+      click_button "Remove"
+      assert_selector "[data-gold-modal-total]", text: "1,000"
+      assert_selector "[data-gold-modal-diff]", text: "-250"
+
+      fill_in "Amount", with: "250"
+      click_button "Add"
+      assert_selector "[data-gold-modal-total]", text: "1,250"
+      assert_selector "[data-gold-modal-diff]", exact_text: "", visible: :all
+
+      fill_in "Amount", with: "250"
+      click_button "Add"
+      assert_selector "[data-gold-modal-total]", text: "1,500"
+      assert_selector "[data-gold-modal-diff]", text: "+250"
       click_button "Save"
     end
 
     assert_no_selector "dialog#item_editor_dialog[open]"
-    assert_equal initial_gold + 1, @bram.reload.gold
+    assert_equal 1500, @bram.reload.gold
 
     visit party_path(@party)
     click_link "+ Add Container"
@@ -469,5 +559,57 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
     JS
     assert_not_equal "hidden", restored_scroll_styles[0]
     assert_not_equal "hidden", restored_scroll_styles[1]
+  end
+
+  test "item show and edit modals share unified full-height layout, edge-to-edge borders, and primary unique action styling" do
+    item = containers(:bram_pack).add_item!(name: "Kuang X.20", item_category: "weapon", die_sides: 8, slot_position: 0)
+
+    sign_in_as(@user)
+    visit character_path(@bram)
+
+    within("##{dom_id(@bram)}") do
+      click_link "Kuang X.20"
+    end
+    assert_selector "dialog#item_editor_dialog[open]"
+
+    show_metrics = evaluate_script(<<~JS)
+      (() => {
+        const dialog = document.querySelector("dialog#item_editor_dialog");
+        const content = dialog.querySelector("[data-item-dialog-content].modal-dialog");
+        const header = content.querySelector(".modal-header");
+        const body = content.querySelector(".modal-body");
+        const footer = content.querySelector(".modal-footer");
+        const moveLink = footer.querySelector("a");
+        return {
+          contentHeight: content.getBoundingClientRect().height,
+          contentWidth: content.getBoundingClientRect().width,
+          headerWidth: header.getBoundingClientRect().width,
+          footerWidth: footer.getBoundingClientRect().width,
+          headerPaddingLeft: getComputedStyle(header).paddingLeft,
+          bodyPaddingLeft: getComputedStyle(body).paddingLeft,
+          footerPaddingLeft: getComputedStyle(footer).paddingLeft,
+          bodyOverflowY: getComputedStyle(body).overflowY,
+          dialogScrollDiff: dialog.scrollHeight - dialog.clientHeight,
+          moveIsPrimary: moveLink.classList.contains("btn-primary")
+        };
+      })()
+    JS
+
+    assert_in_delta show_metrics["contentWidth"], show_metrics["headerWidth"], 1
+    assert_in_delta show_metrics["contentWidth"], show_metrics["footerWidth"], 1
+    assert_equal "24px", show_metrics["headerPaddingLeft"]
+    assert_equal "24px", show_metrics["bodyPaddingLeft"]
+    assert_equal "24px", show_metrics["footerPaddingLeft"]
+    assert_equal "auto", show_metrics["bodyOverflowY"]
+    assert_operator show_metrics["dialogScrollDiff"], :<=, 1
+    assert show_metrics["moveIsPrimary"]
+
+    within("dialog#item_editor_dialog") do
+      click_link "Edit"
+      assert_selector "h2", text: "Edit Item"
+    end
+
+    edit_height = evaluate_script("document.querySelector('dialog#item_editor_dialog [data-item-dialog-content].modal-dialog').getBoundingClientRect().height")
+    assert_in_delta show_metrics["contentHeight"], edit_height, 1
   end
 end

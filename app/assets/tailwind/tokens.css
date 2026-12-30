@@ -61,6 +61,12 @@
   --ds-danger-ink-light: oklch(0.46 0.19 22);
   --ds-danger-ink-dark: oklch(0.70 0.17 22);
 
+  /* Positive / Add Green */
+  --ds-positive-solid-light: oklch(0.46 0.12 152);
+  --ds-positive-solid-dark: oklch(0.50 0.12 152);
+  --ds-positive-solid-hover-light: oklch(0.40 0.12 152);
+  --ds-positive-solid-hover-dark: oklch(0.56 0.12 152);
+
   /* Default resolved tokens (light fallback) */
   --ds-canvas: var(--ds-canvas-light);
   --ds-surface: var(--ds-surface-light);
@@ -82,6 +88,8 @@
   --ds-danger-solid: var(--ds-danger-solid-light);
   --ds-danger-solid-hover: var(--ds-danger-solid-hover-light);
   --ds-danger-ink: var(--ds-danger-ink-light);
+  --ds-positive-solid: var(--ds-positive-solid-light);
+  --ds-positive-solid-hover: var(--ds-positive-solid-hover-light);
 
   /* Fallback for browsers without light-dark() */
   @media (prefers-color-scheme: dark) {
@@ -105,6 +113,8 @@
     --ds-danger-solid: var(--ds-danger-solid-dark);
     --ds-danger-solid-hover: var(--ds-danger-solid-hover-dark);
     --ds-danger-ink: var(--ds-danger-ink-dark);
+    --ds-positive-solid: var(--ds-positive-solid-dark);
+    --ds-positive-solid-hover: var(--ds-positive-solid-hover-dark);
   }
 
   /* Modern browsers: light-dark() reacts automatically to color-scheme */
@@ -129,6 +139,8 @@
     --ds-danger-solid: light-dark(var(--ds-danger-solid-light), var(--ds-danger-solid-dark));
     --ds-danger-solid-hover: light-dark(var(--ds-danger-solid-hover-light), var(--ds-danger-solid-hover-dark));
     --ds-danger-ink: light-dark(var(--ds-danger-ink-light), var(--ds-danger-ink-dark));
+    --ds-positive-solid: light-dark(var(--ds-positive-solid-light), var(--ds-positive-solid-dark));
+    --ds-positive-solid-hover: light-dark(var(--ds-positive-solid-hover-light), var(--ds-positive-solid-hover-dark));
   }
 
   /* Domain Semantics — Monochrome aliases */

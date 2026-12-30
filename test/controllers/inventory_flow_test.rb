@@ -95,11 +95,31 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "turbo-frame#item_editor_frame" do
       assert_select "form[action='#{character_gold_path(@bram)}'][method='post']" do
-        assert_select "input[type='number'][name='gold'][value='#{@bram.gold}']"
-        assert_select "button[type='button'][data-action='click->stepper#decrement']"
-        assert_select "button[type='button'][data-action='click->stepper#increment']"
-        assert_select "button[type='button']", text: "Cancel"
-        assert_select "input[type='submit'][value='Save']"
+        assert_select "input[type='hidden'][name='gold'][value='#{@bram.gold}']"
+        assert_select "span.field-label", text: "Current"
+        assert_select "[data-gold-modal-current]", text: @bram.gold.to_s
+        assert_select ".modal-body" do
+          assert_select "span.field-label", text: "Changes"
+          assert_select "ul[data-gold-modal-target='historyList']"
+          assert_select "input[name='amount']", count: 0
+        end
+        assert_select ".modal-body + div" do
+          assert_select "input[type='number'][name='amount']"
+          assert_select "input[name='amount'][data-autofocus]", count: 0
+          assert_select "button[type='button'][data-action='click->stepper#decrement']"
+          assert_select "button[type='button'][data-action='click->stepper#increment']"
+          assert_select "button[type='button'][data-action='click->gold-modal#incrementAmount']", count: 6
+          assert_select ".grid.grid-cols-2 > button[type='button'].btn-positive:first-child[data-action='click->gold-modal#add']", text: /Add/
+          assert_select ".grid.grid-cols-2 > button[type='button'].btn-danger:last-child[data-action='click->gold-modal#remove']", text: /Remove/
+        end
+        assert_select ".modal-body ~ div .flex.items-baseline.justify-between" do
+          assert_select "[data-gold-modal-total]", text: @bram.gold.to_s
+          assert_select "[data-gold-modal-diff].text-right.text-ink-muted", text: ""
+        end
+        assert_select "footer.modal-footer > .modal-footer-row" do
+          assert_select "button[type='button']", text: "Cancel"
+          assert_select "input[type='submit'][value='Save']"
+        end
       end
     end
 
@@ -107,8 +127,9 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "turbo-frame#item_editor_frame" do
       assert_select "form[action='#{party_gold_path(@party)}'][method='post']" do
-        assert_select "input[type='number'][name='gold'][value='#{@party.gold}']"
-        assert_select "input[type='submit'][value='Save']"
+        assert_select "input[type='hidden'][name='gold'][value='#{@party.gold}']"
+        assert_select "[data-gold-modal-total]", text: @party.gold.to_s
+        assert_select "footer.modal-footer input[type='submit'][value='Save']"
       end
     end
 
@@ -124,8 +145,8 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     get character_path(@bram)
     assert_response :success
     assert_select "#gold_character_#{@bram.id}" do
-      assert_select "span", text: "Creds"
-      assert_select "a[href='#{edit_character_gold_path(@bram)}'].hover\\:underline", text: "999"
+      assert_select "> span", text: "Creds"
+      assert_select "> a[href='#{edit_character_gold_path(@bram)}'].panel-module-bar-action", text: "999"
     end
 
     {
@@ -149,8 +170,10 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     @bram.set_gold!(1_000_000)
     get edit_character_gold_path(@bram), headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_response :success
-    assert_select "p", text: "Current: 1,000,000 Creds"
-    assert_select "input[type='number'][name='gold'][value='1000000']"
+    assert_select "header p", count: 0
+    assert_select "[data-gold-modal-current]", text: "1,000,000"
+    assert_select "[data-gold-modal-total]", text: "1,000,000"
+    assert_select "input[type='hidden'][name='gold'][value='1000000']"
 
     patch character_gold_path(@bram), params: { gold: 1111 }
     assert_equal 1111, @bram.reload.gold
@@ -297,7 +320,7 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_select "#character_#{@bram.id}.panel-module header .justify-between" do
       assert_select "span", text: /Inventory/
       assert_select "span", text: "(0/10)"
-      assert_select "#gold_character_#{@bram.id} a.hover\\:decoration-2"
+      assert_select "#gold_character_#{@bram.id} a.panel-module-bar-action"
     end
     assert_select "#character_#{@bram.id}.panel-module header .grid.grid-cols-2" do
       assert_select "> *:first-child[href='#{party_trash_path(@party, character_id: @bram.id)}'][data-turbo-frame='item_editor_frame']", text: "Trash (1)"
@@ -305,7 +328,19 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     end
     assert_select "#installed_cyberware_character_#{@bram.id}.panel-module[data-drop-kind='cyberware']" do
       assert_select "h2.panel-module-title", text: "Cyberware"
+      assert_select ".panel-module-meta", text: "0 installed"
     end
+
+    @bram.installed_cyberware.add_item!(name: "Glamour Hair", item_category: "cyberware", cyberware_subtypes: [ "cosmetic" ], cyberware_cosmetic: true, cyberware_ctl_cost: 0)
+    get character_path(@bram)
+    assert_response :success
+    assert_select "#installed_cyberware_character_#{@bram.id} .panel-module-meta", text: "1 installed"
+
+    @bram.installed_cyberware.add_item!(name: "Cybereyes", item_category: "cyberware")
+    @bram.installed_cyberware.add_item!(name: "Smartlink", item_category: "cyberware")
+    get character_path(@bram)
+    assert_response :success
+    assert_select "#installed_cyberware_character_#{@bram.id} .panel-module-meta", text: "3 installed (-2 Max CTL)"
   end
 
   test "party view has collapsible Party Members section, per-container Shared Storage toggles, and dense grid" do
@@ -495,7 +530,7 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
           headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_response :success
     assert_equal 1, wound.reload.condition_value
-    assert_select "turbo-frame#item_editor_frame span.text-3xl", text: "1"
+    assert_select "turbo-frame#item_editor_frame span.text-4xl", text: "1"
 
     patch character_condition_path(@bram, wound),
           params: { condition_source: "cutting" },
@@ -670,11 +705,46 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_equal 2, @bram.armor
     assert_equal 2, @bram.buffer
 
+    get item_path(armor)
+    assert_response :success
+    assert_select "turbo-frame#item_editor_frame [data-item-dialog-content].modal-dialog" do
+      assert_select "> header.modal-header" do
+        assert_select "p", text: "Bram's Pack"
+      end
+      assert_select "> .modal-body" do
+        assert_select "span.field-label", text: "Description"
+        assert_select "p", text: "Reinforced alloy suit."
+      end
+      assert_select "> footer.modal-footer a.btn-primary[href='#{edit_item_move_path(armor)}']", text: /Move/
+    end
+
+    get item_path(cyberdeck)
+    assert_response :success
+    assert_select "turbo-frame#item_editor_frame [data-item-dialog-content].modal-dialog > .modal-body" do
+      assert_select "span.field-label", text: "Description", count: 0
+      assert_select "p", text: "No description.", count: 0
+    end
+
+    get edit_item_move_path(armor)
+    assert_response :success
+    assert_select "turbo-frame#item_editor_frame [data-item-dialog-content].modal-dialog" do
+      assert_select "> header.modal-header"
+      assert_select "> form .modal-body"
+    end
+
+    get party_trash_path(@party)
+    assert_response :success
+    assert_select "turbo-frame#item_editor_frame [data-item-dialog-content].modal-dialog" do
+      assert_select "> header.modal-header"
+      assert_select "> .modal-body"
+    end
+
     get edit_item_path(armor)
     assert_response :success
     assert_select "turbo-frame#item_editor_frame" do
-      assert_select "[data-item-dialog-content].item-form-dialog" do
-        assert_select "form .item-form-scroll"
+      assert_select "[data-item-dialog-content].modal-dialog" do
+        assert_select "> header.modal-header"
+        assert_select "form .modal-body"
         assert_select "form > footer.modal-footer > .modal-footer-row" do
           assert_select "button", text: "Cancel"
           assert_select "input[type='submit'][value='Save Changes']"

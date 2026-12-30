@@ -50,16 +50,19 @@ class RecoveryFlowTest < ApplicationSystemTestCase
       assert_text "Hospital"
       assert_text "Rehab"
       assert_no_selector "input[type='checkbox'][name='restore_attributes']"
-      assert_no_text "Restores lost attributes"
+      assert_no_text "Restores max attributes"
       find("label", text: /Weeks/).click
-      assert_text "Restores lost attributes"
-      find("label", text: /Days/).click
-      assert_no_text "Restores lost attributes"
+      assert_text "Restores max attributes"
+      assert_text "BOD 10 → 14"
       find("label", text: /Hospital/).click
+      assert_text "Not enough creds"
+      assert_no_text "have 1,000 creds"
+      find("label", text: /Days/).click
+      assert_no_text "Restores max attributes"
       find("button[aria-label='Increase duration']").click
       assert_text "400 creds"
       assert_text "1,000 → 600 creds"
-      assert_text "1d left after rest"
+      assert_text "1 day left after rest"
       click_button "Apply"
     end
     assert_no_selector "dialog#item_editor_dialog[open]"
@@ -72,8 +75,8 @@ class RecoveryFlowTest < ApplicationSystemTestCase
     end
     assert_selector "dialog#item_editor_dialog[open]"
     within("dialog#item_editor_dialog") do
-      assert_text "14 / 21 pts"
-      assert_text "1w at home · 1d in Hospital"
+      assert_no_text "pts"
+      assert_text "1 week at home · 1 day in Hospital"
       find("button[aria-label='Close']").click
     end
 

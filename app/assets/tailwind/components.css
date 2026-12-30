@@ -326,33 +326,52 @@
     touch-action: none;
   }
 
-  .item-form-dialog {
+  .modal-dialog {
     display: flex;
     flex-direction: column;
-    height: calc(100vh - 1.5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
-    height: calc(100dvh - 1.5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    height: calc(100vh - 1.5rem - 2px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    height: calc(100dvh - 1.5rem - 2px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
     overflow: hidden;
+  }
+
+  .modal-header {
+    display: flex;
+    flex-shrink: 0;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    border-bottom: 1px solid var(--ds-line);
+    padding: 1.25rem 1.25rem 0.875rem;
+  }
+
+  .modal-body {
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 1.25rem;
   }
 
   @media (min-width: 640px) {
     .dialog-shell {
       width: calc(100% - 2rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
-      max-width: 28rem;
+      max-width: 32rem;
       max-height: calc(100vh - 2rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
       max-height: calc(100dvh - 2rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
     }
 
-    .item-form-dialog {
-      height: min(44rem, calc(100vh - 2rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
-      height: min(44rem, calc(100dvh - 2rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
+    .modal-dialog {
+      height: min(44rem, calc(100vh - 2rem - 2px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
+      height: min(44rem, calc(100dvh - 2rem - 2px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
     }
-  }
 
-  .item-form-scroll {
-    min-height: 0;
-    flex: 1 1 auto;
-    overflow-y: auto;
-    overscroll-behavior: contain;
+    .modal-header {
+      padding: 1.25rem 1.5rem 1rem;
+    }
+
+    .modal-body {
+      padding: 1.25rem 1.5rem;
+    }
   }
 
   .popover-panel {
@@ -517,6 +536,17 @@
     border-color: var(--ds-danger-solid-hover);
   }
 
+  .btn-positive {
+    background-color: var(--ds-positive-solid);
+    border-color: var(--ds-positive-solid);
+    color: #ffffff;
+  }
+
+  .btn-positive:hover:not(:disabled) {
+    background-color: var(--ds-positive-solid-hover);
+    border-color: var(--ds-positive-solid-hover);
+  }
+
   .btn-danger-soft {
     background-color: var(--ds-surface);
     border-color: var(--ds-line-strong);
@@ -546,7 +576,6 @@
   .btn-wound,
   .btn-strain,
   .btn-fatigue,
-  .btn-positive,
   .btn-armor,
   .btn-cyberware {
     background-color: var(--ds-surface);
@@ -559,7 +588,6 @@
   .btn-wound:hover:not(:disabled),
   .btn-strain:hover:not(:disabled),
   .btn-fatigue:hover:not(:disabled),
-  .btn-positive:hover:not(:disabled),
   .btn-armor:hover:not(:disabled),
   .btn-cyberware:hover:not(:disabled) {
     background-color: var(--ds-control-hover);
@@ -579,10 +607,17 @@
   /* Modal & Form Footers */
   .modal-footer {
     display: flex;
+    flex-shrink: 0;
     flex-direction: column;
     gap: 0.625rem;
     border-top: 1px solid var(--ds-line);
-    padding-top: 1rem;
+    padding: 1rem 1.25rem;
+  }
+
+  @media (min-width: 640px) {
+    .modal-footer {
+      padding: 1rem 1.5rem;
+    }
   }
 
   .modal-footer-row {

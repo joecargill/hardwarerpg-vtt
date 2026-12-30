@@ -15,10 +15,13 @@ class RecoveryFlowTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "#header_actions_character_#{@bram.id} a", text: "Recovery"
 
+    @bram.update!(body: 10)
     get new_character_recovery_path(@bram)
     assert_response :success
     assert_select "h2", "Recovery"
     assert_select "label", text: /Healing/
+    assert_select "p", text: "Restores max attributes"
+    assert_select "li", text: "BOD 10 → 14"
 
     @bram.update!(stamina: 2)
     post character_recovery_path(@bram), params: { mode: "short_rest" }
@@ -47,7 +50,8 @@ class RecoveryFlowTest < ActionDispatch::IntegrationTest
 
     get character_condition_path(@bram, wound)
     assert_response :success
-    assert_select "p", /1w at home · 1d in Hospital/
+    assert_select "span", text: /\bpts\b/, count: 0
+    assert_select "p", /1 week at home · 1 day in Hospital/
   end
 
   test "attribute restoration is derived server-side from 7+ day recovery duration" do

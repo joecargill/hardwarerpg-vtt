@@ -2,23 +2,15 @@
   <%
     subtitle = if @item.trashed?
       "Trash · from #{@item.source_label}"
-    elsif @item.petty?
-      "#{@item.container.display_label} · Petty"
-    elsif @item.container.character_cyberware?
-      @item.container.display_label
-    elsif @item.bulky? && @item.slot_position.present?
-      "#{@item.container.display_label} · Slots #{@item.slot_position + 1}–#{@item.slot_position + 2}"
-    elsif @item.slot_position.present?
-      "#{@item.container.display_label} · Slot #{@item.slot_position + 1}"
     else
       @item.container.display_label
     end
   %>
 
-  <div data-item-dialog-content class="space-y-4 p-5">
-    <header class="flex items-start justify-between gap-3 border-b border-line pb-3">
+  <div data-item-dialog-content class="modal-dialog">
+    <header class="modal-header">
       <div class="min-w-0">
-        <h2 class="card-title truncate text-base"><%= @item.name %></h2>
+        <h2 class="card-title truncate text-lg"><%= @item.name %></h2>
         <p class="mt-0.5 text-xs text-ink-muted"><%= subtitle %></p>
       </div>
 
@@ -30,6 +22,8 @@
         <%= close_icon(classes: "h-5 w-5 sm:h-4 sm:w-4") %>
       </button>
     </header>
+
+    <div class="modal-body space-y-5">
 
     <% if flash.now[:alert].present? %>
       <p role="alert" class="alert-danger font-medium"><%= flash.now[:alert] %></p>
@@ -99,7 +93,7 @@
     <% end %>
 
     <% if @item.bulky? || @item.petty? || @item.tag_names.any? %>
-      <div>
+      <div class="border-t border-line pt-4">
         <span class="field-label">Tags</span>
         <div class="mt-1.5 flex flex-wrap gap-1.5">
           <% if @item.bulky? %>
@@ -118,19 +112,18 @@
     <% end %>
 
     <% if @item.trigger_effect.present? %>
-      <div>
+      <div class="border-t border-line pt-4">
         <span class="field-label text-ink">Trigger Effect (<%= @item.trigger_die_label %>)</span>
         <p class="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-ink"><%= @item.trigger_effect %></p>
       </div>
     <% end %>
 
-    <div>
-      <span class="field-label">Description</span>
-      <% if @item.description.present? %>
+    <% if @item.description.present? %>
+      <div class="border-t border-line pt-4">
+        <span class="field-label">Description</span>
         <p class="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-ink"><%= @item.description %></p>
-      <% else %>
-        <p class="mt-1 text-xs italic text-ink-subtle">No description.</p>
-      <% end %>
+      </div>
+    <% end %>
     </div>
 
     <% if @item.trashed? %>
@@ -166,7 +159,7 @@
                 data: { turbo_frame: "item_editor_frame" },
                 title: "Uninstall #{@item.name}",
                 "aria-label": "Uninstall #{@item.name}",
-                class: "btn btn-armor btn-md w-full" do %>
+                class: "btn btn-primary btn-md w-full" do %>
             <%= uninstall_cyberware_icon(classes: "h-4 w-4") %>
             <span>Uninstall</span>
           <% end %>
@@ -175,7 +168,7 @@
                 data: { turbo_frame: "item_editor_frame" },
                 title: "Move #{@item.name}",
                 "aria-label": "Move #{@item.name}",
-                class: "btn btn-armor btn-md w-full" do %>
+                class: "btn btn-primary btn-md w-full" do %>
             <%= move_icon(classes: "h-4 w-4") %>
             <span>Move</span>
           <% end %>
