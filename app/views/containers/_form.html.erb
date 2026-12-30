@@ -2,8 +2,8 @@
 <div data-item-dialog-content
      data-controller="container-form"
      data-action="catalog-autocomplete:select->container-form#applySuggestion"
-     class="space-y-5 p-5">
-  <header class="flex items-start justify-between gap-3 border-b border-line pb-3">
+     class="modal-dialog">
+  <header class="modal-header">
     <div class="min-w-0">
       <h2 class="card-title truncate text-base">
         <%= container.persisted? ? "Edit Container" : "New Container" %>
@@ -20,7 +20,8 @@
     </button>
   </header>
 
-  <%= form_with model: [ party, container ], class: "space-y-5" do |f| %>
+  <div class="modal-body space-y-5">
+    <%= form_with model: [ party, container ], id: "container_form", class: "space-y-5" do |f| %>
     <% if container.errors.any? %>
       <div role="alert" class="alert-danger">
         <ul class="list-disc space-y-0.5 pl-4">
@@ -105,22 +106,22 @@
       </div>
       <span class="mt-1.5 block text-center font-mono text-[11px] uppercase tracking-wider text-ink-muted">Slots</span>
     </div>
+    <% end %>
+  </div>
 
-    <footer class="modal-footer">
-      <div class="modal-footer-row">
-        <button type="button"
-                data-action="click->item-dialog#close"
-                class="btn btn-secondary btn-md w-full">
-          Cancel
-        </button>
-        <%= f.submit container.persisted? ? "Save Changes" : "Add Container",
-              class: "btn btn-primary btn-md w-full" %>
-      </div>
-    </footer>
-  <% end %>
+  <footer class="modal-footer">
+    <div class="modal-footer-row">
+      <button type="button"
+              data-action="click->item-dialog#close"
+              class="btn btn-secondary btn-md w-full">
+        Cancel
+      </button>
+      <%= submit_tag container.persisted? ? "Save Changes" : "Add Container",
+            form: "container_form",
+            class: "btn btn-primary btn-md w-full" %>
+    </div>
 
-  <% if container.persisted? %>
-    <div class="border-t border-line pt-4">
+    <% if container.persisted? %>
       <%= button_to party_container_path(party, container),
             method: :delete,
             form: {
@@ -131,6 +132,6 @@
         <%= trash_icon(classes: "h-4 w-4") %>
         <span>Delete Container</span>
       <% end %>
-    </div>
-  <% end %>
+    <% end %>
+  </footer>
 </div>

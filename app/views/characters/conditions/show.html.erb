@@ -6,8 +6,8 @@
     subtitle = "#{@condition.container.display_label} · Slot #{@condition.slot_position + 1}"
   %>
 
-  <div data-item-dialog-content class="space-y-5 p-5">
-    <header class="flex items-start justify-between gap-3 border-b border-line pb-3">
+  <div data-item-dialog-content class="modal-dialog">
+    <header class="modal-header">
       <div class="flex min-w-0 items-center gap-2.5">
         <span class="flex h-7 w-7 shrink-0 items-center justify-center text-ink">
           <%= is_strain ? strain_icon(classes: "h-5 w-5") : wound_icon(classes: "h-5 w-5") %>
@@ -27,6 +27,8 @@
         <%= close_icon(classes: "h-5 w-5 sm:h-4 sm:w-4") %>
       </button>
     </header>
+
+    <div class="modal-body space-y-5">
 
     <div class="flex items-center justify-center py-2">
       <div class="select-none text-center font-mono">
@@ -91,6 +93,7 @@
       <p class="font-mono text-[11px] text-ink-muted">
         <%= @condition.recovery_remaining_label("home") %> at home · <%= @condition.recovery_days_remaining(skilled_treatment) %>d <%= skilled_label %>
       </p>
+    </div>
     </div>
 
     <% if can_manage %>

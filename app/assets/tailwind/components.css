@@ -326,11 +326,11 @@
     touch-action: none;
   }
 
-  .item-form-dialog {
+  .modal-dialog {
     display: flex;
     flex-direction: column;
-    height: calc(100vh - 1.5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
-    height: calc(100dvh - 1.5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    height: calc(100vh - 1.5rem - 2px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    height: calc(100dvh - 1.5rem - 2px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
     overflow: hidden;
   }
 
@@ -342,17 +342,28 @@
       max-height: calc(100dvh - 2rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
     }
 
-    .item-form-dialog {
-      height: min(44rem, calc(100vh - 2rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
-      height: min(44rem, calc(100dvh - 2rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
+    .modal-dialog {
+      height: min(44rem, calc(100vh - 2rem - 2px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
+      height: min(44rem, calc(100dvh - 2rem - 2px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
     }
   }
 
-  .item-form-scroll {
+  .modal-header {
+    display: flex;
+    flex-shrink: 0;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    border-bottom: 1px solid var(--ds-line);
+    padding: 1.25rem 1.25rem 0.75rem;
+  }
+
+  .modal-body {
     min-height: 0;
     flex: 1 1 auto;
     overflow-y: auto;
     overscroll-behavior: contain;
+    padding: 1rem 1.25rem;
   }
 
   .popover-panel {
@@ -579,10 +590,11 @@
   /* Modal & Form Footers */
   .modal-footer {
     display: flex;
+    flex-shrink: 0;
     flex-direction: column;
     gap: 0.625rem;
     border-top: 1px solid var(--ds-line);
-    padding-top: 1rem;
+    padding: 1rem 1.25rem;
   }
 
   .modal-footer-row {

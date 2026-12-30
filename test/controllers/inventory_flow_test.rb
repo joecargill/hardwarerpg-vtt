@@ -667,11 +667,34 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_equal 2, @bram.armor
     assert_equal 2, @bram.buffer
 
+    get item_path(armor)
+    assert_response :success
+    assert_select "turbo-frame#item_editor_frame [data-item-dialog-content].modal-dialog" do
+      assert_select "> header.modal-header"
+      assert_select "> .modal-body"
+      assert_select "> footer.modal-footer a.btn-primary[href='#{edit_item_move_path(armor)}']", text: /Move/
+    end
+
+    get edit_item_move_path(armor)
+    assert_response :success
+    assert_select "turbo-frame#item_editor_frame [data-item-dialog-content].modal-dialog" do
+      assert_select "> header.modal-header"
+      assert_select "> form .modal-body"
+    end
+
+    get party_trash_path(@party)
+    assert_response :success
+    assert_select "turbo-frame#item_editor_frame [data-item-dialog-content].modal-dialog" do
+      assert_select "> header.modal-header"
+      assert_select "> .modal-body"
+    end
+
     get edit_item_path(armor)
     assert_response :success
     assert_select "turbo-frame#item_editor_frame" do
-      assert_select "[data-item-dialog-content].item-form-dialog" do
-        assert_select "form .item-form-scroll"
+      assert_select "[data-item-dialog-content].modal-dialog" do
+        assert_select "> header.modal-header"
+        assert_select "form .modal-body"
         assert_select "form > footer.modal-footer > .modal-footer-row" do
           assert_select "button", text: "Cancel"
           assert_select "input[type='submit'][value='Save Changes']"

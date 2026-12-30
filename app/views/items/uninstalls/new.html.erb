@@ -8,8 +8,8 @@
     ].reject { |_, list| list.empty? }
   %>
 
-  <div data-item-dialog-content class="space-y-4 p-5">
-    <header class="flex items-start justify-between gap-3 border-b border-line pb-3">
+  <div data-item-dialog-content class="modal-dialog">
+    <header class="modal-header">
       <div class="min-w-0">
         <h2 class="card-title truncate text-base">Uninstall <%= @item.name %></h2>
         <p class="mt-0.5 text-xs text-ink-muted">
@@ -26,12 +26,11 @@
       </button>
     </header>
 
-    <% if flash.now[:alert].present? %>
-      <p role="alert" class="alert-danger font-medium"><%= flash.now[:alert] %></p>
-    <% end %>
-
-    <%= form_with url: item_uninstall_path(@item), method: :post, class: "space-y-4" do %>
-      <div class="max-h-[55vh] space-y-4 overflow-y-auto pr-1">
+    <%= form_with url: item_uninstall_path(@item), method: :post, class: "flex min-h-0 flex-1 flex-col" do %>
+      <div class="modal-body space-y-4">
+        <% if flash.now[:alert].present? %>
+          <p role="alert" class="alert-danger font-medium"><%= flash.now[:alert] %></p>
+        <% end %>
         <% sections.each do |group_name, group_destinations| %>
           <section>
             <h3 class="field-label mb-1.5"><%= group_name %></h3>

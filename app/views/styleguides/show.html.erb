@@ -116,10 +116,18 @@
         <button type="button" class="btn btn-ghost btn-icon-lg" aria-label="Close"><%= close_icon(classes: "h-5 w-5 sm:h-4 sm:w-4") %></button>
         <button type="button" class="btn btn-danger btn-icon" aria-label="Delete"><%= trash_icon(classes: "h-4 w-4") %></button>
       </div>
-      <div class="max-w-sm border border-line p-4">
-        <p class="kicker mb-3">Modal Footer Pattern</p>
+      <div class="max-w-sm border border-line-strong bg-surface">
+        <div class="modal-header">
+          <div class="min-w-0">
+            <p class="kicker">Modal Footer Pattern</p>
+            <p class="card-title mt-0.5 truncate text-base">Kuang X.20</p>
+          </div>
+        </div>
+        <div class="modal-body text-xs text-ink-muted">
+          Full-width pinned header and footer borders with a scrollable body.
+        </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-armor btn-md w-full">
+          <button type="button" class="btn btn-primary btn-md w-full">
             <%= move_icon(classes: "h-4 w-4") %>
             <span>Move</span>
           </button>

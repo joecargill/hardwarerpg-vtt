@@ -470,4 +470,50 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
     assert_not_equal "hidden", restored_scroll_styles[0]
     assert_not_equal "hidden", restored_scroll_styles[1]
   end
+
+  test "item show and edit modals share unified full-height layout, edge-to-edge borders, and primary unique action styling" do
+    item = containers(:bram_pack).add_item!(name: "Kuang X.20", item_category: "weapon", die_sides: 8, slot_position: 0)
+
+    sign_in_as(@user)
+    visit character_path(@bram)
+
+    within("##{dom_id(@bram)}") do
+      click_link "Kuang X.20"
+    end
+    assert_selector "dialog#item_editor_dialog[open]"
+
+    show_metrics = evaluate_script(<<~JS)
+      (() => {
+        const dialog = document.querySelector("dialog#item_editor_dialog");
+        const content = dialog.querySelector("[data-item-dialog-content].modal-dialog");
+        const header = content.querySelector(".modal-header");
+        const body = content.querySelector(".modal-body");
+        const footer = content.querySelector(".modal-footer");
+        const moveLink = footer.querySelector("a");
+        return {
+          contentHeight: content.getBoundingClientRect().height,
+          contentWidth: content.getBoundingClientRect().width,
+          headerWidth: header.getBoundingClientRect().width,
+          footerWidth: footer.getBoundingClientRect().width,
+          bodyOverflowY: getComputedStyle(body).overflowY,
+          dialogScrollDiff: dialog.scrollHeight - dialog.clientHeight,
+          moveIsPrimary: moveLink.classList.contains("btn-primary")
+        };
+      })()
+    JS
+
+    assert_in_delta show_metrics["contentWidth"], show_metrics["headerWidth"], 1
+    assert_in_delta show_metrics["contentWidth"], show_metrics["footerWidth"], 1
+    assert_equal "auto", show_metrics["bodyOverflowY"]
+    assert_operator show_metrics["dialogScrollDiff"], :<=, 1
+    assert show_metrics["moveIsPrimary"]
+
+    within("dialog#item_editor_dialog") do
+      click_link "Edit"
+      assert_selector "h2", text: "Edit Item"
+    end
+
+    edit_height = evaluate_script("document.querySelector('dialog#item_editor_dialog [data-item-dialog-content].modal-dialog').getBoundingClientRect().height")
+    assert_in_delta show_metrics["contentHeight"], edit_height, 1
+  end
 end
