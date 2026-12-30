@@ -42,7 +42,12 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
       url: "http://#{ENV["SELENIUM_HOST"]}:4444"
     }
   else
-    driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1400 ]
+    driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1400 ] do |driver_options|
+      # Chromium headless defaults its virtual display to 800x600; match screen_size so
+      # WebDriver pointer clicks at x > 800 are not dropped on Linux CI runners without Xvfb.
+      driver_options.add_argument("--window-size=1400,1400")
+      driver_options.add_argument("--screen-info={0,0 1400x1400}")
+    end
   end
 
   private
