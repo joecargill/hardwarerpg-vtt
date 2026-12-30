@@ -243,6 +243,11 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
       assert_equal 1250, @bram.reload.gold
 
       fill_in "Amount", with: "41"
+      find("#gold_adjust_amount_input").send_keys(:enter)
+      assert_selector "input#gold_adjust_amount_input"
+      assert_equal "41", find("#gold_adjust_amount_input").value
+      assert_equal 1250, @bram.reload.gold
+
       click_button "Remove"
       assert_selector "[data-gold-modal-current]", text: "1,250"
       assert_selector "[data-gold-modal-total]", text: "2,400"
@@ -580,6 +585,9 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
           contentWidth: content.getBoundingClientRect().width,
           headerWidth: header.getBoundingClientRect().width,
           footerWidth: footer.getBoundingClientRect().width,
+          headerPaddingLeft: getComputedStyle(header).paddingLeft,
+          bodyPaddingLeft: getComputedStyle(body).paddingLeft,
+          footerPaddingLeft: getComputedStyle(footer).paddingLeft,
           bodyOverflowY: getComputedStyle(body).overflowY,
           dialogScrollDiff: dialog.scrollHeight - dialog.clientHeight,
           moveIsPrimary: moveLink.classList.contains("btn-primary")
@@ -589,6 +597,9 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
 
     assert_in_delta show_metrics["contentWidth"], show_metrics["headerWidth"], 1
     assert_in_delta show_metrics["contentWidth"], show_metrics["footerWidth"], 1
+    assert_equal "24px", show_metrics["headerPaddingLeft"]
+    assert_equal "24px", show_metrics["bodyPaddingLeft"]
+    assert_equal "24px", show_metrics["footerPaddingLeft"]
     assert_equal "auto", show_metrics["bodyOverflowY"]
     assert_operator show_metrics["dialogScrollDiff"], :<=, 1
     assert show_metrics["moveIsPrimary"]

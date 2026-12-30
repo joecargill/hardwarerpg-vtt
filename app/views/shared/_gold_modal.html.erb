@@ -63,9 +63,9 @@
                     data: {
                       stepper_target: "input",
                       gold_modal_target: "adjustInput",
-                      action: "input->stepper#sync change->stepper#sync input->gold-modal#sync change->gold-modal#sync"
+                      action: "input->stepper#sync change->stepper#sync input->gold-modal#sync change->gold-modal#sync keydown.enter->gold-modal#preventSubmit"
                     },
-                    class: "field-input field-number-stepper h-12 text-center font-mono text-2xl font-bold text-ink sm:h-11" %>
+                    class: "field-input field-number-stepper h-12 text-center font-mono text-2xl font-bold text-ink sm:h-10 sm:text-xl" %>
             </div>
 
             <button type="button"
@@ -119,7 +119,7 @@
 
       <div class="shrink-0 border-t border-line px-5 py-3.5 sm:px-6">
         <span class="field-label">New Total</span>
-        <div class="mt-1 flex items-baseline justify-between gap-3">
+        <div aria-live="polite" class="mt-1 flex items-baseline justify-between gap-3">
           <span data-gold-modal-total
                 data-gold-modal-target="totalDisplay"
                 class="font-mono text-2xl font-bold tracking-tight text-ink sm:text-3xl">

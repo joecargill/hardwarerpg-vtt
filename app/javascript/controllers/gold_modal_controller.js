@@ -24,6 +24,10 @@ export default class extends Controller {
     this.sync()
   }
 
+  preventSubmit(event) {
+    event.preventDefault()
+  }
+
   incrementAmount(event) {
     event.preventDefault()
     if (!this.hasAdjustInputTarget) return
