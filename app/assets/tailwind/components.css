@@ -759,7 +759,7 @@
 
   .overflow-expand-bar {
     --overflow-fade-bg: var(--ds-canvas);
-    --overflow-fade-height: 2rem;
+    --overflow-fade-height: 3.5rem;
   }
 
   .overflow-expand-bar[data-overflow-expanded="false"] {
