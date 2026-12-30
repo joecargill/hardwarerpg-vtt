@@ -48,7 +48,7 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     assert_select "input[name='character[stamina_max]'][required]"
     assert_select "input[name='character[gold]'][required]"
     assert_select "input[name='character[age]'][required]"
-    assert_select "section[data-controller='nested-fields']" do
+    assert_select "section [data-controller='nested-fields'][aria-label='Bonds']" do
       assert_select "h2", text: "Bonds"
       assert_select "button[data-action='click->nested-fields#add']", text: /Add Bond/
       assert_select "template[data-nested-fields-target='template']"
@@ -236,21 +236,30 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     get character_path(@bram)
     assert_response :success
     assert_select "header a[href='#{edit_character_path(@bram)}']", text: /Edit/
+    assert_select "#traits_character_#{@bram.id} a[href='#{edit_character_traits_path(@bram)}'][aria-label='Edit Traits']"
+    assert_select "#bonds_character_#{@bram.id} a[href='#{edit_character_bonds_path(@bram)}'][aria-label='Edit Bonds']"
+    assert_select "#scars_character_#{@bram.id} a", count: 0
     assert_select "#traits_character_#{@bram.id} p", text: /31 years old\. Has an athletic physique/
     assert_select "#bonds_character_#{@bram.id} p", text: "No bonds set."
 
     get character_path(@lyra)
     assert_response :success
     assert_select "header a[href='#{edit_character_path(@lyra)}']", count: 0
+    assert_select "#traits_character_#{@lyra.id} a[href='#{edit_character_traits_path(@lyra)}']", count: 0
+    assert_select "#bonds_character_#{@lyra.id} a[href='#{edit_character_bonds_path(@lyra)}']", count: 0
 
     get character_path(@pip)
     assert_response :success
     assert_select "header a[href='#{edit_character_path(@pip)}']", count: 0
+    assert_select "#traits_character_#{@pip.id} a[href='#{edit_character_traits_path(@pip)}']", count: 0
+    assert_select "#bonds_character_#{@pip.id} a[href='#{edit_character_bonds_path(@pip)}']", count: 0
 
     sign_in_as(@gm)
     get character_path(@lyra)
     assert_response :success
     assert_select "header a[href='#{edit_character_path(@lyra)}']", text: /Edit/
+    assert_select "#traits_character_#{@lyra.id} a[href='#{edit_character_traits_path(@lyra)}'][aria-label='Edit Traits']"
+    assert_select "#bonds_character_#{@lyra.id} a[href='#{edit_character_bonds_path(@lyra)}'][aria-label='Edit Bonds']"
   end
 
   test "owner and GM can edit character profile and stats while other players and outsiders cannot" do
@@ -259,15 +268,21 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
 
     # Owner edits Bram: raise undamaged agility (11 -> 14), raise damaged body (10/14 -> 10/16), raise control (7/8 -> 7/10), lower stamina (5/5 -> 3/3)
     initial_bram_gold = @bram.gold
+    initial_bram_physique = @bram.physique
     sign_in_as(@alice)
     get edit_character_path(@bram)
     assert_response :success
     assert_select "h1", text: "Edit Character"
+    assert_select "h2", text: "Attributes"
+    assert_select "h2", text: "Attributes & Resources", count: 0
+    assert_select "h2", text: "Character Traits", count: 0
+    assert_select "h2", text: "Bonds", count: 0
     assert_select "input[name='character[body_base]'][required][min='3'][max='18']"
     assert_select "input[name='character[agility_base]'][required][min='3'][max='18']"
     assert_select "input[name='character[control_base]'][required][min='3'][max='18']"
     assert_select "button[data-action='click->character-form#rollAll']", count: 0
     assert_select "input[name='character[gold]']", count: 0
+    assert_select "input[name='character[physique]']", count: 0
     assert_select "p", text: /reduces Max CTL/, count: 0
 
     patch character_path(@bram), params: {
@@ -280,6 +295,9 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
         gold: 99,
         age: 34,
         physique: "Brawny",
+        character_traits_attributes: {
+          "0" => { value: "Ignored custom trait." }
+        },
         character_bonds_attributes: {
           "0" => { description: "Sworn to protect Lyra." }
         }
@@ -303,8 +321,9 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     assert_equal 3, @bram.stamina
     assert_equal initial_bram_gold, @bram.gold
     assert_equal 34, @bram.age
-    assert_equal "Brawny", @bram.physique
-    assert_equal [ "Sworn to protect Lyra." ], @bram.bond_list_items
+    assert_equal initial_bram_physique, @bram.physique
+    assert_empty @bram.custom_trait_list_items
+    assert_empty @bram.bond_list_items
 
     # Invalid edit returns 422 without corrupting stored max/current stats
     patch character_path(@bram), params: {
@@ -524,24 +543,20 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     assert_select "input[value='Orbital Dock 7']"
   end
 
-  test "editing character updates, adds, and removes custom traits" do
+  test "editing traits modal updates d10 traits and adds, edits, and removes custom traits" do
     origin = @bram.character_traits.create!(value: "Dock 4")
     scar = @bram.character_traits.create!(value: "Left cheek")
     sign_in_as(@alice)
 
-    get edit_character_path(@bram)
+    get edit_character_traits_path(@bram), headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_response :success
+    assert_select "h2", text: "Edit Traits"
     assert_select "h3", text: "Custom Traits"
     assert_select "button", text: /Add Trait/
 
-    patch character_path(@bram), params: {
+    patch character_traits_path(@bram), params: {
       character: {
-        name: @bram.name,
-        body_base: @bram.body_base,
-        agility_base: @bram.agility_base,
-        control_base: @bram.control_base,
-        stamina_max: @bram.stamina_max,
-        gold: @bram.gold,
+        physique: "Brawny",
         character_traits_attributes: {
           "0" => { id: origin.id, value: "Dock 9", _destroy: "0" },
           "1" => { id: scar.id, value: scar.value, _destroy: "1" },
@@ -551,6 +566,7 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     }
 
     assert_redirected_to character_path(@bram)
+    assert_equal "Brawny", @bram.reload.physique
     assert_equal [ [ "Custom", "Dock 9." ], [ "Custom", "Brick." ] ],
       @bram.character_traits.reload.pluck(:label, :value)
   end
