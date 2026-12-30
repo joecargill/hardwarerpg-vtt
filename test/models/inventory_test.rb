@@ -384,7 +384,7 @@ class InventoryTest < ActiveSupport::TestCase
     end
   end
 
-  test "wound and strain can move within their character pack but not to other containers or petty" do
+  test "wound and strain cannot be manually moved or swapped, but shift automatically for bulky items" do
     wound = @bram.add_condition!(:wound)
     strain = @bram.add_condition!(:strain)
     assert_equal 0, wound.slot_position
@@ -406,17 +406,20 @@ class InventoryTest < ActiveSupport::TestCase
       wound.move_to!(target_container: @lyra.pack, slot_position: 0)
     end
 
-    # Moving within own pack to an open slot succeeds
-    strain.move_to!(target_container: @bram.pack, slot_position: 5)
-    assert_equal 5, strain.reload.slot_position
+    # Moving within own pack to an open slot is rejected
+    assert_raises(ActiveRecord::RecordInvalid) do
+      strain.move_to!(target_container: @bram.pack, slot_position: 5)
+    end
+    assert_equal 1, strain.reload.slot_position
 
-    # Swapping within own pack succeeds
+    # Swapping onto a condition from within own pack or another container is rejected
     sword = @bram.pack.add_item!(name: "Sword", slot_position: 2)
-    sword.move_to!(target_container: @bram.pack, slot_position: 5)
-    assert_equal 5, sword.reload.slot_position
-    assert_equal 2, strain.reload.slot_position
+    assert_raises(ActiveRecord::RecordInvalid) do
+      sword.move_to!(target_container: @bram.pack, slot_position: 1)
+    end
+    assert_equal 2, sword.reload.slot_position
+    assert_equal 1, strain.reload.slot_position
 
-    # Swapping a condition with an item from another container is rejected
     car_item = @car.add_item!(name: "Toolkit", slot_position: 0)
     assert_raises(ActiveRecord::RecordInvalid) do
       car_item.move_to!(target_container: @bram.pack, slot_position: 0)

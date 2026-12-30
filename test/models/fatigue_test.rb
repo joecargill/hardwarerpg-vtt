@@ -89,13 +89,22 @@ class FatigueTest < ActiveSupport::TestCase
     assert_not Item.exists?(fatigue.id)
   end
 
-  test "fatigue can move and swap within its own pack" do
+  test "fatigue cannot be manually moved or swapped within its own pack" do
     fatigue = @bram.add_fatigue!
     item = @bram.pack.add_item!(name: "Medkit", slot_position: 4, item_category: "gear")
 
-    fatigue.move_to!(target_container: @bram.pack, slot_position: 4)
-    assert_equal 4, fatigue.reload.slot_position
-    assert_equal 0, item.reload.slot_position
+    assert_raises(ActiveRecord::RecordInvalid) do
+      fatigue.move_to!(target_container: @bram.pack, slot_position: 2)
+    end
+    assert_raises(ActiveRecord::RecordInvalid) do
+      fatigue.move_to!(target_container: @bram.pack, slot_position: 4)
+    end
+    assert_raises(ActiveRecord::RecordInvalid) do
+      item.move_to!(target_container: @bram.pack, slot_position: fatigue.slot_position)
+    end
+
+    assert_equal 0, fatigue.reload.slot_position
+    assert_equal 4, item.reload.slot_position
   end
 
   test "rest! permanently removes all fatigue while preserving wounds, strain, and normal items" do

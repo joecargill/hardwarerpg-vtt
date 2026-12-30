@@ -14,6 +14,10 @@ class Items::MovesController < ApplicationController
   end
 
   def update
+    if @item.pack_bound?
+      return render_move_error("#{@item.entry_label} cannot be moved.")
+    end
+
     if @item.installed_cyberware?
       return render_move_error("Uninstall cyberware to move it out of Installed Cyberware.")
     end
