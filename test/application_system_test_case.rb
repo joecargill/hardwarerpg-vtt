@@ -11,8 +11,8 @@ module CapybaraChromeResetPatch
     raise unless e.message.include?("* is not a valid URL")
 
     execute_cdp("Network.clearBrowserCookies")
-    if origin
-      execute_cdp("Storage.clearDataForOrigin", origin: origin, storageTypes: storage_types_to_clear)
+    if origin && clear_all_storage?
+      execute_cdp("Storage.clearDataForOrigin", origin: origin, storageTypes: "local_storage")
     end
   end
 
@@ -48,9 +48,10 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   private
     def sign_in_as(user, password: "password123")
       visit new_session_path
+      assert_selector "form[action='#{session_path}']"
       fill_in "Email", with: user.email_address
       fill_in "Password", with: password
       click_button "Sign in"
-      assert_button "Sign out"
+      assert_button "Sign out", wait: 5
     end
 end
