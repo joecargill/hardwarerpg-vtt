@@ -18,6 +18,23 @@ class CharacterNotesTest < ApplicationSystemTestCase
     end
 
     assert_selector "dialog#item_editor_dialog[open]"
+    notes_layout = evaluate_script(<<~JS)
+      (() => {
+        const body = document.querySelector("dialog#item_editor_dialog .modal-body");
+        const textarea = body.querySelector("textarea");
+        const bodyRect = body.getBoundingClientRect();
+        const textareaRect = textarea.getBoundingClientRect();
+        const paddingBottom = parseFloat(getComputedStyle(body).paddingBottom);
+        return {
+          bodyInnerBottom: bodyRect.bottom - paddingBottom,
+          textareaBottom: textareaRect.bottom,
+          textareaHeight: textareaRect.height
+        };
+      })()
+    JS
+    assert_in_delta notes_layout["bodyInnerBottom"], notes_layout["textareaBottom"], 2
+    assert_operator notes_layout["textareaHeight"], :>, 300
+
     within("dialog#item_editor_dialog") do
       assert_text "Edit Notes"
       fill_in "Notes", with: "Discarded draft"

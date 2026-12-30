@@ -16,9 +16,9 @@
     </header>
 
     <%= form_with model: @character, url: character_notes_path(@character), method: :patch, class: "flex min-h-0 flex-1 flex-col" do |f| %>
-      <div class="modal-body space-y-5">
+      <div class="modal-body flex flex-col gap-4">
       <% if @character.errors.any? %>
-        <div role="alert" class="alert-danger">
+        <div role="alert" class="alert-danger shrink-0">
           <ul class="list-disc space-y-0.5 pl-4">
             <% @character.errors.full_messages.each do |message| %>
               <li><%= message %></li>
@@ -27,14 +27,13 @@
         </div>
       <% end %>
 
-      <div>
-        <%= f.label :notes, "Notes", class: "field-label" %>
+      <div class="flex min-h-0 flex-1 flex-col">
+        <%= f.label :notes, "Notes", class: "field-label shrink-0" %>
         <%= f.text_area :notes,
-              rows: 8,
               maxlength: Character::MAX_NOTES_LENGTH,
               placeholder: "Jot down session reminders, leads, contacts, or other notes...",
               data: { autofocus: true },
-              class: "field-input mt-1.5 min-h-48 resize-y text-sm leading-relaxed" %>
+              class: "field-input mt-1.5 min-h-48 flex-1 resize-y text-sm leading-relaxed" %>
       </div>
       </div>
 
