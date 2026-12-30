@@ -168,6 +168,10 @@ class PartyContainersTest < ApplicationSystemTestCase
     page.current_window.resize_to(390, 844)
     visit party_path(@party)
 
+    assert_selector "button[aria-label='Open navigation menu']"
+    assert_selector "details[data-controller='popover'][data-popover-initialized='true']", count: 2
+    page.driver.browser.execute_async_script("const done = arguments[0]; document.fonts.ready.then(() => done(true));")
+
     [ "Invite Players", "+ Character" ].each do |label|
       summary = find("details[data-controller='popover'] > summary", text: label)
       summary.click

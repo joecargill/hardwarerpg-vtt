@@ -15,6 +15,7 @@ export default class extends Controller {
       this.#attachListeners()
       this.#positionPanel()
     }
+    this.element.dataset.popoverInitialized = "true"
   }
 
   disconnect() {
