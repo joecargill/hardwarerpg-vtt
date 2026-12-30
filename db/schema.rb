@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_25_111500) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_130207) do
   create_table "character_bonds", force: :cascade do |t|
     t.integer "character_id", null: false
     t.string "description", null: false
@@ -86,6 +86,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_111500) do
     t.integer "peak_recovered_wound_scar_id"
     t.integer "peak_recovered_strain_scar_id"
     t.boolean "deprived", default: false, null: false
+    t.text "notes"
     t.index ["party_id"], name: "index_characters_on_party_id"
     t.index ["peak_recovered_strain_scar_id"], name: "index_characters_on_peak_recovered_strain_scar_id"
     t.index ["peak_recovered_wound_scar_id"], name: "index_characters_on_peak_recovered_wound_scar_id"
