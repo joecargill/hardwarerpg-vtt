@@ -38,7 +38,7 @@
                 required: true,
                 maxlength: 120,
                 class: "field-input min-w-0 flex-1" %>
-          <%= f.submit "Save", class: "btn btn-primary btn-sm shrink-0" %>
+          <%= f.submit "Save", class: "btn btn-primary btn-md shrink-0" %>
         <% end %>
       <% else %>
         <p class="field-readonly"><%= @party.name %></p>
@@ -67,13 +67,13 @@
                           method: :delete,
                           form: { class: "inline-flex shrink-0", data: { keep_dialog_open: "true" } },
                           "aria-label": "Unassign #{character.name}",
-                          class: "btn btn-secondary btn-xs" %>
+                          class: "btn btn-secondary btn-sm" %>
                   <% else %>
                     <%= link_to "Assign",
                           new_character_assignment_path(character),
                           data: { turbo_frame: "item_editor_frame" },
                           "aria-label": "Assign #{character.name}",
-                          class: "btn btn-primary btn-xs shrink-0" %>
+                          class: "btn btn-primary btn-sm shrink-0" %>
                   <% end %>
 
                   <%= button_to "Delete",
@@ -82,7 +82,7 @@
                         form: { class: "inline-flex shrink-0", data: { keep_dialog_open: "true" } },
                         data: { turbo_confirm: "Delete #{character.name} and their inventory? This cannot be undone." },
                         "aria-label": "Delete #{character.name}",
-                        class: "btn btn-danger-soft btn-xs" %>
+                        class: "btn btn-danger-monochrome btn-sm" %>
                 </div>
               <% end %>
             </li>
@@ -117,7 +117,7 @@
                       form: { class: "inline-flex shrink-0", data: { keep_dialog_open: "true" } },
                       data: { turbo_confirm: "Remove #{membership.user.display_name} from #{@party.name}? Any characters assigned to them will become unassigned." },
                       "aria-label": "Remove #{membership.user.display_name}",
-                      class: "btn btn-danger-soft btn-xs" %>
+                      class: "btn btn-danger-monochrome btn-sm" %>
               <% end %>
             </li>
           <% end %>

@@ -27,7 +27,7 @@
           <li data-trash-item data-item-id="<%= item.id %>">
             <%= link_to item_path(item, character_id: @context_character&.id),
                   data: { turbo_frame: "item_editor_frame" },
-                  class: "choice-row bg-surface hover:bg-control-hover" do %>
+                  class: "choice-row hover:bg-control-hover" do %>
               <div class="min-w-0">
                 <p class="truncate text-sm font-medium text-ink"><%= item.name %></p>
                 <p class="truncate text-xs text-ink-subtle">from <%= item.source_label %></p>

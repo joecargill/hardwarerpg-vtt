@@ -15,50 +15,60 @@
       </button>
     </header>
 
-    <div class="modal-body space-y-4">
-      <% if @character.errors.any? %>
-        <div role="alert" class="alert-danger">
-          <%= @character.errors.full_messages.to_sentence %>
-        </div>
-      <% end %>
+    <% if @players.any? %>
+      <%= form_with url: character_assignment_path(@character),
+            method: :post,
+            data: { keep_dialog_open: "true" },
+            class: "flex min-h-0 flex-1 flex-col" do %>
+        <div class="modal-body space-y-4">
+          <% if @character.errors.any? %>
+            <div role="alert" class="alert-danger">
+              <%= @character.errors.full_messages.to_sentence %>
+            </div>
+          <% end %>
 
-      <% if @players.any? %>
-        <%= form_with url: character_assignment_path(@character),
-              method: :post,
-              data: { keep_dialog_open: "true" },
-              class: "space-y-4" do %>
           <fieldset class="space-y-2">
             <legend class="field-label">Select Player</legend>
             <div class="space-y-2">
               <% @players.each do |player| %>
-                <label class="block cursor-pointer">
-                  <%= radio_button_tag :user_id, player.id, false, required: true, class: "sr-only" %>
+                <label class="block cursor-pointer select-none">
+                  <%= radio_button_tag :user_id, player.id, false, required: true, class: "peer sr-only" %>
                   <span class="choice-row text-sm">
-                    <span class="font-medium text-ink"><%= player.display_name %></span>
+                    <span class="font-medium"><%= player.display_name %></span>
                   </span>
                 </label>
               <% end %>
             </div>
           </fieldset>
+        </div>
 
-          <div class="flex items-center justify-end gap-2 pt-2">
+        <footer class="modal-footer">
+          <div class="modal-footer-row">
             <%= link_to "Cancel",
                   party_management_path(@character.party),
                   data: { turbo_frame: "item_editor_frame" },
-                  class: "btn btn-secondary btn-md" %>
-            <%= submit_tag "Assign", class: "btn btn-primary btn-md" %>
+                  class: "btn btn-secondary btn-md w-full" %>
+            <%= submit_tag "Assign", class: "btn btn-primary btn-md w-full" %>
+          </div>
+        </footer>
+      <% end %>
+    <% else %>
+      <div class="modal-body space-y-4">
+        <% if @character.errors.any? %>
+          <div role="alert" class="alert-danger">
+            <%= @character.errors.full_messages.to_sentence %>
           </div>
         <% end %>
-      <% else %>
-        <p class="text-sm text-ink-muted">No players in this party yet. Invite a player first before assigning a character.</p>
 
-        <div class="flex items-center justify-end pt-2">
-          <%= link_to "Cancel",
-                party_management_path(@character.party),
-                data: { turbo_frame: "item_editor_frame" },
-                class: "btn btn-secondary btn-md" %>
-        </div>
-      <% end %>
-    </div>
+        <p class="text-sm text-ink-muted">No players in this party yet. Invite a player first before assigning a character.</p>
+      </div>
+
+      <footer class="modal-footer">
+        <%= link_to "Cancel",
+              party_management_path(@character.party),
+              data: { turbo_frame: "item_editor_frame" },
+              class: "btn btn-secondary btn-md w-full" %>
+      </footer>
+    <% end %>
   </div>
 <% end %>

@@ -306,4 +306,58 @@
       </div>
     </div>
   </section>
+
+  <%# Module Frame & Popovers %>
+  <section class="panel">
+    <header class="panel-header">
+      <h2 class="section-title">Module Frame &amp; Popovers</h2>
+    </header>
+    <div class="grid gap-6 p-4 md:grid-cols-2">
+      <section class="panel-module flex flex-col">
+        <header class="shrink-0">
+          <div class="panel-module-bar flex min-h-10 items-center justify-between gap-2 sm:min-h-8">
+            <div class="flex min-w-0 flex-1 items-center gap-1.5 self-stretch">
+              <button type="button"
+                      aria-expanded="true"
+                      aria-label="Toggle Armored Van"
+                      class="panel-module-bar-toggle">
+                <%= chevron_down_icon(classes: "h-4 w-4") %>
+              </button>
+              <div class="flex min-w-0 items-baseline gap-1.5 leading-none">
+                <h3 class="panel-module-title truncate">Armored Van</h3>
+                <span class="panel-module-meta shrink-0">(3/10)</span>
+              </div>
+            </div>
+            <button type="button"
+                    aria-label="Edit Armored Van"
+                    class="panel-module-bar-action">
+              <%= edit_icon(classes: "h-4 w-4") %>
+            </button>
+          </div>
+          <div class="panel-module-actions">
+            <button type="button" class="btn btn-secondary btn-md w-full">Action Row</button>
+          </div>
+        </header>
+        <div class="px-3 py-3 text-xs text-ink-muted sm:p-4">
+          Beveled `.panel-module` frame with inverted `.panel-module-bar`, inline toggle, and full-height action.
+        </div>
+      </section>
+
+      <div class="flex items-start justify-end">
+        <details data-controller="popover"
+                 data-action="toggle->popover#toggle"
+                 class="relative">
+          <summary aria-expanded="false"
+                   class="btn btn-primary btn-sm list-none [&::-webkit-details-marker]:hidden">
+            Popover Menu
+          </summary>
+          <div data-popover-target="panel"
+               class="popover-panel absolute right-0 z-20 mt-2 w-64 max-w-[calc(100vw-1rem)] space-y-2">
+            <p class="kicker">Popover Pattern</p>
+            <p class="text-xs text-ink-muted">Dismisses on Escape or outside click and clamps inside mobile viewports.</p>
+          </div>
+        </details>
+      </div>
+    </div>
+  </section>
 </div>

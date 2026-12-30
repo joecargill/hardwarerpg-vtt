@@ -57,13 +57,6 @@
     background-color: var(--ds-surface);
   }
 
-  @media (max-width: 639px) {
-    .panel-edge {
-      margin-inline: -0.5rem;
-      border-inline-width: 0;
-    }
-  }
-
   .panel-header {
     border-bottom: 1px solid var(--ds-line);
     padding: 0.75rem 0.5rem;
@@ -259,6 +252,7 @@
 
     .panel-module-bar,
     .stat-module-heading {
+      border-top: 1px solid CanvasText;
       border-bottom: 1px solid CanvasText;
     }
 

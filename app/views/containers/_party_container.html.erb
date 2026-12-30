@@ -24,6 +24,7 @@
                 data-section-toggle-target="button"
                 data-move-passthrough="true"
                 aria-expanded="true"
+                aria-controls="<%= dom_id(container, :content) %>"
                 aria-label="Toggle <%= container.name %>"
                 title="Collapse or expand <%= container.name %>"
                 class="panel-module-bar-toggle">
@@ -48,7 +49,7 @@
     </div>
   </header>
 
-  <div data-section-toggle-target="content">
+  <div id="<%= dom_id(container, :content) %>" data-section-toggle-target="content">
     <div class="grid <%= grid_cols %> grid-flow-dense gap-1.5 px-2.5 py-3 sm:gap-2 sm:p-4">
       <% container.slots.each do |slot| %>
         <%= render "containers/slot", container: container, slot: slot, manageable: true %>
