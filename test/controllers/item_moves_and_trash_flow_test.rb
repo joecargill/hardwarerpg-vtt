@@ -49,7 +49,7 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
       assert_select "##{ActionView::RecordIdentifier.dom_id(@bram.installed_cyberware, :move_destination)}", count: 0
 
       assert_select "footer.modal-footer > .modal-footer-row" do
-        assert_select "button", text: "Cancel"
+        assert_select "a[href='#{item_path(rope)}'][data-turbo-frame='item_editor_frame']", text: "Cancel"
         assert_select "input[type='submit'][value='Confirm']"
       end
     end
@@ -397,7 +397,11 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
     get item_path(@vial), headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_response :success
 
-    assert_select "footer a[href='#{edit_item_move_path(@vial)}'][data-turbo-frame='item_editor_frame']", text: "Restore"
+    assert_select ".modal-dialog.modal-dialog-auto"
+    assert_select "footer .modal-footer-row" do
+      assert_select "> a[href='#{party_trash_path(@party)}'][data-turbo-frame='item_editor_frame']", text: "Cancel"
+      assert_select "> a[href='#{edit_item_move_path(@vial)}'][data-turbo-frame='item_editor_frame']", text: "Take"
+    end
     assert_select "a[href='#{edit_item_path(@vial)}']", count: 0
     assert_select "button[aria-label='Delete #{@vial.name}']", count: 0
   end
@@ -417,6 +421,9 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
   test "trashed items can be moved out of the trash via the picker" do
     get edit_item_move_path(@vial), headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_response :success
+    assert_select "h2", text: "Take #{@vial.name}"
+    assert_select "header p", text: "from Trash"
+    assert_select "footer a[href='#{party_trash_path(@party)}'][data-turbo-frame='item_editor_frame']", text: "Cancel"
     assert_select "##{ActionView::RecordIdentifier.dom_id(@bram.pack, :move_destination)} input[type='radio'][name='container_id'][value='#{@bram.pack.id}']"
 
     patch item_move_path(@vial), params: { container_id: @car.id }
@@ -526,7 +533,8 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
     # Character view trashed item shows only Take item button (no move link), and restores into @bram.pack
     get item_path(car_item, character_id: @bram.id), headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_response :success
-    assert_select "footer button", text: "Take item"
+    assert_select "footer a[href='#{party_trash_path(@party, character_id: @bram.id)}'][data-turbo-frame='item_editor_frame']", text: "Cancel"
+    assert_select "footer button", text: "Take"
     assert_select "footer a[href='#{edit_item_move_path(car_item)}']", count: 0
 
     delete item_trashing_path(car_item), params: { character_id: @bram.id }
@@ -537,6 +545,9 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
     # Party view trashed item move picker lists only Alice's character + shared storage (not Lyra or Pip)
     get edit_item_move_path(@vial), headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_response :success
+    assert_select "h2", text: "Take #{@vial.name}"
+    assert_select "header p", text: "from Trash"
+    assert_select "footer a[href='#{party_trash_path(@party)}'][data-turbo-frame='item_editor_frame']", text: "Cancel"
     assert_select "##{ActionView::RecordIdentifier.dom_id(@bram.pack, :move_destination)}"
     assert_select "##{ActionView::RecordIdentifier.dom_id(@car, :move_destination)}"
     assert_select "##{ActionView::RecordIdentifier.dom_id(characters(:lyra).pack, :move_destination)}", count: 0
@@ -550,6 +561,9 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
     sign_in_as(users(:gm))
     get edit_item_move_path(@vial), headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_response :success
+    assert_select "h2", text: "Take #{@vial.name}"
+    assert_select "header p", text: "from Trash"
+    assert_select "footer a[href='#{party_trash_path(@party)}'][data-turbo-frame='item_editor_frame']", text: "Cancel"
     assert_select "##{ActionView::RecordIdentifier.dom_id(@bram.pack, :move_destination)}"
     assert_select "##{ActionView::RecordIdentifier.dom_id(characters(:lyra).pack, :move_destination)}"
     assert_select "##{ActionView::RecordIdentifier.dom_id(characters(:pip).pack, :move_destination)}"

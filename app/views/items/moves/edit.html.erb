@@ -11,9 +11,9 @@
   <div data-item-dialog-content class="modal-dialog">
     <header class="modal-header">
       <div class="min-w-0">
-        <h2 class="card-title truncate text-lg">Move <%= @item.name %></h2>
+        <h2 class="card-title truncate text-lg"><%= @item.trashed? ? "Take #{@item.name}" : "Move #{@item.name}" %></h2>
         <p class="mt-0.5 text-xs text-ink-muted">
-          <%= @item.trashed? ? "Trash · from #{@item.source_label}" : @item.container.display_label %>
+          <%= @item.trashed? ? "from Trash" : @item.container.display_label %>
           <%= " · Bulky (2 slots)" if @item.bulky? %>
         </p>
       </div>
@@ -68,11 +68,10 @@
 
       <footer class="modal-footer">
         <div class="modal-footer-row">
-          <button type="button"
-                  data-action="click->item-dialog#close"
-                  class="btn btn-secondary btn-md w-full">
-            Cancel
-          </button>
+          <%= link_to "Cancel",
+                @item.trashed? ? party_trash_path(@item.party) : item_path(@item),
+                data: { turbo_frame: "item_editor_frame" },
+                class: "btn btn-secondary btn-md w-full" %>
           <%= submit_tag "Confirm",
                 disabled: !has_selectable,
                 class: "btn btn-primary btn-md w-full" %>

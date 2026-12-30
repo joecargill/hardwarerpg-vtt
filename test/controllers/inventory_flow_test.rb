@@ -174,6 +174,7 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_select "header p", count: 0
     assert_select "[data-gold-modal-current]", text: "1,000,000"
     assert_select "[data-gold-modal-total]", text: "1,000,000"
+    assert_select "[data-gold-modal-target='historyEmpty']", text: "None yet."
     assert_select "input[type='hidden'][name='gold'][value='1000000']"
 
     patch character_gold_path(@bram), params: { gold: 1111 }
@@ -777,8 +778,8 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
         assert_select "> header.modal-header"
         assert_select "form .modal-body"
         assert_select "form > footer.modal-footer > .modal-footer-row" do
-          assert_select "button", text: "Cancel"
-          assert_select "input[type='submit'][value='Save Changes']"
+          assert_select "a[href='#{item_path(armor)}'][data-turbo-frame='item_editor_frame']", text: "Cancel"
+          assert_select "input[type='submit'][value='Save']"
         end
       end
       assert_select "input[type='radio'][name='item[item_category]'][value='protection'][checked]"

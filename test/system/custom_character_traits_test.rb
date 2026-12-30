@@ -81,7 +81,7 @@ class CustomCharacterTraitsTest < ApplicationSystemTestCase
         end
       end
 
-      click_button "Save Changes"
+      click_button "Save"
     end
 
     assert_no_selector "dialog#item_editor_dialog[open]"

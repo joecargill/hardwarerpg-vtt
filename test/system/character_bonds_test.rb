@@ -51,14 +51,14 @@ class CharacterBondsTest < ApplicationSystemTestCase
 
       # Trigger validation error (> 300 chars) on the new row
       all("[data-nested-fields-target='container'] [data-nested-fields-target='row']:not(.hidden) input[type='text']").last.fill_in with: "x" * 301
-      click_button "Save Changes"
+      click_button "Save"
 
       assert_text "Character bonds description is too long"
       # Removed persisted row stays hidden; new unsaved bond is preserved
       assert_selector "[data-nested-fields-target='container'] [data-nested-fields-target='row']:not(.hidden)", count: 1
 
       find("[data-nested-fields-target='container'] [data-nested-fields-target='row']:not(.hidden) input[type='text']").fill_in with: "Sworn to protect Bram."
-      click_button "Save Changes"
+      click_button "Save"
     end
 
     assert_no_selector "dialog#item_editor_dialog[open]"
@@ -72,7 +72,7 @@ class CharacterBondsTest < ApplicationSystemTestCase
     assert_selector "dialog#item_editor_dialog[open]"
     within("dialog#item_editor_dialog") do
       first("[data-nested-fields-target='row'] button[aria-label='Remove bond']").click
-      click_button "Save Changes"
+      click_button "Save"
     end
 
     assert_no_selector "dialog#item_editor_dialog[open]"

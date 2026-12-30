@@ -11,7 +11,8 @@ export default class extends Controller {
     "addButton",
     "removeButton",
     "historyScroll",
-    "historyList"
+    "historyList",
+    "historyEmpty"
   ]
 
   static values = {
@@ -109,6 +110,9 @@ export default class extends Controller {
   }
 
   #renderHistory() {
+    if (this.hasHistoryEmptyTarget) {
+      this.historyEmptyTarget.classList.toggle("hidden", this.history.length > 0)
+    }
     if (!this.hasHistoryListTarget) return
 
     this.historyListTarget.replaceChildren()

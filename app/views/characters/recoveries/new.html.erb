@@ -11,7 +11,7 @@
   <div data-item-dialog-content
        data-controller="recovery-form"
        data-recovery-form-gold-value="<%= @character.gold %>"
-       class="modal-dialog">
+       class="modal-dialog modal-dialog-auto">
     <header class="modal-header">
       <div class="flex min-w-0 items-center gap-2.5">
         <span class="flex h-7 w-7 shrink-0 items-center justify-center text-ink">
@@ -61,7 +61,7 @@
                     recovery_form_target: "modeRadio",
                     action: "change->recovery-form#sync"
                   } %>
-            <span class="choice-row bg-surface py-2.5 text-ink-muted hover:text-ink">
+            <span class="choice-row py-2.5">
               <span class="text-sm font-semibold whitespace-nowrap"><%= label %></span>
               <span class="font-mono text-[11px] opacity-80 whitespace-nowrap"><%= hint %></span>
             </span>
