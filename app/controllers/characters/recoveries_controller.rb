@@ -48,12 +48,10 @@ class Characters::RecoveriesController < ApplicationController
         unit = params[:unit].to_s == "weeks" ? "weeks" : "days"
         days = unit == "weeks" ? duration * Item::Conditionable::RECOVERY_POINTS_PER_WEEK : duration
         treatment = params[:treatment].presence || "home"
-        restore_attributes = ActiveModel::Type::Boolean.new.cast(params[:restore_attributes]) == true
 
         @character.recover!(
           days: days,
-          treatment: treatment,
-          restore_attributes: restore_attributes
+          treatment: treatment
         )
       end
     end

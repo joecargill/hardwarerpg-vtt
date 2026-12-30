@@ -114,9 +114,11 @@ module Character::Recovery
     )
   end
 
-  def recover!(days:, treatment: "home", restore_attributes: false, rng: Random)
+  def recover!(days:, treatment: "home", rng: Random)
     days_count = Integer(days.to_s, 10)
     raise ArgumentError, "Days must be between 1 and #{MAX_RECOVERY_DAYS}" unless days_count.between?(1, MAX_RECOVERY_DAYS)
+
+    should_restore_attributes = days_count >= Item::Conditionable::RECOVERY_POINTS_PER_WEEK
 
     normalized_treatment = treatment.to_s
     unless Item::Conditionable::RECOVERY_TREATMENTS.include?(normalized_treatment)
@@ -230,7 +232,7 @@ module Character::Recovery
         stamina_restored = true
       end
 
-      if restore_attributes && !recovery_blocked_by_deprivation? && damaged_attributes?
+      if should_restore_attributes && !recovery_blocked_by_deprivation? && damaged_attributes?
         self.body = max_stat("body")
         self.agility = max_stat("agility")
         self.control = max_stat("control")

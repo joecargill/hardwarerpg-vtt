@@ -235,7 +235,8 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     sign_in_as(@alice)
     get character_path(@bram)
     assert_response :success
-    assert_select "header a[href='#{edit_character_path(@bram)}']", text: /Edit/
+    assert_select "header a[href='#{edit_character_path(@bram)}'][aria-label='Edit #{@bram.name}'][title='Edit #{@bram.name}'] svg"
+    assert_select "#header_actions_character_#{@bram.id} a[href='#{edit_character_path(@bram)}']", count: 0
     assert_select "#traits_character_#{@bram.id} a[href='#{edit_character_traits_path(@bram)}'][aria-label='Edit Traits']"
     assert_select "#bonds_character_#{@bram.id} a[href='#{edit_character_bonds_path(@bram)}'][aria-label='Edit Bonds']"
     assert_select "#notes_character_#{@bram.id} a[href='#{edit_character_notes_path(@bram)}'][aria-label='Edit Notes']"
@@ -260,7 +261,8 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     sign_in_as(@gm)
     get character_path(@lyra)
     assert_response :success
-    assert_select "header a[href='#{edit_character_path(@lyra)}']", text: /Edit/
+    assert_select "header a[href='#{edit_character_path(@lyra)}'][aria-label='Edit #{@lyra.name}'][title='Edit #{@lyra.name}'] svg"
+    assert_select "#header_actions_character_#{@lyra.id} a[href='#{edit_character_path(@lyra)}']", count: 0
     assert_select "#traits_character_#{@lyra.id} a[href='#{edit_character_traits_path(@lyra)}'][aria-label='Edit Traits']"
     assert_select "#bonds_character_#{@lyra.id} a[href='#{edit_character_bonds_path(@lyra)}'][aria-label='Edit Bonds']"
     assert_select "#notes_character_#{@lyra.id} a[href='#{edit_character_notes_path(@lyra)}'][aria-label='Edit Notes']"

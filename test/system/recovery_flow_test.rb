@@ -6,8 +6,8 @@ class RecoveryFlowTest < ApplicationSystemTestCase
     @bram = characters(:bram)
   end
 
-  test "managing fatigue via Healing Sleep and Wound recovery via Recovery Hospital" do
-    @bram.update!(gold: 1000)
+  test "managing fatigue via Recovery Sleep and Wound recovery via Recovery Healing" do
+    @bram.update!(gold: 1000, body: 10)
     wound = @bram.add_condition!(:wound, value: 3, source: "gunshot")
 
     sign_in_as(@user)
@@ -26,10 +26,10 @@ class RecoveryFlowTest < ApplicationSystemTestCase
       assert_selector "##{dom_id(@bram)} a", text: "Fatigue", count: idx + 1
     end
 
-    click_link "Healing"
+    click_link "Recovery"
     assert_selector "dialog#item_editor_dialog[open]"
     within("dialog#item_editor_dialog") do
-      assert_selector "h2", text: "Healing"
+      assert_selector "h2", text: "Recovery"
       assert_no_text "Wound (3)"
       assert_selector "input[type='submit'][disabled]"
       find("label", text: /Sleep/).click
@@ -40,15 +40,21 @@ class RecoveryFlowTest < ApplicationSystemTestCase
     assert_no_selector "dialog#item_editor_dialog[open]"
     assert_equal 0, @bram.reload.fatigue_count
 
-    click_link "Healing"
+    click_link "Recovery"
     assert_selector "dialog#item_editor_dialog[open]"
     within("dialog#item_editor_dialog") do
       assert_no_text "Wound (3)"
-      find("label", text: /Recovery/).click
+      find("label", text: /Healing/).click
       assert_text "Wound (3)"
       assert_text "Home"
       assert_text "Hospital"
       assert_text "Rehab"
+      assert_no_selector "input[type='checkbox'][name='restore_attributes']"
+      assert_no_text "Restores lost attributes"
+      find("label", text: /Weeks/).click
+      assert_text "Restores lost attributes"
+      find("label", text: /Days/).click
+      assert_no_text "Restores lost attributes"
       find("label", text: /Hospital/).click
       find("button[aria-label='Increase duration']").click
       assert_text "400 creds"
@@ -59,6 +65,7 @@ class RecoveryFlowTest < ApplicationSystemTestCase
     assert_no_selector "dialog#item_editor_dialog[open]"
     assert_equal 14, wound.reload.recovery_progress
     assert_equal 600, @bram.reload.gold
+    assert_equal 10, @bram.body
 
     within("##{dom_id(@bram)}") do
       click_link "Wound (3)"
@@ -70,10 +77,10 @@ class RecoveryFlowTest < ApplicationSystemTestCase
       find("button[aria-label='Close']").click
     end
 
-    click_link "Healing"
+    click_link "Recovery"
     assert_selector "dialog#item_editor_dialog[open]"
     within("dialog#item_editor_dialog") do
-      find("label", text: /Recovery/).click
+      find("label", text: /Healing/).click
       find("label", text: /Hospital/).click
       assert_text "Will fully recover"
       click_button "Apply"

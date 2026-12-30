@@ -101,16 +101,22 @@ class RecoveryTest < ActiveSupport::TestCase
     9.times { @bram.add_fatigue! }
     @bram.add_condition!(:wound, value: 1, source: "gunshot")
 
-    # Extended 1-day hospital recovery clears fatigue, removes wound, deducts 200 creds, restores stamina & attributes
-    res = @bram.recover!(days: 1, treatment: "hospital", restore_attributes: true)
+    # Extended 1-day hospital recovery clears fatigue, removes wound, deducts 200 creds, restores stamina, does NOT restore attributes (< 7 days)
+    res = @bram.recover!(days: 1, treatment: "hospital")
     assert_equal 9, res.fatigue_cleared
     assert_equal [ 1 ], res.recovered_wounds
     assert res.stamina_restored
-    assert res.attributes_restored
+    assert_not res.attributes_restored
     assert_equal 200, res.creds_spent
     assert_equal 300, @bram.reload.gold
     assert_equal @bram.stamina_max, @bram.stamina
-    assert_equal @bram.body_max, @bram.body
+    assert_equal 10, @bram.body
+    assert_equal 8, @bram.agility
+
+    # Extended 7-day (1+ week) home recovery automatically restores damaged attributes
+    res_week = @bram.recover!(days: 7, treatment: "home")
+    assert res_week.attributes_restored
+    assert_equal @bram.body_max, @bram.reload.body
     assert_equal @bram.agility_max, @bram.agility
 
     # Insufficient creds raises RecordInvalid without mutating state

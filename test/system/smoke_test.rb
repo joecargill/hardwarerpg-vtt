@@ -118,7 +118,9 @@ class SmokeTest < ApplicationSystemTestCase
   test "edit character form omits creds, traits, and bonds while updating profile" do
     bram = characters(:bram)
     sign_in_as(users(:alice))
-    visit edit_character_path(bram)
+    visit character_path(bram)
+    find("a[aria-label='Edit #{bram.name}']").click
+    assert_current_path edit_character_path(bram)
 
     assert_no_field "Creds"
     assert_no_field "Physique"
