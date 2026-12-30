@@ -5,6 +5,8 @@ class Character < ApplicationRecord
   include Character::Recovery
   include Character::Deprivation
 
+  MAX_NOTES_LENGTH = 10_000
+
   belongs_to :party, touch: true, inverse_of: :characters
   belongs_to :user, optional: true
   has_one :pack, -> { where(kind: "pack") }, as: :owner, class_name: "Container", dependent: :destroy, inverse_of: :owner
@@ -18,6 +20,7 @@ class Character < ApplicationRecord
   normalizes :name, with: ->(value) { value.to_s.strip }
 
   validates :name, presence: true, length: { maximum: 120 }
+  validates :notes, length: { maximum: MAX_NOTES_LENGTH }, allow_nil: true
   validate :user_must_be_party_player, if: -> { user_id.present? }
 
   after_create :create_default_containers!
