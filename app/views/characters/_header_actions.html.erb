@@ -1,18 +1,11 @@
 <%# locals: (character:, membership: nil) %>
-<% if character.manageable_by?(Current.user) || (character.unassigned? && membership&.player?) %>
+<% if character.manageable_by?(Current.user) %>
   <div id="<%= dom_id(character, :header_actions) %>" class="flex w-full shrink-0 items-center gap-2 sm:w-auto">
-    <% if character.manageable_by?(Current.user) %>
-      <%= link_to new_character_recovery_path(character),
-            data: { turbo_frame: "item_editor_frame" },
-            class: "btn btn-secondary btn-md flex-1 sm:flex-none whitespace-nowrap" do %>
-        <%= healing_icon(classes: "h-4 w-4") %>
-        <span>Recovery</span>
-      <% end %>
-    <% end %>
-    <% if character.unassigned? && membership&.player? %>
-      <%= button_to "Adopt Character", character_assignment_path(character), method: :post,
-            form: { class: "flex-1 sm:flex-none" },
-            class: "btn btn-primary btn-md w-full whitespace-nowrap" %>
+    <%= link_to new_character_recovery_path(character),
+          data: { turbo_frame: "item_editor_frame" },
+          class: "btn btn-secondary btn-md flex-1 sm:flex-none whitespace-nowrap" do %>
+      <%= healing_icon(classes: "h-4 w-4") %>
+      <span>Recovery</span>
     <% end %>
   </div>
 <% else %>

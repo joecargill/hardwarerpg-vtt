@@ -101,26 +101,48 @@ class PartiesAndRolesFlowTest < ActionDispatch::IntegrationTest
     assert_equal @bob, mira.user
   end
 
-  test "player can adopt unassigned character and unassign own character; GM cannot adopt" do
-    sign_in_as(@gm)
-    post character_assignment_path(@pip)
-    assert_redirected_to party_path(@iron_lanterns)
-    assert @pip.reload.unassigned?
-
+  test "GM assigns unassigned characters from Manage Party while players cannot self-adopt or see Unassigned" do
     sign_in_as(@bob)
     get party_path(@iron_lanterns)
     assert_response :success
-    assert_select "#character_#{@pip.id} header", text: /\(Unassigned\)/
-    assert_select "#character_#{@pip.id} header button", text: "Adopt", count: 0
-    assert_select "#list_row_character_#{@pip.id}", text: /\(Unassigned\)/
+    assert_select "#character_#{@pip.id} header", text: /\(Unassigned\)/, count: 0
+    assert_select "#character_#{@pip.id} header button", text: /Adopt/, count: 0
+    assert_select "#list_row_character_#{@pip.id}", text: /\(Unassigned\)/, count: 0
 
     get character_path(@pip)
     assert_response :success
     assert_select "header span", text: /Unassigned/, count: 0
-    assert_select "header .shrink-0 form[action='#{character_assignment_path(@pip)}'] button", text: "Adopt Character"
+    assert_select "button", text: /Adopt Character/, count: 0
 
-    post character_assignment_path(@pip)
+    get new_character_assignment_path(@pip), headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_redirected_to party_path(@iron_lanterns)
+
+    post character_assignment_path(@pip), params: { user_id: @bob.id }
+    assert_redirected_to party_path(@iron_lanterns)
+    assert @pip.reload.unassigned?
+
+    sign_in_as(@gm)
+    get new_character_assignment_path(@pip), headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :success
+    assert_select "turbo-frame#item_editor_frame" do
+      assert_select "h2", text: "Assign #{@pip.name}"
+      assert_select "input[type='radio'][name='user_id'][value='#{@alice.id}']"
+      assert_select "input[type='radio'][name='user_id'][value='#{@bob.id}']"
+      assert_select "input[type='radio'][name='user_id'][value='#{@gm.id}']", count: 0
+      assert_select "a[href='#{party_management_path(@iron_lanterns)}']", text: "Cancel"
+      assert_select "input[type='submit'][value='Assign']"
+    end
+
+    post character_assignment_path(@pip), params: { user_id: "" }, headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :unprocessable_entity
+    assert_select "turbo-frame#item_editor_frame [role='alert']"
+
+    post character_assignment_path(@pip), params: { user_id: @gm.id }, headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_response :unprocessable_entity
+    assert_select "turbo-frame#item_editor_frame [role='alert']"
+
+    post character_assignment_path(@pip), params: { user_id: @bob.id }, headers: { "Turbo-Frame" => "item_editor_frame" }
+    assert_redirected_to party_management_path(@iron_lanterns)
     assert_equal @bob, @pip.reload.user
 
     # Another player cannot unassign bob's character
@@ -359,8 +381,12 @@ class PartiesAndRolesFlowTest < ActionDispatch::IntegrationTest
       assert_select "h2", text: "Manage Party"
       assert_select "form[action='#{party_path(@iron_lanterns)}'][data-keep-dialog-open='true'] input[name='party[name]'][value='The Iron Lanterns']"
       assert_select "form[action='#{character_assignment_path(@bram)}'][data-keep-dialog-open='true'] button[aria-label='Unassign #{@bram.name}']"
+      assert_select "a.btn-primary[href='#{new_character_assignment_path(@pip)}'][aria-label='Assign #{@pip.name}']", text: "Assign"
+      assert_select "p", text: "Unassigned", count: 0
       assert_select "form[action='#{character_assignment_path(@pip)}']", count: 0
-      assert_select "form[action='#{party_character_path(@iron_lanterns, @pip)}']"
+      assert_select "form[action='#{party_character_path(@iron_lanterns, @pip)}']" do
+        assert_select "button[data-turbo-confirm*='This cannot be undone.']"
+      end
       assert_select "form[action='#{party_membership_path(@iron_lanterns, bob_membership)}']"
       assert_select "section:has(> h3.field-label:contains('Game Master'))" do
         assert_select "h3.field-label", text: "Game Master"

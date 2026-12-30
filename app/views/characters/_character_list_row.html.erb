@@ -13,9 +13,6 @@
         <%= content_tag(heading_tag, class: "card-title truncate text-base") do %>
           <%= link_to character.name, character_path(character), class: "transition hover:text-ink-muted" %>
         <% end %>
-        <% if character.user.blank? %>
-          <span class="shrink-0 text-xs font-medium text-ink-muted">(Unassigned)</span>
-        <% end %>
       </div>
 
       <% if show_party %>

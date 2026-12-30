@@ -54,9 +54,9 @@
             <li class="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
               <div class="min-w-0">
                 <p class="truncate text-sm font-medium text-ink"><%= character.name %></p>
-                <p class="truncate text-xs text-ink-muted">
-                  <%= character.user ? "Played by #{character.user.display_name}" : "Unassigned" %>
-                </p>
+                <% if character.user %>
+                  <p class="truncate text-xs text-ink-muted">Played by <%= character.user.display_name %></p>
+                <% end %>
               </div>
 
               <% if can_manage %>
@@ -68,13 +68,19 @@
                           form: { class: "inline-flex shrink-0", data: { keep_dialog_open: "true" } },
                           "aria-label": "Unassign #{character.name}",
                           class: "btn btn-secondary btn-xs" %>
+                  <% else %>
+                    <%= link_to "Assign",
+                          new_character_assignment_path(character),
+                          data: { turbo_frame: "item_editor_frame" },
+                          "aria-label": "Assign #{character.name}",
+                          class: "btn btn-primary btn-xs shrink-0" %>
                   <% end %>
 
                   <%= button_to "Delete",
                         party_character_path(@party, character),
                         method: :delete,
                         form: { class: "inline-flex shrink-0", data: { keep_dialog_open: "true" } },
-                        data: { turbo_confirm: "Delete #{character.name} and their inventory?" },
+                        data: { turbo_confirm: "Delete #{character.name} and their inventory? This cannot be undone." },
                         "aria-label": "Delete #{character.name}",
                         class: "btn btn-danger-soft btn-xs" %>
                 </div>

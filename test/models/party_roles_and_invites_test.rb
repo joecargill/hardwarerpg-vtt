@@ -56,16 +56,16 @@ class PartyRolesAndInvitesTest < ActiveSupport::TestCase
     assert_includes invalid_outsider_char.errors[:user], "must be a player in this party"
   end
 
-  test "adopt_by! claims unassigned character for player and unassign! releases it" do
+  test "assign_to! assigns unassigned character to a party player and unassign! releases it" do
     assert @pip.unassigned?
 
-    assert_raises(ActiveRecord::RecordInvalid) { @pip.adopt_by!(@gm) }
-    assert_raises(ActiveRecord::RecordInvalid) { @pip.adopt_by!(@outsider) }
+    assert_raises(ActiveRecord::RecordInvalid) { @pip.assign_to!(@gm) }
+    assert_raises(ActiveRecord::RecordInvalid) { @pip.assign_to!(@outsider) }
 
-    @pip.adopt_by!(@bob)
+    @pip.assign_to!(@bob)
     assert_equal @bob, @pip.reload.user
 
-    assert_raises(ActiveRecord::RecordInvalid) { @pip.adopt_by!(@alice) }
+    assert_raises(ActiveRecord::RecordInvalid) { @pip.assign_to!(@alice) }
 
     @pip.unassign!
     assert @pip.reload.unassigned?
@@ -108,8 +108,8 @@ class PartyRolesAndInvitesTest < ActiveSupport::TestCase
     assert_equal [ @vex ], @gm.player_characters.to_a
     assert_equal [ @lyra ], @bob.player_characters.to_a
 
-    # If bob adopts pip in iron_lanterns, pip also appears in bob.player_characters
-    @pip.adopt_by!(@bob)
+    # If bob is assigned pip in iron_lanterns, pip also appears in bob.player_characters
+    @pip.assign_to!(@bob)
     assert_equal [ @lyra, @pip ].sort_by(&:id), @bob.player_characters.order(:id).to_a
   end
 end
