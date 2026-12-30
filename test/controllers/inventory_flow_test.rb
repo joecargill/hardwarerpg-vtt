@@ -387,6 +387,14 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_select "#container_#{@car.id} [data-drop-kind='petty'] a[href='#{new_container_item_path(@car, petty: true)}'][aria-label='Add petty item']", text: "+"
     assert_select "#character_#{@bram.id} [data-petty-list].flex.flex-wrap"
     assert_select "#character_#{@bram.id} .grid-cols-2"
+
+    @party.update!(gold: 1_100)
+    get party_path(@party)
+    assert_response :success
+    assert_select "#shared_creds_party_#{@party.id} #gold_party_#{@party.id}" do
+      assert_select "a[href='#{edit_party_gold_path(@party)}'][title='Edit Bank (1,100)']", text: "1.1k"
+      assert_select "span", text: "creds"
+    end
   end
 
   test "party view renders deprived and status alert badges inside character stats box" do
