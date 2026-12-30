@@ -361,21 +361,23 @@ class InventoryTest < ActiveSupport::TestCase
     assert_equal "Dissociation", strain.condition_injury
     assert_equal "Out of action, and catatonic in one hour without intervention.", strain.condition_effect
 
-    @bram.update_condition!(wound.id, value: 12, source: "crushing")
-    assert_equal 12, wound.reload.condition_value
+    @bram.update_condition!(wound.id, source: "crushing")
+    assert_equal 4, wound.reload.condition_value
     assert_equal "crushing", wound.condition_source
-    assert_equal "Lethal", wound.condition_tier
-    assert_equal "Shattered skull", wound.condition_injury
+    assert_equal "Serious", wound.condition_tier
+    assert_equal "Internal bleeding", wound.condition_injury
 
-    @bram.adjust_condition!(wound.id, delta: 20)
-    assert_equal 12, wound.reload.condition_value
+    assert_not wound.update(condition_value: 12)
+    assert_includes wound.errors[:condition_value], "cannot be changed after creation"
+    assert_equal 4, wound.reload.condition_value
 
-    @bram.adjust_condition!(wound.id, delta: -25)
-    assert_equal 1, wound.reload.condition_value
+    assert_not strain.update(condition_value: 1)
+    assert_includes strain.errors[:condition_value], "cannot be changed after creation"
+    assert_equal 8, strain.reload.condition_value
 
     [ 0, 13, -1, 2.5, "abc" ].each do |bad_value|
       assert_raises(ActiveRecord::RecordInvalid) do
-        @bram.update_condition!(strain.id, value: bad_value)
+        @bram.add_condition!(:strain, value: bad_value)
       end
     end
 

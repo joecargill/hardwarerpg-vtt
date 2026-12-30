@@ -36,40 +36,46 @@ class CharacterBondsTest < ApplicationSystemTestCase
     end
     assert_equal [ "Owes Fixer Rook." ], kira.bond_list_items
 
-    # Edit: add a new bond, remove existing bond, trigger validation error, then fix and save
-    visit edit_character_path(kira)
-    within("[aria-label='Bonds']") do
+    # Edit via the Bonds section modal: add a new bond, remove existing bond, trigger validation error, then fix and save
+    visit character_path(kira)
+    within("#bonds_character_#{kira.id}") do
+      click_link "Edit Bonds"
+    end
+
+    assert_selector "dialog#item_editor_dialog[open]"
+    within("dialog#item_editor_dialog") do
+      assert_text "Edit Bonds"
       click_button "Add Bond"
       all("[data-nested-fields-target='container'] input[type='text']").last.fill_in with: "Sworn to protect Bram."
       first("[data-nested-fields-target='row'] button[aria-label='Remove bond']").click
-    end
 
-    fill_in "Character Name", with: "   "
-    click_button "Save Changes"
+      # Trigger validation error (> 300 chars) on the new row
+      all("[data-nested-fields-target='container'] [data-nested-fields-target='row']:not(.hidden) input[type='text']").last.fill_in with: "x" * 301
+      click_button "Save Changes"
 
-    assert_text "Name can't be blank"
-    # Removed persisted row stays hidden; new unsaved bond is preserved
-    within("[aria-label='Bonds']") do
+      assert_text "Character bonds description is too long"
+      # Removed persisted row stays hidden; new unsaved bond is preserved
       assert_selector "[data-nested-fields-target='container'] [data-nested-fields-target='row']:not(.hidden)", count: 1
-      assert_equal "Sworn to protect Bram.", find("[data-nested-fields-target='container'] [data-nested-fields-target='row']:not(.hidden) input[type='text']").value
+
+      find("[data-nested-fields-target='container'] [data-nested-fields-target='row']:not(.hidden) input[type='text']").fill_in with: "Sworn to protect Bram."
+      click_button "Save Changes"
     end
 
-    fill_in "Character Name", with: "Kira Vance"
-    click_button "Save Changes"
-
-    assert_text "Kira Vance updated."
+    assert_no_selector "dialog#item_editor_dialog[open]"
     within("#bonds_character_#{kira.id}") do
       assert_text "Sworn to protect Bram."
       assert_no_text "Owes Fixer Rook."
+      click_link "Edit Bonds"
     end
 
     # Remove final bond and verify empty state
-    visit edit_character_path(kira)
-    within("[aria-label='Bonds']") do
+    assert_selector "dialog#item_editor_dialog[open]"
+    within("dialog#item_editor_dialog") do
       first("[data-nested-fields-target='row'] button[aria-label='Remove bond']").click
+      click_button "Save Changes"
     end
-    click_button "Save Changes"
 
+    assert_no_selector "dialog#item_editor_dialog[open]"
     within("#bonds_character_#{kira.id}") do
       assert_text "No bonds set."
     end

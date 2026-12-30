@@ -60,13 +60,23 @@
     </div>
   </div>
 
+  <% can_manage = @character.manageable_by?(Current.user) %>
   <% custom_trait_items = @character.custom_trait_list_items %>
   <% bond_items = @character.bond_list_items %>
   <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
     <section id="<%= dom_id(@character, :traits) %>" aria-label="Traits" data-controller="scroll-fade" class="panel-module flex flex-col">
       <header class="shrink-0">
-        <div class="panel-module-bar flex min-h-10 items-center sm:min-h-8">
+        <div class="panel-module-bar flex min-h-10 items-center justify-between gap-2 sm:min-h-8">
           <h2 class="panel-module-title">Traits</h2>
+          <% if can_manage %>
+            <%= link_to edit_character_traits_path(@character),
+                  data: { turbo_frame: "item_editor_frame" },
+                  title: "Edit Traits",
+                  "aria-label": "Edit Traits",
+                  class: "panel-module-bar-action" do %>
+              <%= edit_icon(classes: "h-4 w-4") %>
+            <% end %>
+          <% end %>
         </div>
       </header>
 
@@ -105,8 +115,17 @@
 
     <section id="<%= dom_id(@character, :bonds) %>" aria-label="Bonds" data-controller="scroll-fade" class="panel-module flex flex-col">
       <header class="shrink-0">
-        <div class="panel-module-bar flex min-h-10 items-center sm:min-h-8">
+        <div class="panel-module-bar flex min-h-10 items-center justify-between gap-2 sm:min-h-8">
           <h2 class="panel-module-title">Bonds</h2>
+          <% if can_manage %>
+            <%= link_to edit_character_bonds_path(@character),
+                  data: { turbo_frame: "item_editor_frame" },
+                  title: "Edit Bonds",
+                  "aria-label": "Edit Bonds",
+                  class: "panel-module-bar-action" do %>
+              <%= edit_icon(classes: "h-4 w-4") %>
+            <% end %>
+          <% end %>
         </div>
       </header>
 
@@ -185,6 +204,8 @@
         </div>
       </div>
     </section>
+
+    <%= render "characters/notes", character: @character %>
   </div>
 
   <%# Sticky Tap-to-Move Banner %>

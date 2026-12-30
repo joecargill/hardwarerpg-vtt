@@ -36,6 +36,9 @@ Rails.application.routes.draw do
     resources :fatigues, only: %i[ show create destroy ], module: :characters
     resource :recovery, only: %i[ new create ], module: :characters
     resource :deprivation, only: %i[ create destroy ], module: :characters
+    resource :notes, only: %i[ edit update ], module: :characters
+    resource :traits, only: %i[ edit update ], module: :characters
+    resource :bonds, only: %i[ edit update ], module: :characters
   end
 
   resources :containers, only: [] do

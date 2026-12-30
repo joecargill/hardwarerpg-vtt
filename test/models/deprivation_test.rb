@@ -69,12 +69,61 @@ class DeprivationTest < ActiveSupport::TestCase
     assert_equal 1, result.fatigue_cleared
   end
 
-  test "adjust_stat! still raises stamina while deprived" do
+  test "adjust_stat! blocks positive stamina delta while deprived" do
     @bram.update!(stamina: 1)
     @bram.deprive!
 
     @bram.adjust_stat!("stamina", 2)
 
-    assert_equal 3, @bram.reload.stamina
+    assert_equal 1, @bram.reload.stamina
+  end
+
+  test "adjust_stat! still decreases stamina while deprived" do
+    @bram.update!(stamina: 3)
+    @bram.deprive!
+
+    @bram.adjust_stat!("stamina", -2)
+
+    assert_equal 1, @bram.reload.stamina
+  end
+
+  test "adjust_stat! still adjusts attributes up and down while deprived" do
+    @bram.update!(body: 10, agility: 10, control: 7)
+    @bram.deprive!
+
+    @bram.adjust_stat!("body", 2)
+    @bram.adjust_stat!("agility", -1)
+    @bram.adjust_stat!("control", 1)
+    @bram.adjust_stat!("control", -2)
+
+    @bram.reload
+    assert_equal 12, @bram.body
+    assert_equal 9, @bram.agility
+    assert_equal 6, @bram.control
+  end
+
+  test "apply_stamina_max_improvement! raises stamina_max without raising stamina while deprived" do
+    @bram.update!(stamina_max: 4, stamina: 4)
+    @bram.deprive!
+
+    old_max, new_max = @bram.apply_stamina_max_improvement!(6)
+
+    assert_equal 4, old_max
+    assert_equal 6, new_max
+    assert_equal 6, @bram.reload.stamina_max
+    assert_equal 4, @bram.stamina
+  end
+
+  test "update_profile raises stamina_max without raising stamina while deprived and still clamps down" do
+    @bram.update!(stamina_max: 4, stamina: 4)
+    @bram.deprive!
+
+    assert @bram.update_profile(stamina_max: 6)
+    assert_equal 6, @bram.reload.stamina_max
+    assert_equal 4, @bram.stamina
+
+    assert @bram.update_profile(stamina_max: 2)
+    assert_equal 2, @bram.reload.stamina_max
+    assert_equal 2, @bram.stamina
   end
 end

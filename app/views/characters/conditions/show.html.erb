@@ -2,8 +2,6 @@
   <%
     is_strain = @condition.strain?
     can_manage = @character.manageable_by?(Current.user)
-    panel_classes = is_strain ? "border-strain-border bg-strain-surface" : "border-wound-border bg-wound-surface"
-    btn_classes = is_strain ? "btn-strain" : "btn-wound"
     value_classes = is_strain ? "text-strain-ink" : "text-wound-ink"
     subtitle = "#{@condition.container.display_label} · Slot #{@condition.slot_position + 1}"
   %>
@@ -30,18 +28,7 @@
       </button>
     </header>
 
-    <div class="flex items-center <%= can_manage ? 'justify-between' : 'justify-center' %> gap-4 py-2">
-      <% if can_manage %>
-        <%= button_to "−", character_condition_path(@character, @condition),
-              method: :patch,
-              params: { delta: -1 },
-              disabled: @condition.condition_value <= Item::Conditionable::CONDITION_VALUE_RANGE.min,
-              title: "Decrease #{@condition.condition_label}",
-              "aria-label": "Decrease #{@condition.condition_label}",
-              form: { class: "inline-flex", data: { keep_dialog_open: "true" } },
-              class: "btn btn-stepper-lg #{btn_classes}" %>
-      <% end %>
-
+    <div class="flex items-center justify-center py-2">
       <div class="select-none text-center font-mono">
         <div>
           <span class="text-3xl font-bold sm:text-2xl <%= value_classes %>"><%= @condition.condition_value %></span>
@@ -49,17 +36,6 @@
         </div>
         <span class="mt-0.5 block font-sans text-[11px] uppercase tracking-wider text-ink-muted">Severity</span>
       </div>
-
-      <% if can_manage %>
-        <%= button_to "+", character_condition_path(@character, @condition),
-              method: :patch,
-              params: { delta: 1 },
-              disabled: @condition.condition_value >= Item::Conditionable::CONDITION_VALUE_RANGE.max,
-              title: "Increase #{@condition.condition_label}",
-              "aria-label": "Increase #{@condition.condition_label}",
-              form: { class: "inline-flex", data: { keep_dialog_open: "true" } },
-              class: "btn btn-stepper-lg #{btn_classes}" %>
-      <% end %>
     </div>
 
     <% if is_strain || !can_manage %>

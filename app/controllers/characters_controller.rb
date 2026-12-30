@@ -1,13 +1,16 @@
 class CharactersController < ApplicationController
   include PartyAuthorization
 
-  PROFILE_ATTRIBUTES = %i[
+  IDENTITY_AND_ATTRIBUTE_FIELDS = %i[
     name
     body_base
     agility_base
     control_base
     stamina_max
     age
+  ].freeze
+
+  TRAIT_ATTRIBUTES = %i[
     physique
     skin
     hair
@@ -17,6 +20,8 @@ class CharactersController < ApplicationController
     virtue
     vice
   ].freeze
+
+  PROFILE_ATTRIBUTES = (IDENTITY_AND_ATTRIBUTE_FIELDS + TRAIT_ATTRIBUTES).freeze
 
   before_action :set_party, only: %i[ new create destroy ]
   before_action -> { require_game_master(alert: "Only the Game Master can remove characters.") }, only: :destroy
@@ -94,7 +99,7 @@ class CharactersController < ApplicationController
   private
     def set_character
       @character = Current.user.accessible_characters
-                          .includes(:character_traits, :character_bonds, :installed_cyberware, party: :party_memberships)
+                          .includes(:installed_cyberware, party: :party_memberships)
                           .find(params[:id])
     end
 
@@ -108,10 +113,6 @@ class CharactersController < ApplicationController
     end
 
     def update_character_params
-      params.require(:character).permit(
-        *PROFILE_ATTRIBUTES,
-        character_traits_attributes: %i[ id value position _destroy ],
-        character_bonds_attributes: %i[ id description position _destroy ]
-      )
+      params.require(:character).permit(*IDENTITY_AND_ATTRIBUTE_FIELDS)
     end
 end

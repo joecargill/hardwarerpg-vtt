@@ -1,0 +1,40 @@
+<%# locals: (f:, show_heading: true, modal: false) %>
+<div data-controller="nested-fields" aria-label="Bonds" class="space-y-4">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <% if show_heading %>
+        <h2 class="section-title">Bonds</h2>
+      <% end %>
+      <p class="<%= 'mt-0.5 ' if show_heading %>text-xs text-ink-muted">Personal or professional ties, debts, or obligations.</p>
+    </div>
+    <% unless modal %>
+      <button type="button"
+              data-action="click->nested-fields#add"
+              class="btn btn-secondary btn-sm shrink-0">
+        <%= plus_icon(classes: "h-4 w-4") %>
+        <span>Add Bond</span>
+      </button>
+    <% end %>
+  </div>
+
+  <div data-nested-fields-target="container" class="space-y-2.5">
+    <%= f.fields_for :character_bonds do |bond_fields| %>
+      <%= render "characters/bond_fields", f: bond_fields %>
+    <% end %>
+  </div>
+
+  <% if modal %>
+    <button type="button"
+            data-action="click->nested-fields#add"
+            class="btn btn-secondary btn-sm w-full">
+      <%= plus_icon(classes: "h-4 w-4") %>
+      <span>Add Bond</span>
+    </button>
+  <% end %>
+
+  <template data-nested-fields-target="template">
+    <%= f.fields_for :character_bonds, CharacterBond.new, child_index: "NEW_RECORD" do |bond_fields| %>
+      <%= render "characters/bond_fields", f: bond_fields %>
+    <% end %>
+  </template>
+</div>

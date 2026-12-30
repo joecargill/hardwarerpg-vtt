@@ -1,0 +1,47 @@
+<% can_manage = character.manageable_by?(Current.user) %>
+
+<section id="<%= dom_id(character, :notes) %>"
+         aria-label="Notes"
+         data-controller="scroll-fade"
+         class="panel-module flex flex-col">
+  <header class="shrink-0">
+    <div class="panel-module-bar flex min-h-10 items-center justify-between gap-2 sm:min-h-8">
+      <h2 class="panel-module-title">Notes</h2>
+      <% if can_manage %>
+        <%= link_to edit_character_notes_path(character),
+              data: { turbo_frame: "item_editor_frame" },
+              title: "Edit Notes",
+              "aria-label": "Edit Notes",
+              class: "panel-module-bar-action" do %>
+          <%= edit_icon(classes: "h-4 w-4") %>
+        <% end %>
+      <% end %>
+    </div>
+  </header>
+
+  <div class="relative flex-1">
+    <div data-scroll-fade-target="content"
+         data-action="scroll->scroll-fade#sync"
+         class="scroll-fade overflow-panel-content max-h-72 overflow-y-hidden px-3 py-3 sm:p-4 lg:overflow-y-auto lg:overscroll-contain">
+      <% if character.notes.present? %>
+        <div class="whitespace-pre-wrap break-words text-sm leading-relaxed text-ink"><%= character.notes %></div>
+      <% else %>
+        <p class="text-sm text-ink-muted">No notes yet.</p>
+      <% end %>
+    </div>
+
+    <div data-scroll-fade-target="toggleWrapper"
+         data-overflow-expanded="false"
+         style="--overflow-fade-bg: var(--ds-surface)"
+         class="overflow-expand-bar hidden lg:hidden">
+      <button type="button"
+              data-scroll-fade-target="toggleButton"
+              data-action="click->scroll-fade#toggle"
+              aria-expanded="false"
+              class="overflow-expand-btn">
+        <span data-scroll-fade-target="toggleLabel">Show more</span>
+        <%= chevron_down_icon(classes: "h-3.5 w-3.5 shrink-0") %>
+      </button>
+    </div>
+  </div>
+</section>

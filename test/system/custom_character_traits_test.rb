@@ -43,42 +43,56 @@ class CustomCharacterTraitsTest < ApplicationSystemTestCase
     assert_equal [ [ "Custom", "Orbital Dock 7." ] ], kira.character_traits.pluck(:label, :value)
   end
 
-  test "add, edit, and remove custom traits on edit character form" do
+  test "add, edit, and remove traits and custom traits via Edit Traits modal" do
     @bram.character_traits.create!(value: "Dock 4")
     @bram.character_traits.create!(value: "Left cheek")
 
     sign_in_as(@user)
-    visit edit_character_path(@bram)
+    visit character_path(@bram)
 
-    within("[aria-label='Custom Traits']") do
-      rows = all("[data-nested-fields-target='row']")
-      assert_equal 2, rows.size
-
-      within(rows[0]) do
-        fill_in "Custom trait", with: "Dock 9"
-      end
-
-      within(rows[1]) do
-        click_button "Remove custom trait"
-      end
-
-      click_button "Add Trait"
-      visible_rows = all("[data-nested-fields-target='row']:not(.hidden)")
-      assert_equal 2, visible_rows.size
-      within(visible_rows.last) do
-        fill_in "Custom trait", with: "Brick"
-      end
+    within("#traits_character_#{@bram.id}") do
+      click_link "Edit Traits"
     end
 
-    click_button "Save Changes"
+    assert_selector "dialog#item_editor_dialog[open]"
+    within("dialog#item_editor_dialog") do
+      assert_text "Edit Traits"
+      fill_in "Physique", with: "Brawny"
+      find("button[aria-label='Roll for Virtue (d10)']").click
+      assert_includes Character::Traits::TRAIT_TABLES["virtue"], find_field("Virtue").value
 
-    assert_text "#{@bram.name} updated."
+      within("[aria-label='Custom Traits']") do
+        rows = all("[data-nested-fields-target='row']")
+        assert_equal 2, rows.size
+
+        within(rows[0]) do
+          fill_in "Custom trait", with: "Dock 9"
+        end
+
+        within(rows[1]) do
+          click_button "Remove custom trait"
+        end
+
+        click_button "Add Trait"
+        visible_rows = all("[data-nested-fields-target='row']:not(.hidden)")
+        assert_equal 2, visible_rows.size
+        within(visible_rows.last) do
+          fill_in "Custom trait", with: "Brick"
+        end
+      end
+
+      click_button "Save Changes"
+    end
+
+    assert_no_selector "dialog#item_editor_dialog[open]"
     within("#traits_character_#{@bram.id}") do
+      assert_text "brawny physique"
       assert_text "Dock 9."
       assert_text "Brick."
       assert_no_text "Left cheek."
     end
 
+    assert_equal "Brawny", @bram.reload.physique
     assert_equal [ [ "Custom", "Dock 9." ], [ "Custom", "Brick." ] ],
       @bram.character_traits.reload.pluck(:label, :value)
   end
