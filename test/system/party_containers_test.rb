@@ -175,25 +175,7 @@ class PartyContainersTest < ApplicationSystemTestCase
     [ "Invite Players", "+ Character" ].each do |label|
       summary = find("details[data-controller='popover'] > summary", text: label)
       summary.click
-      begin
-        assert_selector "details[data-controller='popover'][open] > summary[aria-expanded='true']", text: label
-      rescue Minitest::Assertion => e
-        diag = evaluate_script(<<~JS, summary)
-          ((sum) => {
-            const det = sum.closest("details");
-            const r = sum.getBoundingClientRect();
-            const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-            return {
-              open: det?.open,
-              ariaExpanded: sum.getAttribute("aria-expanded"),
-              innerWidth: window.innerWidth,
-              rect: { left: r.left, top: r.top, width: r.width, height: r.height },
-              hitTag: hit?.outerHTML?.slice(0, 120)
-            };
-          })(arguments[0])
-        JS
-        raise Minitest::Assertion, "#{e.message}\nDiagnostics: #{diag.inspect}"
-      end
+      assert_selector "details[data-controller='popover'][open] > summary[aria-expanded='true']", text: label
 
       panel = summary.find(:xpath, "..").find("[data-popover-target='panel']")
       metrics = evaluate_script(<<~JS, panel)
@@ -227,6 +209,7 @@ class PartyContainersTest < ApplicationSystemTestCase
   test "party members list view persists across Turbo morph refreshes" do
     sign_in_as(@user)
     visit party_path(@party)
+    assert_selector "[data-section-toggle-initialized='true']"
 
     find("button[aria-label='List view']").click
     assert_selector "button[aria-label='List view'][aria-pressed='true']"
@@ -250,6 +233,7 @@ class PartyContainersTest < ApplicationSystemTestCase
   test "assign character modal maintains readable contrast on selected player row" do
     sign_in_as(users(:gm))
     visit party_path(@party)
+    assert_selector "[data-section-toggle-initialized='true']"
 
     click_link "Manage Party"
     assert_selector "dialog#item_editor_dialog[open]"
