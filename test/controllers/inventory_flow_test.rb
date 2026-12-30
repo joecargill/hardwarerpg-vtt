@@ -94,41 +94,41 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     get edit_character_gold_path(@bram), headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_response :success
     assert_select "turbo-frame#item_editor_frame" do
-      assert_select "[data-gold-modal-total]", text: @bram.gold.to_s
-      assert_select "button[aria-label='Set Creds']"
-      assert_select "[data-gold-modal-target='adjustPanel'] form[action='#{character_gold_path(@bram)}'][method='post']" do
-        assert_select "input[type='number'][name='amount']"
-        assert_select "button[type='button'][data-action='click->stepper#decrement']"
-        assert_select "button[type='button'][data-action='click->stepper#increment']"
-        assert_select "button[type='submit'][name='operation'][value='remove']", text: "Remove"
-        assert_select "button[type='submit'][name='operation'][value='add']", text: "Add"
-      end
-      assert_select "[data-gold-modal-target='setPanel'].hidden form[action='#{character_gold_path(@bram)}'][method='post']" do
-        assert_select "input[type='number'][name='gold'][value='#{@bram.gold}']"
-        assert_select "button[data-action='click->stepper#decrement']", count: 0
-        assert_select "button[type='button']", text: "Cancel"
-        assert_select "input[type='submit'][value='Save']"
+      assert_select "form[action='#{character_gold_path(@bram)}'][method='post']" do
+        assert_select "input[type='hidden'][name='gold'][value='#{@bram.gold}']"
+        assert_select "[data-gold-modal-current]", text: @bram.gold.to_s
+        assert_select "[data-gold-modal-total]", text: @bram.gold.to_s
+        assert_select "button[aria-label='Set Creds']"
+        assert_select ".modal-body [data-gold-modal-target='adjustPanel']" do
+          assert_select "input[type='number'][name='amount']"
+          assert_select "button[type='button'][data-action='click->stepper#decrement']"
+          assert_select "button[type='button'][data-action='click->stepper#increment']"
+          assert_select "button[type='button'][data-action='click->gold-modal#remove']", text: "Remove"
+          assert_select "button[type='button'][data-action='click->gold-modal#add']", text: "Add"
+        end
+        assert_select ".modal-body [data-gold-modal-target='setPanel'].hidden" do
+          assert_select "input#gold_amount_input[type='number'][value='#{@bram.gold}']"
+          assert_select "button[data-action='click->stepper#decrement']", count: 0
+        end
+        assert_select "footer.modal-footer > .modal-footer-row" do
+          assert_select "button[type='button']", text: "Cancel"
+          assert_select "input[type='submit'][value='Save']"
+        end
       end
     end
 
     get edit_party_gold_path(@party), headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_response :success
     assert_select "turbo-frame#item_editor_frame" do
-      assert_select "[data-gold-modal-total]", text: @party.gold.to_s
-      assert_select "[data-gold-modal-target='setPanel'].hidden form[action='#{party_gold_path(@party)}'][method='post']" do
-        assert_select "input[type='number'][name='gold'][value='#{@party.gold}']"
-        assert_select "input[type='submit'][value='Save']"
+      assert_select "form[action='#{party_gold_path(@party)}'][method='post']" do
+        assert_select "input[type='hidden'][name='gold'][value='#{@party.gold}']"
+        assert_select "[data-gold-modal-total]", text: @party.gold.to_s
+        assert_select "footer.modal-footer input[type='submit'][value='Save']"
       end
     end
 
-    patch character_gold_path(@bram), params: { amount: 25, operation: "add" }
-    assert_equal 50, @bram.reload.gold
-
-    patch character_gold_path(@bram), params: { amount: 20, operation: "remove" }
-    assert_equal 30, @bram.reload.gold
-
     patch character_gold_path(@bram), params: { delta: 5 }
-    assert_equal 35, @bram.reload.gold
+    assert_equal 30, @bram.reload.gold
 
     patch party_gold_path(@party), params: { gold: 350 }
     assert_equal 350, @party.reload.gold
@@ -165,8 +165,9 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     get edit_character_gold_path(@bram), headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_response :success
     assert_select "header p", count: 0
+    assert_select "[data-gold-modal-current]", text: "1,000,000"
     assert_select "[data-gold-modal-total]", text: "1,000,000"
-    assert_select "input[type='number'][name='gold'][value='1000000']"
+    assert_select "input[type='hidden'][name='gold'][value='1000000']"
 
     patch character_gold_path(@bram), params: { gold: 1111 }
     assert_equal 1111, @bram.reload.gold

@@ -7,12 +7,11 @@ class Parties::GoldsController < ApplicationController
   end
 
   def update
-    @party.update_gold!(
-      gold: params[:gold],
-      delta: params[:delta],
-      amount: params[:amount],
-      operation: params[:operation]
-    )
+    if params[:delta].present?
+      @party.adjust_gold!(params[:delta])
+    else
+      @party.set_gold!(params[:gold])
+    end
 
     redirect_to @party
   end
