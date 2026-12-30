@@ -8,7 +8,7 @@
             character_deprivation_path(character),
             method: :delete,
             form: { class: "w-full sm:w-auto" },
-            title: "Deprived: Stamina, Attributes and Fatigue cannot be recovered. Click to clear.",
+            title: "Deprived: Stamina cannot be increased, and Stamina, Attributes and Fatigue cannot be recovered. Click to clear.",
             aria: { pressed: "true" },
             class: "#{badge_classes} w-full cursor-pointer border-line-strong bg-ink text-surface sm:w-auto" %>
     <% else %>
@@ -16,7 +16,7 @@
             character_deprivation_path(character),
             method: :post,
             form: { class: "w-full sm:w-auto" },
-            title: "Mark as Deprived (blocks Stamina, Attribute and Fatigue recovery)",
+            title: "Mark as Deprived (blocks increasing Stamina and Stamina, Attribute and Fatigue recovery)",
             aria: { pressed: "false" },
             class: "#{badge_classes} w-full cursor-pointer border-line bg-surface text-ink-muted hover:bg-control-hover hover:text-ink sm:w-auto" %>
     <% end %>
