@@ -262,7 +262,7 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     get character_path(@bram)
     assert_response :success
     assert_select "h1", "Bram"
-    assert_select "header .items-baseline span", text: "(you)"
+    assert_select "header span", text: "(you)"
     assert_select "header a[href='#{party_path(@party)}']", text: @party.name
     assert_select "header #avatar_character_#{@bram.id}.h-16.w-16.sm\\:h-20.sm\\:w-20 svg[aria-hidden='true']"
     assert_select "#character_#{@bram.id} a[href='#{party_trash_path(@party, character_id: @bram.id)}']", count: 1

@@ -12,12 +12,21 @@
           <%= profile_silhouette_icon(classes: "h-full w-full") %>
         </div>
 
-        <div class="min-w-0">
-          <div class="flex flex-wrap items-baseline gap-2.5">
-            <h1 class="page-title truncate"><%= @character.name %></h1>
+        <div class="min-w-0 flex-1">
+          <div class="flex min-w-0 items-center gap-1.5">
+            <h1 class="page-title min-w-0 truncate"><%= @character.name %></h1>
 
             <% if @character.assigned_to?(Current.user) %>
-              <span class="text-xs font-medium text-ink-muted">(you)</span>
+              <span class="shrink-0 text-xs font-medium text-ink-muted">(you)</span>
+            <% end %>
+
+            <% if @character.manageable_by?(Current.user) %>
+              <%= link_to edit_character_path(@character),
+                    title: "Edit #{@character.name}",
+                    "aria-label": "Edit #{@character.name}",
+                    class: "btn btn-ghost btn-icon shrink-0" do %>
+                <%= edit_icon(classes: "h-4 w-4") %>
+              <% end %>
             <% end %>
           </div>
 
