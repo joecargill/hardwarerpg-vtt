@@ -17,7 +17,7 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_select "header details a[href='#{new_party_character_path(@party, mode: "generated")}']", text: /Generated Character/
     assert_select "header details summary[aria-label='Open navigation menu'] svg"
     assert_select "[data-section-toggle-key-value='party-#{@party.id}-members'] a[href='#{party_trash_path(@party)}']", text: /Trash/
-    assert_select "[data-section-toggle-key-value='party-#{@party.id}-storage'] h2", text: /Shared Storage\s*\(0\/38\)/
+    assert_select "h2", text: /Shared Storage\s*\(0\/38\)/
     assert_select "h3", "Bram"
     assert_select "#character_#{@bram.id} header a[href='#{character_path(@bram)}'][aria-label='#{@bram.name}'] svg[aria-hidden='true']"
     assert_select "h3", "Car"
@@ -308,12 +308,15 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "party view has collapsible Party Members and Shared Storage sections and dense grid" do
+  test "party view has collapsible Party Members section, per-container Shared Storage toggles, and dense grid" do
     get party_path(@party)
     assert_response :success
     assert_select "button[data-action='click->section-toggle#toggle'][data-move-passthrough='true'][aria-label='Toggle Party Members']"
-    assert_select "button[data-action='click->section-toggle#toggle'][data-move-passthrough='true'][aria-label='Toggle Shared Storage']"
-    assert_select "[data-section-toggle-key-value='party-#{@party.id}-storage'] .grid-flow-dense"
+    assert_select "button[aria-label='Toggle Shared Storage']", count: 0
+    assert_select "#container_#{@car.id}[data-controller='section-toggle'][data-section-toggle-key-value='party-#{@party.id}-container-#{@car.id}']" do
+      assert_select "button[data-action='click->section-toggle#toggle'][data-section-toggle-target='button'][data-move-passthrough='true'][aria-expanded='true'][aria-label='Toggle Car']"
+      assert_select "[data-section-toggle-target='content'] .grid-flow-dense"
+    end
     assert_select "#container_#{@car.id} [data-drop-kind='petty'] a[href='#{new_container_item_path(@car, petty: true)}'][aria-label='Add petty item']", text: "+"
     assert_select "#character_#{@bram.id} [data-petty-list].flex.flex-wrap"
     assert_select "#character_#{@bram.id} .grid-cols-2"

@@ -168,32 +168,17 @@
   </section>
 
   <%# Section 2: Shared Storage Containers %>
-  <section data-controller="section-toggle"
-           data-section-toggle-key-value="party-<%= @party.id %>-storage"
-           class="space-y-4">
+  <section class="space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-wrap items-center gap-3">
-        <div class="flex items-center gap-2.5">
-          <button type="button"
-                  data-action="click->section-toggle#toggle"
-                  data-section-toggle-target="button"
-                  data-move-passthrough="true"
-                  aria-expanded="true"
-                  aria-label="Toggle Shared Storage"
-                  title="Collapse or expand Shared Storage"
-                  class="btn btn-secondary btn-icon h-10 w-10 sm:h-7 sm:w-7 shrink-0">
-            <%= chevron_down_icon(classes: "h-4 w-4 transition-transform duration-150", data: { section_toggle_target: "icon" }) %>
-          </button>
-
-          <% shared_occupied = @party.containers.sum(&:occupied_slot_count) %>
-          <% shared_capacity = @party.containers.sum(&:capacity) %>
-          <h2 class="section-title flex items-center gap-2">
-            <span>Shared Storage</span>
-            <span class="font-mono text-xs font-normal text-ink-muted">
-              (<%= shared_occupied %>/<%= shared_capacity %>)
-            </span>
-          </h2>
-        </div>
+        <% shared_occupied = @party.containers.sum(&:occupied_slot_count) %>
+        <% shared_capacity = @party.containers.sum(&:capacity) %>
+        <h2 class="section-title flex items-center gap-2">
+          <span>Shared Storage</span>
+          <span class="font-mono text-xs font-normal text-ink-muted">
+            (<%= shared_occupied %>/<%= shared_capacity %>)
+          </span>
+        </h2>
 
         <%= render "shared/gold_control",
               holder: @party,
@@ -209,19 +194,17 @@
       </div>
     </div>
 
-    <div data-section-toggle-target="content">
-      <% if @party.containers.any? %>
-        <div class="grid grid-cols-1 grid-flow-dense items-start gap-5 lg:grid-cols-2 xl:grid-cols-3">
-          <% @party.containers.each do |container| %>
-            <%= render "containers/party_container", container: container %>
-          <% end %>
-        </div>
-      <% else %>
-        <div class="panel-dashed p-8 text-center text-sm text-ink-muted">
-          No shared party containers yet. Add a Motorcycle, Car, Van, Vault, or custom container above.
-        </div>
-      <% end %>
-    </div>
+    <% if @party.containers.any? %>
+      <div class="grid grid-cols-1 grid-flow-dense items-start gap-5 lg:grid-cols-2 xl:grid-cols-3">
+        <% @party.containers.each do |container| %>
+          <%= render "containers/party_container", container: container %>
+        <% end %>
+      </div>
+    <% else %>
+      <div class="panel-dashed p-8 text-center text-sm text-ink-muted">
+        No shared party containers yet. Add a Motorcycle, Car, Van, Vault, or custom container above.
+      </div>
+    <% end %>
   </section>
 
   <%# Sticky Tap-to-Move Banner %>
