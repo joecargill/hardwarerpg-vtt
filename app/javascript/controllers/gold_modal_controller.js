@@ -23,14 +23,15 @@ export default class extends Controller {
     this.sync()
   }
 
-  presetAmount(event) {
+  incrementAmount(event) {
     event.preventDefault()
     if (!this.hasAdjustInputTarget) return
 
-    const amount = parseInt(event.currentTarget.dataset.amount, 10) || 0
-    if (amount <= 0) return
+    const delta = parseInt(event.currentTarget.dataset.amount, 10) || 0
+    if (delta <= 0) return
 
-    this.adjustInputTarget.value = String(amount)
+    const current = Math.max(0, parseInt(this.adjustInputTarget.value, 10) || 0)
+    this.adjustInputTarget.value = String(current + delta)
     this.adjustInputTarget.dispatchEvent(new Event("input", { bubbles: true }))
     this.sync()
   }

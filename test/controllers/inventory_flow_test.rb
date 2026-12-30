@@ -102,7 +102,7 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
           assert_select "input[type='number'][name='amount']"
           assert_select "button[type='button'][data-action='click->stepper#decrement']"
           assert_select "button[type='button'][data-action='click->stepper#increment']"
-          assert_select "button[type='button'][data-action='click->gold-modal#presetAmount']", count: 3
+          assert_select "button[type='button'][data-action='click->gold-modal#incrementAmount']", count: 6
           assert_select ".space-y-2\\.5 > button[type='button']:first-child[data-action='click->gold-modal#add']", text: "Add"
           assert_select ".space-y-2\\.5 > button[type='button']:last-child[data-action='click->gold-modal#remove']", text: "Remove"
           assert_select "[data-gold-modal-target='historyWrapper'].hidden"
@@ -136,9 +136,9 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     @bram.set_gold!(999)
     get character_path(@bram)
     assert_response :success
-    assert_select "#gold_character_#{@bram.id} a[href='#{edit_character_gold_path(@bram)}'].panel-module-bar-action" do
-      assert_select "span", text: "Creds"
-      assert_select "[data-gold-amount]", text: "999"
+    assert_select "#gold_character_#{@bram.id}" do
+      assert_select "> span", text: "Creds"
+      assert_select "> a[href='#{edit_character_gold_path(@bram)}'].panel-module-bar-action", text: "999"
     end
 
     {
@@ -156,7 +156,7 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
       @bram.set_gold!(amount)
       get party_path(@party)
       assert_response :success
-      assert_select "#gold_character_#{@bram.id} a [data-gold-amount]", text: expected
+      assert_select "#gold_character_#{@bram.id} a", text: expected
     end
 
     @bram.set_gold!(1_000_000)

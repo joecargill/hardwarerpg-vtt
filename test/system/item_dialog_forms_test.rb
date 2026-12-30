@@ -198,25 +198,31 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
       assert_selector "footer.modal-footer button", text: "Cancel"
       assert_selector "footer.modal-footer input[type='submit'][value='Save']"
 
+      assert_selector "button[data-amount='10000']", text: "+10k"
+      assert_selector "button[data-amount='100000']", text: "+100k"
+      assert_selector "button[data-amount='1000000']", text: "+1M"
+
       find("button[data-amount='100']").click
-      assert_equal "100", find("#gold_adjust_amount_input").value
+      find("button[data-amount='100']").click
+      find("button[data-amount='1000']", text: "+1k").click
+      assert_equal "1200", find("#gold_adjust_amount_input").value
       assert_selector "[data-gold-modal-total]", text: "1,250"
       click_button "Add"
 
       assert_selector "[data-gold-modal-current]", text: "1,250"
-      assert_selector "[data-gold-modal-total]", text: "1,350"
+      assert_selector "[data-gold-modal-total]", text: "2,450"
       within("[data-gold-modal-target='historyList']") do
-        assert_text "+100"
-        assert_text "= 1,350"
+        assert_text "+1,200"
+        assert_text "= 2,450"
       end
 
       find("button[data-amount='10']").click
       assert_equal "10", find("#gold_adjust_amount_input").value
       click_button "Remove"
-      assert_selector "[data-gold-modal-total]", text: "1,340"
+      assert_selector "[data-gold-modal-total]", text: "2,440"
       within("[data-gold-modal-target='historyList']") do
         assert_text "-10"
-        assert_text "= 1,340"
+        assert_text "= 2,440"
       end
 
       find("button[aria-label='Increase amount']").click
@@ -226,14 +232,14 @@ class ItemDialogFormsTest < ApplicationSystemTestCase
       click_button "Add"
 
       assert_selector "[data-gold-modal-current]", text: "1,250"
-      assert_selector "[data-gold-modal-total]", text: "1,341"
+      assert_selector "[data-gold-modal-total]", text: "2,441"
       assert_equal "", find("#gold_adjust_amount_input").value
       assert_equal 1250, @bram.reload.gold
 
       fill_in "Amount", with: "41"
       click_button "Remove"
       assert_selector "[data-gold-modal-current]", text: "1,250"
-      assert_selector "[data-gold-modal-total]", text: "1,300"
+      assert_selector "[data-gold-modal-total]", text: "2,400"
       assert_equal 1250, @bram.reload.gold
 
       click_button "Cancel"

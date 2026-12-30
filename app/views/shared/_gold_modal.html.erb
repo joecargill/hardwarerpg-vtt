@@ -75,9 +75,16 @@
           </div>
 
           <div class="grid grid-cols-3 gap-2">
-            <% [ [ 10, "10" ], [ 100, "100" ], [ 1000, "1,000" ] ].each do |amount, text| %>
+            <% [
+              [ 10, "+10" ],
+              [ 100, "+100" ],
+              [ 1_000, "+1k" ],
+              [ 10_000, "+10k" ],
+              [ 100_000, "+100k" ],
+              [ 1_000_000, "+1M" ]
+            ].each do |amount, text| %>
               <button type="button"
-                      data-action="click->gold-modal#presetAmount"
+                      data-action="click->gold-modal#incrementAmount"
                       data-amount="<%= amount %>"
                       class="btn btn-secondary btn-sm w-full font-mono">
                 <%= text %>
