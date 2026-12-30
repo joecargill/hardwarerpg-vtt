@@ -321,7 +321,19 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     end
     assert_select "#installed_cyberware_character_#{@bram.id}.panel-module[data-drop-kind='cyberware']" do
       assert_select "h2.panel-module-title", text: "Cyberware"
+      assert_select ".panel-module-meta", text: "0 installed"
     end
+
+    @bram.installed_cyberware.add_item!(name: "Glamour Hair", item_category: "cyberware", cyberware_subtypes: [ "cosmetic" ], cyberware_cosmetic: true, cyberware_ctl_cost: 0)
+    get character_path(@bram)
+    assert_response :success
+    assert_select "#installed_cyberware_character_#{@bram.id} .panel-module-meta", text: "1 installed"
+
+    @bram.installed_cyberware.add_item!(name: "Cybereyes", item_category: "cyberware")
+    @bram.installed_cyberware.add_item!(name: "Smartlink", item_category: "cyberware")
+    get character_path(@bram)
+    assert_response :success
+    assert_select "#installed_cyberware_character_#{@bram.id} .panel-module-meta", text: "3 installed (-2 Max CTL)"
   end
 
   test "party view has collapsible Party Members section, per-container Shared Storage toggles, and dense grid" do
