@@ -17,7 +17,7 @@ This file holds project invariants only. Before working on a task, read the rele
 | Hardware RPG ruleset terms, attributes, cyberware, protection, wounds/strain | [docs/guides/hardware-rpg-ruleset.md](docs/guides/hardware-rpg-ruleset.md) |
 | Deploying, hosting, Kamal, DigitalOcean, Cloudflare DNS, production ops, costs | [docs/guides/hosting-and-deployment.md](docs/guides/hosting-and-deployment.md) (production: https://terminal.hardwarerpg.com, ~$6/mo budget) |
 | Major schema, state, or real-time design changes | [docs/adrs/README.md](docs/adrs/README.md) and [docs/adrs/0000-template.md](docs/adrs/0000-template.md) (read existing ADRs; follow the Nygard + MADR lifecycle) |
-| Commit messages, git hooks, contributing | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| Commit messages, git hooks, issue status workflow, contributing | [CONTRIBUTING.md](CONTRIBUTING.md) |
 
 ---
 
