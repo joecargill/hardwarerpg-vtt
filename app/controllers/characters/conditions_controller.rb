@@ -43,13 +43,8 @@ class Characters::ConditionsController < ApplicationController
   end
 
   def update
-    @condition = if params.key?(:delta)
-      @character.adjust_condition!(params[:id], delta: params[:delta])
-    else
-      value = params.dig(:item, :condition_value) || params[:condition_value]
-      source = params.dig(:item, :condition_source) || params[:condition_source]
-      @character.update_condition!(params[:id], value: value, source: source)
-    end
+    source = params.dig(:item, :condition_source) || params[:condition_source]
+    @condition = @character.update_condition!(params[:id], source: source)
 
     if turbo_frame_request?
       render :show

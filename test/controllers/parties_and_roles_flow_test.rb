@@ -161,8 +161,9 @@ class PartiesAndRolesFlowTest < ActionDispatch::IntegrationTest
       post character_conditions_path(@pip), params: { kind: "strain" }
     end
 
-    patch character_condition_path(@lyra, lyra_wound), params: { delta: 1 }
-    assert_equal 2, lyra_wound.reload.condition_value
+    patch character_condition_path(@lyra, lyra_wound), params: { condition_source: "crushing", delta: 1, condition_value: 5 }
+    assert_equal "gunshot", lyra_wound.reload.condition_source
+    assert_equal 2, lyra_wound.condition_value
     assert_no_difference -> { @lyra.pack.items.active.conditions.count } do
       delete character_condition_path(@lyra, lyra_wound)
     end

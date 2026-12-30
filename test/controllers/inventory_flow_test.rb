@@ -395,16 +395,16 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
 
     patch character_condition_path(@bram, strain), params: { condition_value: 11 }
     assert_redirected_to character_path(@bram)
-    assert_equal 11, strain.reload.condition_value
+    assert_equal 2, strain.reload.condition_value
 
-    patch character_condition_path(@bram, strain), params: { condition_value: 25 }
+    patch character_condition_path(@bram, strain), params: { delta: 5 }
     assert_redirected_to character_path(@bram)
-    assert_equal 11, strain.reload.condition_value
+    assert_equal 2, strain.reload.condition_value
 
     get character_path(@bram)
     assert_response :success
     assert_select "a.font-medium:not(.italic)", text: "Wound (4)"
-    assert_select "a.font-medium:not(.italic)", text: "Strain (11)"
+    assert_select "a.font-medium:not(.italic)", text: "Strain (2)"
     assert_select "p", text: "Heavy blood loss"
 
     get character_condition_path(@bram, wound), headers: { "Turbo-Frame" => "item_editor_frame" }
@@ -435,8 +435,8 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_redirected_to party_path(@party)
     follow_redirect!
     assert_response :success
-    assert_select "#character_#{@bram.id}", text: /Wound \(7\)/
-    assert_equal 7, wound.reload.condition_value
+    assert_select "#character_#{@bram.id}", text: /Wound \(1\)/
+    assert_equal 1, wound.reload.condition_value
     assert_equal "crushing", wound.condition_source
 
     delete character_condition_path(@bram, wound),
@@ -445,7 +445,7 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_response :see_other
     follow_redirect!
     assert_response :success
-    assert_select "#character_#{@bram.id} a", text: /Wound \(7\)/, count: 0
+    assert_select "#character_#{@bram.id} a", text: /Wound \(1\)/, count: 0
 
     9.times { |i| @bram.pack.add_item!(name: "Gear #{i}", slot_position: i) }
     post character_conditions_path(@bram),
@@ -472,7 +472,7 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_select "#status_alert_character_#{@bram.id}[role='status'][data-character-status]", count: 0
   end
 
-  test "condition modal renders auto-saving touch stepper, source selector, and ruleset effect" do
+  test "condition modal renders read-only severity, source selector, and ruleset effect" do
     wound = @bram.add_condition!(:wound, value: 1, source: "gunshot")
 
     get character_condition_path(@bram, wound), headers: { "Turbo-Frame" => "item_editor_frame" }
@@ -481,7 +481,9 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
       assert_select "h2", text: "Wound (1)"
       assert_select "form[action='#{character_condition_path(@bram, wound)}'] button[aria-label='Delete #{wound.display_name}'] svg"
       assert_select "button[aria-label='Close']"
-      assert_select "form[action='#{character_condition_path(@bram, wound)}'][data-keep-dialog-open='true']", count: 5
+      assert_select "button[aria-label='Decrease #{wound.condition_label}']", count: 0
+      assert_select "button[aria-label='Increase #{wound.condition_label}']", count: 0
+      assert_select "form[action='#{character_condition_path(@bram, wound)}'][data-keep-dialog-open='true']", count: 3
       assert_select "p", text: wound.condition_effect
     end
 
@@ -489,8 +491,8 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
           params: { delta: 1 },
           headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_response :success
-    assert_equal 2, wound.reload.condition_value
-    assert_select "turbo-frame#item_editor_frame span.text-3xl", text: "2"
+    assert_equal 1, wound.reload.condition_value
+    assert_select "turbo-frame#item_editor_frame span.text-3xl", text: "1"
 
     patch character_condition_path(@bram, wound),
           params: { condition_source: "cutting" },
@@ -499,10 +501,10 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_equal "cutting", wound.reload.condition_source
 
     patch character_condition_path(@bram, wound),
-          params: { delta: 50 },
+          params: { condition_value: 12 },
           headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_response :success
-    assert_equal 12, wound.reload.condition_value
+    assert_equal 1, wound.reload.condition_value
   end
 
   test "viewing party avoids N+1 container and trash queries" do

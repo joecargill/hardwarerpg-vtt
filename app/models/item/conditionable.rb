@@ -116,6 +116,7 @@ module Item::Conditionable
     validate :condition_cannot_be_petty_or_bulky
     validate :condition_cannot_have_die
     validate :condition_cannot_have_description
+    validate :condition_value_immutable, on: :update
   end
 
   class_methods do
@@ -230,36 +231,16 @@ module Item::Conditionable
     end
   end
 
-  def update_condition!(value: nil, source: nil)
+  def update_condition!(source:)
     unless condition?
-      errors.add(:base, "Only Wounds and Strains have a value")
+      errors.add(:base, "Only Wounds and Strains can be updated")
       raise ActiveRecord::RecordInvalid, self
     end
 
-    attributes = {}
-    unless value.nil?
-      attributes[:condition_value] = value
-      if value.to_i >= CONDITION_VALUE_RANGE.min
-        max_progress = [ value.to_i * RECOVERY_POINTS_PER_WEEK - 1, 0 ].max
-        attributes[:recovery_progress] = max_progress if recovery_progress.to_i > max_progress
-      end
-    end
-    attributes[:condition_source] = source unless source.nil? || strain?
-    update!(attributes)
-  end
+    return self if source.nil? || strain?
 
-  def update_condition_value!(value)
-    update_condition!(value: value)
-  end
-
-  def adjust_condition_value!(delta)
-    unless condition?
-      errors.add(:base, "Only Wounds and Strains have a value")
-      raise ActiveRecord::RecordInvalid, self
-    end
-
-    new_value = (condition_value.to_i + delta.to_i).clamp(CONDITION_VALUE_RANGE.min, CONDITION_VALUE_RANGE.max)
-    update_condition!(value: new_value)
+    update!(condition_source: source)
+    self
   end
 
   private
@@ -307,5 +288,11 @@ module Item::Conditionable
       return unless condition? && description.present?
 
       errors.add(:base, "#{condition_label} cannot have a description")
+    end
+
+    def condition_value_immutable
+      return unless condition? && will_save_change_to_condition_value?
+
+      errors.add(:condition_value, "cannot be changed after creation")
     end
 end

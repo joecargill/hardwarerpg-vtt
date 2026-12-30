@@ -109,15 +109,9 @@ class Character < ApplicationRecord
     pack.add_condition!(kind, value: value, source: source)
   end
 
-  def update_condition!(item_id, value: nil, source: nil)
+  def update_condition!(item_id, source:)
     condition = pack.items.active.conditions.find(item_id)
-    condition.update_condition!(value: value, source: source)
-    condition
-  end
-
-  def adjust_condition!(item_id, delta:)
-    condition = pack.items.active.conditions.find(item_id)
-    condition.adjust_condition_value!(delta)
+    condition.update_condition!(source: source)
     condition
   end
 
