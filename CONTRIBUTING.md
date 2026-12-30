@@ -132,6 +132,15 @@ Pull request titles **MUST** follow the same Conventional Commits v1.0.0 header 
 ### Workflow
 
 - Branch off `main` (direct pushes to `main` are blocked by branch protection rules).
+- **Optional — Issue status:** When starting work on a tracked GitHub issue, move its native issue status to `"In progress"` if it isn't already:
+  ```sh
+  # Check current status
+  gh api repos/<owner>/<repo>/issues/<number> --jq '.status.name'
+
+  # Move to "In progress"
+  gh api -X PATCH repos/<owner>/<repo>/issues/<number> -F status="In progress"
+  ```
+  This uses GitHub's native Issue Statuses API (`repo` scope / Issues write access — no `project` scope required). Not every contributor or agent has permissions configured to manage statuses, so this step is optional: if an agent finds the issue isn't `"In progress"` and cannot update it (or hasn't been granted permission), it should inform the user and note that it can update the status if given access.
 - Fill out [.github/pull_request_template.md](.github/pull_request_template.md) and link resolved issues with `Closes #N` when applicable.
 - Ensure all CI checks (`scan_ruby`, `lint`, `test`, `system-test`) pass before merging.
 
