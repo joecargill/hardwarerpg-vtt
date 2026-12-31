@@ -69,6 +69,42 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_equal 3, item.slot_position
   end
 
+  test "PATCH move rejects converting a slotted item to petty while preserving petty move between containers" do
+    chalk = @bram.pack.add_item!(name: "Chalk", slot_position: 1, item_category: "gear")
+    coin = @bram.pack.add_item!(name: "Lucky Coin", petty: true, item_category: "gear")
+
+    patch item_move_path(chalk),
+          params: { container_id: @bram.pack.id, petty: true },
+          as: :json
+
+    assert_response :unprocessable_entity
+    assert_not chalk.reload.petty?
+    assert_equal 1, chalk.slot_position
+
+    patch item_move_path(chalk),
+          params: { container_id: characters(:lyra).pack.id, petty: true },
+          as: :json
+
+    assert_response :unprocessable_entity
+    assert_equal @bram.pack, chalk.reload.container
+    assert_not chalk.petty?
+
+    patch item_move_path(chalk),
+          params: { container_id: @bram.pack.id, petty: true }
+
+    assert_redirected_to party_path(@party)
+    assert_not chalk.reload.petty?
+
+    patch item_move_path(coin),
+          params: { container_id: @car.id },
+          as: :json
+
+    assert_response :ok
+    assert_equal @car, coin.reload.container
+    assert coin.petty?
+    assert_nil coin.slot_position
+  end
+
   test "trashing and restoring an item via RESTful trashing resource" do
     item = @bram.pack.add_item!(name: "Torch", slot_position: 1)
 
@@ -389,7 +425,8 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
       assert_select "#content_container_#{@car.id}[data-section-toggle-target='content'] .grid-flow-dense"
     end
     assert_select "[data-view-mode-target='list'] section#list_row_character_#{@bram.id}.panel-module header .panel-module-bar h3.panel-module-title a[href='#{character_path(@bram)}']", text: @bram.name
-    assert_select "#container_#{@car.id} [data-drop-kind='petty'] a[href='#{new_container_item_path(@car, petty: true)}'][aria-label='Add petty item']", text: "+"
+    assert_select "[data-drop-kind='petty']", count: 0
+    assert_select "#container_#{@car.id} [data-petty-list] a[href='#{new_container_item_path(@car, petty: true)}'][aria-label='Add petty item']", text: "+"
     assert_select "#character_#{@bram.id} [data-petty-list].flex.flex-wrap"
     assert_select "#character_#{@bram.id} .grid-cols-2"
 

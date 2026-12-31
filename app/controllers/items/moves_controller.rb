@@ -50,7 +50,6 @@ class Items::MovesController < ApplicationController
     petty = params[:petty]
     if @item.active? && target_container.character_pack? && !target_container.manageable_by?(Current.user)
       slot_position = nil
-      petty = nil
     end
 
     @item.move_to!(

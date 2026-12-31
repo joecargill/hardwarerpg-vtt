@@ -125,7 +125,7 @@ export default class extends Controller {
     this.selectedItemId = itemId
     this.selectedEl = itemEl
     this.selectedIsCyberware = itemEl.dataset.itemCyberware === "true"
-    this.selectedZoneEl = itemEl.closest("[data-drop-kind='slot'], [data-drop-kind='petty'], [data-drop-kind='cyberware'], [data-drop-kind='trash']")
+    this.selectedZoneEl = itemEl.closest("[data-drop-kind='slot'], [data-drop-kind='cyberware'], [data-drop-kind='trash']")
     this.selectedSourceContainerEl = itemEl.closest("[data-drop-kind='container'], [data-drop-kind='cyberware'], [data-drop-kind='trash']")
 
     const itemName = itemEl.dataset.itemName || "item"
@@ -177,26 +177,9 @@ export default class extends Controller {
       return
     }
 
-    // Inside the item's own container: pick a specific slot (or petty area)
+    // Inside the item's own container: pick a specific slot
     if (this.selectedSourceContainerEl && this.selectedSourceContainerEl.contains(event.target)) {
       if (this.selectedSourceContainerEl.dataset.dropKind === "container") {
-        const pettyZone = event.target.closest("[data-drop-kind='petty']")
-        if (pettyZone && this.selectedSourceContainerEl.contains(pettyZone)) {
-          event.preventDefault()
-          event.stopPropagation()
-
-          if (pettyZone === this.selectedZoneEl) {
-            this.cancelMove()
-            return
-          }
-
-          const itemId = this.selectedItemId
-          const itemEl = this.selectedEl
-          this.cancelMove()
-          this.#performMove(itemId, itemEl, pettyZone, "petty")
-          return
-        }
-
         const slotZone = event.target.closest("[data-drop-kind='slot']")
         if (slotZone && this.selectedSourceContainerEl.contains(slotZone) && slotZone !== this.selectedZoneEl) {
           event.preventDefault()
@@ -262,13 +245,6 @@ export default class extends Controller {
     if (dropKind === "trash") {
       url = `/items/${itemId}/trashing`
       method = "POST"
-    } else if (dropKind === "petty") {
-      url = `/items/${itemId}/move`
-      method = "PATCH"
-      body = JSON.stringify({
-        container_id: target.dataset.containerId,
-        petty: true
-      })
     } else if (dropKind === "container") {
       url = `/items/${itemId}/move`
       method = "PATCH"
@@ -325,7 +301,6 @@ export default class extends Controller {
     if (!itemEl) return () => {}
 
     const sourceSlot = itemEl.closest("[data-drop-kind='slot']")
-    const sourcePetty = itemEl.closest("[data-drop-kind='petty']")
     const sourceTrash = itemEl.closest("[data-drop-kind='trash']")
     const sourceCyberware = itemEl.closest("[data-drop-kind='cyberware']")
 
@@ -360,32 +335,8 @@ export default class extends Controller {
       return () => wrapper.classList.remove("hidden")
     }
 
-    // Case 3: Slot -> Petty zone within the same pack
-    if (dropKind === "petty") {
-      if (sourcePetty === target) return () => {}
-
-      const wrapper = itemEl.closest("[data-item-card], [data-trash-item]") || itemEl
-      const itemName = itemEl.dataset.itemName || itemEl.textContent.trim()
-      const pillList = target.querySelector("[data-petty-list]")
-
-      wrapper.classList.add("hidden")
-
-      let tempPill = null
-      if (pillList) {
-        tempPill = document.createElement("div")
-        tempPill.className = "petty-item"
-        tempPill.textContent = itemName
-        pillList.insertBefore(tempPill, pillList.lastElementChild)
-      }
-
-      return () => {
-        wrapper.classList.remove("hidden")
-        tempPill?.remove()
-      }
-    }
-
-    // Case 4: Petty, Trash, or Cyberware -> Slot
-    if ((sourcePetty || sourceTrash || sourceCyberware) && dropKind === "slot") {
+    // Case 3: Trash or Cyberware -> Slot
+    if ((sourceTrash || sourceCyberware) && dropKind === "slot") {
       const wrapper = itemEl.closest("[data-item-card], [data-trash-item]") || itemEl
       const itemName = itemEl.dataset.itemName || itemEl.textContent.trim()
       const targetChild = target.firstElementChild
