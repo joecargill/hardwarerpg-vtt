@@ -30,9 +30,25 @@ class CharacterBondsTest < ApplicationSystemTestCase
 
     assert_text "Kira Vance joined The Iron Lanterns."
     kira = parties(:iron_lanterns).characters.find_by!(name: "Kira Vance")
+    expected_ctl = kira.max_stat("control")
+    bond = kira.character_bonds.first!
+
     within("#bonds_character_#{kira.id}") do
       assert_text "Owes Fixer Rook."
       assert_no_text "Temporary bond to discard"
+      within("#character_bond_#{bond.id}") do
+        assert_selector "[data-bond-current]", text: expected_ctl.to_s
+        assert_selector "[data-bond-max]", text: /\AMax #{expected_ctl}\z/i
+        assert_selector "button[aria-label='Increase value for #{bond.description}'][disabled]"
+
+        find("button[aria-label='Decrease value for #{bond.description}']").click
+        assert_selector "[data-bond-current]", text: (expected_ctl - 1).to_s
+        assert_selector "button[aria-label='Increase value for #{bond.description}']:not([disabled])"
+
+        find("button[aria-label='Increase value for #{bond.description}']").click
+        assert_selector "[data-bond-current]", text: expected_ctl.to_s
+        assert_selector "button[aria-label='Increase value for #{bond.description}'][disabled]"
+      end
     end
     assert_equal [ "Owes Fixer Rook." ], kira.bond_list_items
 

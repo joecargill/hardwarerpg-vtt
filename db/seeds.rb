@@ -134,13 +134,11 @@ if party.characters.empty?
     speech: "Whispery", clothing: "Elegant", virtue: "Cautious", vice: "Deceitful"
   )
 
-  backfill_character_details.call(heavy)
-  backfill_character_details.call(hacker)
-  backfill_character_details.call(infiltrator)
-
   # Tomasz Kowalski — Installed Cyberware (2 -> Max CTL 7) + Pack
   heavy.installed_cyberware.add_catalog_item!("subdermal-armor")
   heavy.installed_cyberware.add_catalog_item!("pain-editor")
+  heavy.installed_cyberware.items.reset
+  backfill_character_details.call(heavy)
 
   heavy.pack.add_catalog_item!("onizuka-antibody-combat-shotgun", slot_position: 0)
   heavy.pack.add_catalog_item!("combat-jacket", slot_position: 2, equipped: true)
@@ -157,6 +155,8 @@ if party.characters.empty?
   # Naomi Sato — Installed Cyberware (2 -> Max CTL 14) + Pack
   hacker.installed_cyberware.add_catalog_item!("self-ice")
   hacker.installed_cyberware.add_catalog_item!("cybereyes")
+  hacker.installed_cyberware.items.reset
+  backfill_character_details.call(hacker)
 
   hacker.pack.add_catalog_item!("kuang-mk1-cyberdeck", slot_position: 0, equipped: true)
   hacker.pack.add_catalog_item!("optic-reset", slot_position: 1)
@@ -172,6 +172,8 @@ if party.characters.empty?
   # Elena Vance (unassigned) — Installed Cyberware (2 -> Max CTL 9) + Pack
   infiltrator.installed_cyberware.add_catalog_item!("smartlink")
   infiltrator.installed_cyberware.add_catalog_item!("reinforced-tendons")
+  infiltrator.installed_cyberware.items.reset
+  backfill_character_details.call(infiltrator)
 
   infiltrator.pack.add_catalog_item!("deftech-r7-intercess-sniper-rifle", slot_position: 0)
   infiltrator.pack.add_catalog_item!("aegis-vector-smart-pistol", slot_position: 2)
@@ -262,10 +264,10 @@ if syndicate.characters.empty?
     speech: "Blunt", clothing: "Bloody", virtue: "Disciplined", vice: "Bitter"
   )
 
-  backfill_character_details.call(delgado)
-
   delgado.installed_cyberware.add_catalog_item!("adrenal-booster")
   delgado.installed_cyberware.add_catalog_item!("omnihand")
+  delgado.installed_cyberware.items.reset
+  backfill_character_details.call(delgado)
 
   delgado.pack.add_catalog_item!("kuang-x20-assault-rifle", slot_position: 0)
   delgado.pack.add_catalog_item!("combat-jacket", slot_position: 2, equipped: true)

@@ -181,7 +181,11 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     end
     assert_select "section#bonds_character_#{kira.id}.panel-module" do
       assert_select "h2.panel-module-title", text: "Bonds"
-      assert_select "ul li", text: "Owes a favor to Fixer Rook."
+      assert_select "ul li", text: /Owes a favor to Fixer Rook\./ do
+        assert_select "p", text: "Owes a favor to Fixer Rook."
+        assert_select "[data-bond-current]", text: "11"
+        assert_select "[data-bond-max]", text: "Max 11"
+      end
     end
     assert_select "section#scars_character_#{kira.id}.panel-module" do
       assert_select "h2.panel-module-title", text: "Scars"

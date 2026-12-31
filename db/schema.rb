@@ -10,13 +10,15 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_31_124600) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_31_130000) do
   create_table "character_bonds", force: :cascade do |t|
     t.integer "character_id", null: false
     t.string "description", null: false
     t.integer "position", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "value", null: false
+    t.integer "value_max", null: false
     t.index ["character_id", "position"], name: "index_character_bonds_on_character_id_and_position"
     t.index ["character_id"], name: "index_character_bonds_on_character_id"
   end

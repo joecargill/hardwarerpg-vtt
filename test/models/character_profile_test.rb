@@ -269,4 +269,59 @@ class CharacterProfileTest < ActiveSupport::TestCase
     assert_not blank.valid?
     assert_includes blank.errors[:description], "can't be blank"
   end
+
+  test "character_bonds initialize value and value_max to effective Max CTL, clamp adjust!, validate bounds, and preserve values on edit" do
+    bram = characters(:bram) # control_base 9, control_max 9
+    party = bram.party
+    bram.installed_cyberware.add_catalog_item!("cybereyes")
+    bram.installed_cyberware.items.reset
+    assert_equal 8, bram.max_stat("control")
+
+    bond = bram.character_bonds.create!(description: "Owes Fixer Rook", position: 0)
+    assert_equal 8, bond.value
+    assert_equal 8, bond.value_max
+
+    original_party_updated_at = party.reload.updated_at
+    travel 2.seconds do
+      bond.adjust!(-3)
+    end
+    assert_equal 5, bond.reload.value
+    assert_equal 8, bond.value_max
+    assert_operator party.reload.updated_at, :>, original_party_updated_at
+
+    bond.adjust!(-99)
+    assert_equal 0, bond.reload.value
+
+    bond.adjust!(99)
+    assert_equal 8, bond.reload.value
+
+    bond.value = 9
+    assert_not bond.valid?
+    assert_includes bond.errors[:value], "cannot exceed max (8)"
+
+    bond.value = -1
+    assert_not bond.valid?
+
+    # Installing another implant lowers Max CTL to 7, but existing bond retains its initialized ceiling and current value
+    bram.installed_cyberware.add_catalog_item!("smartlink")
+    bram.installed_cyberware.items.reset
+    assert_equal 7, bram.max_stat("control")
+
+    bond.reload
+    bond.update!(description: "Owes Fixer Rook a big favor")
+    assert_equal 8, bond.reload.value
+    assert_equal 8, bond.value_max
+
+    # A new bond created at Max CTL 0 initializes to 0 / Max 0
+    bram.update_profile(control_base: 3)
+    bram.update!(control: 1)
+    assert_equal 1, bram.max_stat("control")
+    bram.installed_cyberware.add_catalog_item!("self-ice")
+    bram.installed_cyberware.items.reset
+    assert_equal 0, bram.max_stat("control")
+
+    zero_bond = bram.character_bonds.create!(description: "Burned contact", position: 1)
+    assert_equal 0, zero_bond.value
+    assert_equal 0, zero_bond.value_max
+  end
 end

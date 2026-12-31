@@ -88,7 +88,6 @@
 
   <% can_manage = @character.manageable_by?(Current.user) %>
   <% custom_trait_items = @character.custom_trait_list_items %>
-  <% bond_items = @character.bond_list_items %>
   <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
     <section id="<%= dom_id(@character, :traits) %>" aria-label="Traits" data-controller="scroll-fade" class="panel-module flex flex-col">
       <header class="shrink-0">
@@ -159,10 +158,44 @@
         <div data-scroll-fade-target="content"
              data-action="scroll->scroll-fade#sync"
              class="scroll-fade overflow-panel-content max-h-72 overflow-y-hidden px-3 py-3 sm:p-4 lg:overflow-y-auto lg:overscroll-contain">
-          <% if bond_items.any? %>
-            <ul class="space-y-2">
-              <% bond_items.each do |entry| %>
-                <li class="text-sm text-ink"><%= entry %></li>
+          <% if @character.character_bonds.any? %>
+            <ul class="divide-y divide-line">
+              <% @character.character_bonds.each do |bond| %>
+                <li id="<%= dom_id(bond) %>" class="flex items-start justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
+                  <p class="min-w-0 flex-1 text-sm leading-relaxed text-ink"><%= bond.description %></p>
+
+                  <div class="flex shrink-0 flex-col items-center">
+                    <div class="flex min-h-10 items-center gap-1.5 sm:min-h-7">
+                      <% if can_manage %>
+                        <%= button_to "-", character_bond_value_path(@character, bond),
+                              method: :patch,
+                              params: { delta: -1 },
+                              disabled: bond.value <= 0,
+                              title: "Decrease value",
+                              "aria-label": "Decrease value for #{bond.description}",
+                              class: "btn btn-secondary btn-stepper" %>
+                      <% end %>
+
+                      <div class="min-w-[1.75rem] text-center font-mono">
+                        <span data-bond-current class="text-base font-bold leading-none text-ink"><%= bond.value %></span>
+                      </div>
+
+                      <% if can_manage %>
+                        <%= button_to "+", character_bond_value_path(@character, bond),
+                              method: :patch,
+                              params: { delta: 1 },
+                              disabled: bond.value >= bond.value_max,
+                              title: "Increase value",
+                              "aria-label": "Increase value for #{bond.description}",
+                              class: "btn btn-secondary btn-stepper" %>
+                      <% end %>
+                    </div>
+
+                    <div class="mt-1 font-mono text-[11px] uppercase tracking-wider text-ink-muted">
+                      <span data-bond-max>Max <%= bond.value_max %></span>
+                    </div>
+                  </div>
+                </li>
               <% end %>
             </ul>
           <% else %>

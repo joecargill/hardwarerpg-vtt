@@ -83,11 +83,6 @@ class DemoSandbox
       character_traits_attributes: [
         { value: "Former Onizuka dockside security with a faded badge tattoo on his forearm.", position: 0 },
         { value: "Cracks his knuckles whenever a negotiation starts going sideways.", position: 1 }
-      ],
-      character_bonds_attributes: [
-        { description: "Pulled Naomi Sato out of a blown data-vault raid and still watches her back when she jacks in.", position: 0 },
-        { description: "Owes back-alley ripperdoc Dr. Chen 800 Creds for his Subdermal Armor maintenance.", position: 1 },
-        { description: "Distrusts Elena Vance's quiet exits, though she has never left him pinned down.", position: 2 }
       ]
     )
 
@@ -106,11 +101,6 @@ class DemoSandbox
       character_traits_attributes: [
         { value: "Taps packet-timing rhythms against her Cyberdeck casing when thinking.", position: 0 },
         { value: "Keeps her late sister's encrypted data-locket tucked inside her collar.", position: 1 }
-      ],
-      character_bonds_attributes: [
-        { description: "Hunting the Kuang Systems security chief who burned her sister's neural rig.", position: 0 },
-        { description: "Trusts Tomasz Kowalski to hold a doorway long enough for her to pull the payload.", position: 1 },
-        { description: "Trades black-market ICE breakers with an anonymous broker known only as Vesper.", position: 2 }
       ]
     )
 
@@ -128,16 +118,19 @@ class DemoSandbox
       character_traits_attributes: [
         { value: "Counts exits and rooftop sightlines before sitting down in any room.", position: 0 },
         { value: "Carries a fresh gunshot scar from a botched extraction in Sector 4.", position: 1 }
-      ],
-      character_bonds_attributes: [
-        { description: "Hiding a corporate extraction dossier that could sink her former DefTech handler.", position: 0 },
-        { description: "Uses Naomi Sato's scrubbed identities to stay off orbital transit watchlists.", position: 1 },
-        { description: "Owes Fixer Rook one unasked-for favor for the safe house in the lower sprawl.", position: 2 }
       ]
     )
 
     heavy.installed_cyberware.add_catalog_item!("subdermal-armor")
     heavy.installed_cyberware.add_catalog_item!("pain-editor")
+    heavy.installed_cyberware.items.reset
+    [
+      "Pulled Naomi Sato out of a blown data-vault raid and still watches her back when she jacks in.",
+      "Owes back-alley ripperdoc Dr. Chen 800 Creds for his Subdermal Armor maintenance.",
+      "Distrusts Elena Vance's quiet exits, though she has never left him pinned down."
+    ].each_with_index do |description, position|
+      heavy.character_bonds.create!(description: description, position: position)
+    end
 
     heavy.pack.add_catalog_item!("onizuka-antibody-combat-shotgun", slot_position: 0)
     heavy.pack.add_catalog_item!("combat-jacket", slot_position: 2, equipped: true)
@@ -156,6 +149,14 @@ class DemoSandbox
 
     hacker.installed_cyberware.add_catalog_item!("self-ice")
     hacker.installed_cyberware.add_catalog_item!("cybereyes")
+    hacker.installed_cyberware.items.reset
+    [
+      "Hunting the Kuang Systems security chief who burned her sister's neural rig.",
+      "Trusts Tomasz Kowalski to hold a doorway long enough for her to pull the payload.",
+      "Trades black-market ICE breakers with an anonymous broker known only as Vesper."
+    ].each_with_index do |description, position|
+      hacker.character_bonds.create!(description: description, position: position)
+    end
 
     hacker.pack.add_catalog_item!("kuang-mk1-cyberdeck", slot_position: 0, equipped: true)
     hacker.pack.add_catalog_item!("optic-reset", slot_position: 1)
@@ -170,6 +171,14 @@ class DemoSandbox
 
     infiltrator.installed_cyberware.add_catalog_item!("smartlink")
     infiltrator.installed_cyberware.add_catalog_item!("reinforced-tendons")
+    infiltrator.installed_cyberware.items.reset
+    [
+      "Hiding a corporate extraction dossier that could sink her former DefTech handler.",
+      "Uses Naomi Sato's scrubbed identities to stay off orbital transit watchlists.",
+      "Owes Fixer Rook one unasked-for favor for the safe house in the lower sprawl."
+    ].each_with_index do |description, position|
+      infiltrator.character_bonds.create!(description: description, position: position)
+    end
 
     infiltrator.pack.add_catalog_item!("deftech-r7-intercess-sniper-rifle", slot_position: 0)
     infiltrator.pack.add_catalog_item!("aegis-vector-smart-pistol", slot_position: 2)

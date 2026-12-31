@@ -26,6 +26,7 @@ class SeedsTest < ActiveSupport::TestCase
       assert_equal 2, character.character_traits.count
       assert character.character_traits.all? { |t| t.label == CharacterTrait::DEFAULT_LABEL }
       assert_equal expected_bond_count, character.character_bonds.count
+      assert character.character_bonds.all? { |b| b.value == character.max_stat("control") && b.value_max == character.max_stat("control") }
     end
 
     [ "Tomasz Kowalski", "Naomi Sato", "Elena Vance" ].each do |name|
@@ -39,6 +40,7 @@ class SeedsTest < ActiveSupport::TestCase
       end
       assert_equal demo.custom_trait_list_items, seeded.custom_trait_list_items
       assert_equal demo.bond_list_items, seeded.bond_list_items
+      assert_equal demo.character_bonds.pluck(:value, :value_max), seeded.character_bonds.pluck(:value, :value_max)
     end
   end
 

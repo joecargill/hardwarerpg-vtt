@@ -39,6 +39,9 @@ Rails.application.routes.draw do
     resource :notes, only: %i[ edit update ], module: :characters
     resource :traits, only: %i[ edit update ], module: :characters
     resource :bonds, only: %i[ edit update ], module: :characters
+    resources :bonds, only: [], module: :characters do
+      resource :value, only: :update, controller: :bond_values
+    end
   end
 
   resources :containers, only: [] do
