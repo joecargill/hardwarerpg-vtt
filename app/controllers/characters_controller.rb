@@ -109,7 +109,7 @@ class CharactersController < ApplicationController
         *PROFILE_ATTRIBUTES,
         :gold,
         character_traits_attributes: %i[ id value position _destroy ],
-        character_bonds_attributes: %i[ id description position _destroy ]
+        character_bonds_attributes: %i[ id name description position _destroy ]
       )
     end
 

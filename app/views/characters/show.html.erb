@@ -88,7 +88,6 @@
 
   <% can_manage = @character.manageable_by?(Current.user) %>
   <% custom_trait_items = @character.custom_trait_list_items %>
-  <% bond_items = @character.bond_list_items %>
   <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
     <section id="<%= dom_id(@character, :traits) %>" aria-label="Traits" data-controller="scroll-fade" class="panel-module flex flex-col">
       <header class="shrink-0">
@@ -159,10 +158,23 @@
         <div data-scroll-fade-target="content"
              data-action="scroll->scroll-fade#sync"
              class="scroll-fade overflow-panel-content max-h-72 overflow-y-hidden px-3 py-3 sm:p-4 lg:overflow-y-auto lg:overscroll-contain">
-          <% if bond_items.any? %>
-            <ul class="space-y-2">
-              <% bond_items.each do |entry| %>
-                <li class="text-sm text-ink"><%= entry %></li>
+          <% if @character.character_bonds.any? %>
+            <ul class="divide-y divide-line">
+              <% @character.character_bonds.each do |bond| %>
+                <li id="<%= dom_id(bond) %>" class="py-1.5 first:pt-0 last:pb-0">
+                  <%= link_to character_bond_path(@character, bond),
+                        data: { turbo_frame: "item_editor_frame" },
+                        class: "flex items-center justify-between gap-3 px-1.5 py-1 -mx-1.5 transition-colors hover:bg-control-hover" do %>
+                    <div class="min-w-0 flex-1">
+                      <p data-bond-name class="truncate text-sm font-bold leading-snug text-ink"><%= bond.name %></p>
+                      <% if bond.description.present? %>
+                        <p data-bond-description class="truncate text-xs leading-snug text-ink-muted"><%= bond.description %></p>
+                      <% end %>
+                    </div>
+
+                    <span data-bond-current class="shrink-0 font-mono text-sm font-bold tabular-nums text-ink"><%= bond.value %></span>
+                  <% end %>
+                </li>
               <% end %>
             </ul>
           <% else %>

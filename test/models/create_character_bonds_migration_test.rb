@@ -1,5 +1,6 @@
 require "test_helper"
 require Rails.root.join("db/migrate/20261223155000_create_character_bonds")
+require Rails.root.join("db/migrate/20261231130000_add_name_and_values_to_character_bonds")
 
 class CreateCharacterBondsMigrationTest < ActiveSupport::TestCase
   test "up splits multi-line characters.bond into ordered character_bonds and down restores it" do
@@ -31,6 +32,9 @@ class CreateCharacterBondsMigrationTest < ActiveSupport::TestCase
   ensure
     unless CharacterBond.table_exists?
       migration.suppress_messages { migration.up }
+    end
+    unless CharacterBond.column_names.include?("value")
+      AddNameAndValuesToCharacterBonds.new.suppress_messages { AddNameAndValuesToCharacterBonds.new.up }
     end
     Character.reset_column_information
     CharacterBond.reset_column_information

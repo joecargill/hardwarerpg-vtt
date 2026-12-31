@@ -2,7 +2,11 @@ class Characters::BondsController < ApplicationController
   include PartyAuthorization
 
   before_action :set_character
-  before_action :require_character_manager
+  before_action :require_character_manager, except: :show
+
+  def show
+    @bond = @character.character_bonds.find(params[:id])
+  end
 
   def edit
   end
@@ -18,7 +22,7 @@ class Characters::BondsController < ApplicationController
   private
     def bonds_params
       params.fetch(:character, {}).permit(
-        character_bonds_attributes: %i[ id description position _destroy ]
+        character_bonds_attributes: %i[ id name description position _destroy ]
       )
     end
 end

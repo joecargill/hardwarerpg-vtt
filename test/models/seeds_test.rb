@@ -26,6 +26,7 @@ class SeedsTest < ActiveSupport::TestCase
       assert_equal 2, character.character_traits.count
       assert character.character_traits.all? { |t| t.label == CharacterTrait::DEFAULT_LABEL }
       assert_equal expected_bond_count, character.character_bonds.count
+      assert character.character_bonds.all? { |b| b.value == character.max_stat("control") && b.value_max == character.max_stat("control") }
     end
 
     [ "Tomasz Kowalski", "Naomi Sato", "Elena Vance" ].each do |name|
@@ -39,6 +40,8 @@ class SeedsTest < ActiveSupport::TestCase
       end
       assert_equal demo.custom_trait_list_items, seeded.custom_trait_list_items
       assert_equal demo.bond_list_items, seeded.bond_list_items
+      assert_equal demo.character_bonds.pluck(:name, :description, :value, :value_max),
+                   seeded.character_bonds.pluck(:name, :description, :value, :value_max)
     end
   end
 
@@ -63,7 +66,7 @@ class SeedsTest < ActiveSupport::TestCase
     naomi.character_traits.destroy_all
     naomi.character_bonds.destroy_all
     naomi.character_traits.create!(value: "Manual custom trait", position: 0)
-    naomi.character_bonds.create!(description: "Manual custom bond", position: 0)
+    naomi.character_bonds.create!(name: "Manual Bond", description: "Manual custom bond", position: 0)
 
     Rails.application.load_seed
 
@@ -73,6 +76,6 @@ class SeedsTest < ActiveSupport::TestCase
     assert_equal 2, delgado.character_bonds.count
 
     assert_equal [ "Manual custom trait." ], naomi.reload.custom_trait_list_items
-    assert_equal [ "Manual custom bond." ], naomi.bond_list_items
+    assert_equal [ "Manual Bond" ], naomi.bond_list_items
   end
 end

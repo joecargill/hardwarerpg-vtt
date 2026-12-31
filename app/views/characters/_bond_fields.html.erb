@@ -4,21 +4,33 @@
      class="<%= 'hidden' if f.object.marked_for_destruction? %>">
   <%= f.hidden_field :id if f.object.persisted? %>
   <%= f.hidden_field :_destroy, value: f.object.marked_for_destruction? ? "1" : "0" %>
-  <div class="flex items-stretch gap-2">
-    <div class="min-w-0 flex-1">
-      <%= f.label :description, "Bond", class: "sr-only" %>
-      <%= f.text_field :description,
-            maxlength: 300,
-            placeholder: "e.g. Owes a favor to Fixer Rook...",
-            aria: { label: "Bond description" },
-            class: "field-input" %>
+  <div class="space-y-1.5 border-b border-line pb-3">
+    <div class="flex items-stretch gap-2">
+      <div class="min-w-0 flex-1">
+        <%= f.label :name, "Bond", class: "sr-only" %>
+        <%= f.text_field :name,
+              maxlength: 120,
+              placeholder: "e.g. Fixer Rook, Naomi Sato...",
+              aria: { label: "Bond name" },
+              class: "field-input" %>
+      </div>
+      <button type="button"
+              data-action="click->nested-fields#remove"
+              aria-label="Remove bond"
+              title="Remove bond"
+              class="btn btn-danger-soft btn-sm shrink-0 px-2.5">
+        <%= trash_icon(classes: "h-4 w-4") %>
+      </button>
     </div>
-    <button type="button"
-            data-action="click->nested-fields#remove"
-            aria-label="Remove bond"
-            title="Remove bond"
-            class="btn btn-danger-soft btn-sm shrink-0 px-2.5">
-      <%= trash_icon(classes: "h-4 w-4") %>
-    </button>
+
+    <div>
+      <%= f.label :description, "Description", class: "sr-only" %>
+      <%= f.text_area :description,
+            rows: 2,
+            maxlength: 300,
+            placeholder: "Optional description...",
+            aria: { label: "Bond description" },
+            class: "field-input text-sm" %>
+    </div>
   </div>
 </div>

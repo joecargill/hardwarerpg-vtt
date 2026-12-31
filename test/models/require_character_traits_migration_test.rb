@@ -32,8 +32,11 @@ class RequireCharacterTraitsAndNormalizePunctuationTest < ActiveSupport::TestCas
       )
       bond = RequireCharacterTraitsAndNormalizePunctuation::MigrationCharacterBond.create!(
         character_id: bram.id,
+        name: "Fixer Rook",
         description: "  Owes Fixer Rook  ",
-        position: 0
+        position: 0,
+        value: 9,
+        value_max: 9
       )
 
       migration.up

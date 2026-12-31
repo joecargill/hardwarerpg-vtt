@@ -17,7 +17,7 @@
     <% end %>
   </div>
 
-  <div data-nested-fields-target="container" class="space-y-2.5">
+  <div data-nested-fields-target="container" class="space-y-3">
     <%= f.fields_for :character_bonds do |bond_fields| %>
       <%= render "characters/bond_fields", f: bond_fields %>
     <% end %>

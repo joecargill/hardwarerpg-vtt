@@ -99,11 +99,11 @@ class CharacterProfileTest < ActiveSupport::TestCase
     bram = characters(:bram)
     bram.character_traits.create!(value: "  Orbital Dock 7  ", position: 0)
     bram.character_traits.create!(value: "  Already punctuated.  ", position: 1)
-    bram.character_bonds.create!(description: "  Protects Lyra  ", position: 1)
-    bram.character_bonds.create!(description: "  Owes Fixer Rook.  ", position: 0)
+    bram.character_bonds.create!(name: "Lyra", description: "  Protects Lyra  ", position: 1)
+    bram.character_bonds.create!(name: "Fixer Rook", description: "  Owes Fixer Rook.  ", position: 0)
 
     assert_equal [ "Orbital Dock 7.", "Already punctuated." ], bram.custom_trait_list_items
-    assert_equal [ "Owes Fixer Rook.", "Protects Lyra." ], bram.bond_list_items
+    assert_equal [ "Fixer Rook", "Lyra" ], bram.bond_list_items
   end
 
   test "base attributes enforce 3d6 bounds (3..18) while *_max remains independent" do
@@ -244,7 +244,7 @@ class CharacterProfileTest < ActiveSupport::TestCase
     assert_operator party.reload.updated_at, :>, party_updated_before_destroy
   end
 
-  test "character_bonds validate description, touch character and party, and reject blank nested rows" do
+  test "character_bonds normalize name as-is and optional description with trailing period, touch character and party, and reject blank rows" do
     bram = characters(:bram)
     party = bram.party
     original_party_updated_at = party.updated_at
@@ -252,21 +252,84 @@ class CharacterProfileTest < ActiveSupport::TestCase
     travel 1.minute do
       bram.update!(
         character_bonds_attributes: [
-          { description: "   " },
-          { description: "  Debtor to Syndicate  ", position: 0 }
+          { name: "   ", description: "   " },
+          { name: "  Syndicate  ", description: "  Debtor to Syndicate  ", position: 0 },
+          { name: "  Sister  ", description: "   ", position: 1 }
         ]
       )
     end
 
-    assert_equal [ "Debtor to Syndicate." ], bram.character_bonds.reload.map(&:description)
+    bonds = bram.character_bonds.reload.to_a
+    assert_equal [ "Syndicate", "Sister" ], bonds.map(&:name)
+    assert_equal [ "Debtor to Syndicate.", nil ], bonds.map(&:description)
     assert_operator party.reload.updated_at, :>, original_party_updated_at
 
-    too_long = bram.character_bonds.build(description: "a" * 301)
-    assert_not too_long.valid?
-    assert_includes too_long.errors[:description], "is too long (maximum is 300 characters)"
+    too_long_desc = bram.character_bonds.build(name: "Rook", description: "a" * 301)
+    assert_not too_long_desc.valid?
+    assert_includes too_long_desc.errors[:description], "is too long (maximum is 300 characters)"
 
-    blank = bram.character_bonds.build(description: "   ")
-    assert_not blank.valid?
-    assert_includes blank.errors[:description], "can't be blank"
+    too_long_name = bram.character_bonds.build(name: "a" * 121)
+    assert_not too_long_name.valid?
+    assert_includes too_long_name.errors[:name], "is too long (maximum is 120 characters)"
+
+    blank_name = bram.character_bonds.build(name: "   ", description: "Some detail")
+    assert_not blank_name.valid?
+    assert_includes blank_name.errors[:name], "can't be blank"
+  end
+
+  test "character_bonds initialize value and value_max to effective Max CTL, clamp adjust!, validate bounds, and preserve values on edit" do
+    bram = characters(:bram) # control_base 9, control_max 9
+    party = bram.party
+    bram.installed_cyberware.add_catalog_item!("cybereyes")
+    bram.installed_cyberware.items.reset
+    assert_equal 8, bram.max_stat("control")
+
+    bond = bram.character_bonds.create!(name: "Fixer Rook", description: "Owes Fixer Rook", position: 0)
+    assert_equal 8, bond.value
+    assert_equal 8, bond.value_max
+
+    original_party_updated_at = party.reload.updated_at
+    travel 2.seconds do
+      bond.adjust!(-3)
+    end
+    assert_equal 5, bond.reload.value
+    assert_equal 8, bond.value_max
+    assert_operator party.reload.updated_at, :>, original_party_updated_at
+
+    bond.adjust!(-99)
+    assert_equal 0, bond.reload.value
+
+    bond.adjust!(99)
+    assert_equal 8, bond.reload.value
+
+    bond.value = 9
+    assert_not bond.valid?
+    assert_includes bond.errors[:value], "cannot exceed max (8)"
+
+    bond.value = -1
+    assert_not bond.valid?
+
+    # Installing another implant lowers Max CTL to 7, but existing bond retains its initialized ceiling and current value
+    bram.installed_cyberware.add_catalog_item!("smartlink")
+    bram.installed_cyberware.items.reset
+    assert_equal 7, bram.max_stat("control")
+
+    bond.reload
+    bond.update!(name: "Fixer Rook", description: "Owes Fixer Rook a big favor")
+    assert_equal 8, bond.reload.value
+    assert_equal 8, bond.value_max
+
+    # A new bond created at Max CTL 0 initializes to 0 / Max 0
+    bram.update_profile(control_base: 3)
+    bram.update!(control: 1)
+    assert_equal 1, bram.max_stat("control")
+    bram.installed_cyberware.add_catalog_item!("self-ice")
+    bram.installed_cyberware.items.reset
+    assert_equal 0, bram.max_stat("control")
+
+    zero_bond = bram.character_bonds.create!(name: "Burned contact", position: 1)
+    assert_equal 0, zero_bond.value
+    assert_equal 0, zero_bond.value_max
+    assert_nil zero_bond.description
   end
 end

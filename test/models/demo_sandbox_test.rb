@@ -65,7 +65,9 @@ class DemoSandboxTest < ActiveSupport::TestCase
 
       assert_equal 3, character.character_bonds.count
       assert_equal 3, character.bond_list_items.size
-      assert character.bond_list_items.all? { |item| item.end_with?(".") }
+      assert character.character_bonds.all? { |b| b.name.present? && b.description.to_s.end_with?(".") }
+      expected_ctl = character.max_stat("control")
+      assert character.character_bonds.all? { |b| b.value == expected_ctl && b.value_max == expected_ctl }
     end
   end
 
