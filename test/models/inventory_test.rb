@@ -124,15 +124,30 @@ class InventoryTest < ActiveSupport::TestCase
     assert_equal 0, bow.slot_position
   end
 
-  test "moving slotted item to character petty zone clears slot_position" do
-    chalk = @bram.pack.add_item!(name: "Chalk", slot_position: 2)
+  test "moving slotted item to petty via move_to! is disallowed and moving petty item into slot via move_to! is disallowed" do
+    chalk = @bram.pack.add_item!(name: "Chalk", slot_position: 2, item_category: "gear")
+    blade = @bram.pack.add_item!(name: "Blade", slot_position: 3, item_category: "weapon", die_sides: 6)
+    coin = @bram.pack.add_item!(name: "Coin", petty: true, item_category: "gear")
 
-    chalk.move_to!(target_container: @lyra.pack, petty: true)
+    assert_raises(ActiveRecord::RecordInvalid) do
+      chalk.move_to!(target_container: @lyra.pack, petty: true)
+    end
+    assert_equal @bram.pack, chalk.reload.container
+    assert_equal 2, chalk.slot_position
+    assert_not chalk.petty?
 
-    assert_equal @lyra.pack, chalk.reload.container
-    assert chalk.petty?
-    assert_nil chalk.slot_position
-    assert_equal 0, @bram.occupied_slot_count
+    assert_raises(ActiveRecord::RecordInvalid) do
+      blade.move_to!(target_container: @bram.pack, petty: true)
+    end
+    assert_equal 3, blade.reload.slot_position
+    assert_not blade.petty?
+
+    assert_raises(ActiveRecord::RecordInvalid) do
+      coin.move_to!(target_container: @lyra.pack, slot_position: 1)
+    end
+    assert_equal @bram.pack, coin.reload.container
+    assert coin.petty?
+    assert_nil coin.slot_position
   end
 
   test "trashing and restoring items" do
@@ -595,7 +610,7 @@ class InventoryTest < ActiveSupport::TestCase
     assert_equal "d4", dual_pistols.die_label
   end
 
-  test "fixed item tags are validated, preserved on partial edits, and stripped when moved to petty" do
+  test "fixed item tags are validated, preserved on partial edits, and stripped when toggled to petty in update_details!" do
     rifle = @bram.pack.add_item!(
       name: "Pulse Rifle",
       slot_position: 0,
@@ -614,18 +629,21 @@ class InventoryTest < ActiveSupport::TestCase
     assert_equal %w[ blast slow ], rifle.reload.tag_names
 
     gear_with_tags = @bram.pack.add_item!(name: "Toolkit", slot_position: 4, item_category: "gear", tag_names: %w[ slow ])
-    gear_with_tags.move_to!(target_container: @bram.pack, petty: true)
+    assert_raises(ActiveRecord::RecordInvalid) do
+      gear_with_tags.move_to!(target_container: @bram.pack, petty: true)
+    end
+    assert_not gear_with_tags.reload.petty?
+    assert_equal %w[ slow ], gear_with_tags.tag_names
+    assert_equal 4, gear_with_tags.slot_position
+
+    gear_with_tags.update_details!(name: "Toolkit", petty: true)
     assert gear_with_tags.reload.petty?
     assert_equal [], gear_with_tags.tag_names
+    assert_nil gear_with_tags.slot_position
 
     assert_raises(ActiveRecord::RecordInvalid) do
       rifle.move_to!(target_container: @bram.pack, petty: true)
     end
-
-    grenade = @bram.pack.add_item!(name: "Grenade", slot_position: 2, item_category: "gear", tag_names: [ "blast" ])
-    gear_with_tags.move_to!(target_container: @bram.pack, slot_position: 2)
-    assert grenade.reload.petty?
-    assert_equal [], grenade.tag_names
 
     assert_raises(ActiveRecord::RecordInvalid) do
       @bram.pack.add_item!(name: "Custom", slot_position: 5, tag_names: [ "cursed" ])

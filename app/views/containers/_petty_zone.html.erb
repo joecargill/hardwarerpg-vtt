@@ -1,8 +1,6 @@
 <%# locals: (container:, manageable: nil) %>
 <% can_manage = manageable.nil? ? container.manageable_by?(Current.user) : manageable %>
-<div class="panel-footer mt-auto transition-all"
-     data-drop-kind="petty"
-     data-container-id="<%= container.id %>">
+<div class="panel-footer mt-auto">
   <div class="mb-2 flex items-center justify-between gap-2">
     <span class="field-label">Petty Items</span>
   </div>

@@ -48,8 +48,6 @@ module Item::Movable
       raise ActiveRecord::RecordInvalid, self
     end
 
-    is_petty = petty.nil? ? (slot_position.blank? && petty? && target_container.supports_petty?) : (ActiveModel::Type::Boolean.new.cast(petty) == true)
-
     if pack_bound?
       errors.add(:base, "#{entry_label} cannot be moved")
       raise ActiveRecord::RecordInvalid, self
@@ -60,7 +58,19 @@ module Item::Movable
       raise ActiveRecord::RecordInvalid, self
     end
 
-    if is_petty
+    requested_petty = petty.nil? ? nil : (ActiveModel::Type::Boolean.new.cast(petty) == true)
+
+    if requested_petty && !petty?
+      errors.add(:base, "Mark an item as Petty in the item editor to move it to Petty Items")
+      raise ActiveRecord::RecordInvalid, self
+    end
+
+    if petty? && (slot_position.present? || requested_petty == false)
+      errors.add(:base, "Edit a petty item to move it into an inventory slot")
+      raise ActiveRecord::RecordInvalid, self
+    end
+
+    if petty?
       move_to_petty!(target_container)
     else
       move_to_slot!(target_container, slot_position)
@@ -91,8 +101,6 @@ module Item::Movable
           container: target_container,
           slot_position: nil,
           petty: true,
-          bulky: false,
-          tag_names: [],
           trashed_at: nil,
           trashed_from_label: nil
         )
@@ -227,15 +235,9 @@ module Item::Movable
 
       source_container = container
       source_slot = slot_position
-      source_petty = petty
 
       if source_container.character_cyberware? && !occupant.cyberware?
         errors.add(:base, "Only Cyberware items can be placed in Installed Cyberware")
-        raise ActiveRecord::RecordInvalid, self
-      end
-
-      if source_petty && !Item::PETTY_CATEGORIES.include?(occupant.item_category)
-        errors.add(:base, "Only Gear and Consumable items can be moved into Petty items")
         raise ActiveRecord::RecordInvalid, self
       end
 
@@ -244,7 +246,7 @@ module Item::Movable
         raise ActiveRecord::RecordInvalid, self
       end
 
-      unless source_petty || source_container.has_space_for?(occupant.slot_size, excluding: [ self, occupant ])
+      unless source_container.has_space_for?(occupant.slot_size, excluding: [ self, occupant ])
         add_container_space_error(source_container, "Not enough space in #{source_container.display_label} to swap with a bulky item")
         raise ActiveRecord::RecordInvalid, self
       end
@@ -255,16 +257,12 @@ module Item::Movable
       occupant.update_columns(slot_position: nil)
 
       begin
-        if source_petty
-          occupant.update!(container: source_container, slot_position: nil, petty: true, bulky: false, tag_names: [])
+        occupant_slot = if occupant.bulky?
+          source_container.resolve_bulky_slot!(desired_slot: source_slot, excluding: [ self, occupant ])
         else
-          occupant_slot = if occupant.bulky?
-            source_container.resolve_bulky_slot!(desired_slot: source_slot, excluding: [ self, occupant ])
-          else
-            source_slot
-          end
-          occupant.update!(container: source_container, slot_position: occupant_slot, petty: false)
+          source_slot
         end
+        occupant.update!(container: source_container, slot_position: occupant_slot, petty: false)
 
         self_slot = if needed_size == 2
           target_container.resolve_bulky_slot!(desired_slot: requested_slot, excluding: self)
