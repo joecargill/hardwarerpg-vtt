@@ -95,11 +95,11 @@
         <%= button_to character_condition_path(@character, @condition),
               method: :delete,
               form: { class: "block w-full" },
-              title: "Delete #{@condition.display_name}",
-              "aria-label": "Delete #{@condition.display_name}",
+              title: "Remove #{@condition.display_name}",
+              "aria-label": "Remove #{@condition.display_name}",
               class: "btn btn-danger-monochrome btn-md w-full" do %>
           <%= trash_icon(classes: "h-4 w-4") %>
-          <span>Delete</span>
+          <span>Remove</span>
         <% end %>
       </footer>
     <% end %>

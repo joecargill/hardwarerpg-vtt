@@ -233,7 +233,7 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     get edit_party_container_path(@party, armored_van), headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_response :success
     assert_select "h2", text: "Edit Container"
-    assert_select "form[action='#{party_container_path(@party, armored_van)}'][data-turbo-confirm] button", text: "Delete Container"
+    assert_select "form[action='#{party_container_path(@party, armored_van)}'][data-turbo-confirm] button", text: "Remove Container"
 
     # Shrinking capacity below occupied count fails cleanly
     patch party_container_path(@party, armored_van), params: { container: { name: "Small Van", capacity: 0 } }, headers: { "Turbo-Frame" => "item_editor_frame" }
@@ -510,7 +510,7 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     get character_condition_path(@bram, wound), headers: { "Turbo-Frame" => "item_editor_frame" }
     assert_response :success
     assert_select "header button[aria-label='Close']"
-    assert_select "footer form[action='#{character_condition_path(@bram, wound)}'] button[aria-label='Delete #{wound.display_name}']"
+    assert_select "footer form[action='#{character_condition_path(@bram, wound)}'] button[aria-label='Remove #{wound.display_name}']", text: /Remove/
 
     assert_difference -> { @bram.pack.items.active.conditions.count }, -2 do
       delete character_condition_path(@bram, wound)
@@ -579,7 +579,7 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "turbo-frame#item_editor_frame" do
       assert_select "h2", text: "Wound (1)"
-      assert_select "form[action='#{character_condition_path(@bram, wound)}'] button[aria-label='Delete #{wound.display_name}'] svg"
+      assert_select "form[action='#{character_condition_path(@bram, wound)}'] button[aria-label='Remove #{wound.display_name}'] svg"
       assert_select "button[aria-label='Close']"
       assert_select "button[aria-label='Decrease #{wound.condition_label}']", count: 0
       assert_select "button[aria-label='Increase #{wound.condition_label}']", count: 0
@@ -742,7 +742,7 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
         assert_select "button[aria-label='Close']"
       end
       assert_select "footer" do
-        assert_select "form[action='#{item_trashing_path(armor)}'] button[aria-label='Delete #{armor.name}'] svg"
+        assert_select "form[action='#{item_trashing_path(armor)}'] button[aria-label='Remove #{armor.name}'] svg"
         assert_select "a[href='#{edit_item_move_path(armor)}'][data-turbo-frame='item_editor_frame'][aria-label='Move #{armor.name}'] svg"
         assert_select "a[href='#{edit_item_path(armor)}'][data-turbo-frame='item_editor_frame'][aria-label='Edit #{armor.name}'] svg"
       end
@@ -1112,7 +1112,7 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
           assert_select "button.item-move-handle[data-action='click->inventory-move#startMoveFromHandle'][aria-label='Move #{item.name}'] svg"
         end
         assert_select "[data-controller='swipe-delete'].swipe-reveal" do
-          assert_select "form[action='#{item_trashing_path(item)}'] button[data-swipe-delete-target='deleteButton'][aria-label='Confirm delete #{item.name}'] svg"
+          assert_select "form[action='#{item_trashing_path(item)}'] button[data-swipe-delete-target='deleteButton'][aria-label='Confirm remove #{item.name}'] svg"
         end
       end
     end
@@ -1122,7 +1122,7 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
         assert_select "button.item-move-handle", count: 0
       end
       assert_select "[data-controller='swipe-delete'].swipe-reveal" do
-        assert_select "form[action='#{item_trashing_path(coin)}'] button[data-swipe-delete-target='deleteButton'][aria-label='Confirm delete #{coin.name}'] svg"
+        assert_select "form[action='#{item_trashing_path(coin)}'] button[data-swipe-delete-target='deleteButton'][aria-label='Confirm remove #{coin.name}'] svg"
       end
     end
 
@@ -1132,7 +1132,7 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
           assert_select "a[href='#{character_condition_path(@bram, wound)}'][data-turbo-frame='item_editor_frame']", text: wound.display_name
           assert_select "button.item-move-handle", count: 0
         end
-        assert_select "form[action='#{character_condition_path(@bram, wound)}'] button[data-swipe-delete-target='deleteButton'][aria-label='Confirm delete #{wound.display_name}'] svg"
+        assert_select "form[action='#{character_condition_path(@bram, wound)}'] button[data-swipe-delete-target='deleteButton'][aria-label='Confirm remove #{wound.display_name}'] svg"
       end
     end
 

@@ -76,12 +76,12 @@
                           class: "btn btn-primary btn-sm shrink-0" %>
                   <% end %>
 
-                  <%= button_to "Delete",
+                  <%= button_to "Remove",
                         party_character_path(@party, character),
                         method: :delete,
                         form: { class: "inline-flex shrink-0", data: { keep_dialog_open: "true" } },
-                        data: { turbo_confirm: "Delete #{character.name} and their inventory? This cannot be undone." },
-                        "aria-label": "Delete #{character.name}",
+                        data: { turbo_confirm: "Remove #{character.name} and their inventory? This cannot be undone." },
+                        "aria-label": "Remove #{character.name}",
                         class: "btn btn-danger-monochrome btn-sm" %>
                 </div>
               <% end %>

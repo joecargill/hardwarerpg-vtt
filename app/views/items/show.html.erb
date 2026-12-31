@@ -185,11 +185,11 @@
           <%= button_to item_trashing_path(@item),
                 method: :post,
                 form: { class: "block w-full" },
-                title: "Delete #{@item.name}",
-                "aria-label": "Delete #{@item.name}",
+                title: "Remove #{@item.name}",
+                "aria-label": "Remove #{@item.name}",
                 class: "btn btn-danger-monochrome btn-md w-full" do %>
             <%= trash_icon(classes: "h-4 w-4") %>
-            <span>Delete</span>
+            <span>Remove</span>
           <% end %>
 
           <%= link_to edit_item_path(@item),

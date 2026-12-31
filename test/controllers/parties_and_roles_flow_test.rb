@@ -396,7 +396,7 @@ class PartiesAndRolesFlowTest < ActionDispatch::IntegrationTest
       assert_select "p", text: "Unassigned", count: 0
       assert_select "form[action='#{character_assignment_path(@pip)}']", count: 0
       assert_select "form[action='#{party_character_path(@iron_lanterns, @pip)}']" do
-        assert_select "button.btn-danger-monochrome.btn-sm[data-turbo-confirm*='This cannot be undone.']"
+        assert_select "button.btn-danger-monochrome.btn-sm[aria-label='Remove #{@pip.name}'][data-turbo-confirm*='This cannot be undone.']", text: "Remove"
       end
       assert_select "form[action='#{party_membership_path(@iron_lanterns, bob_membership)}'] button.btn-danger-monochrome.btn-sm"
       assert_select "section:has(> h3.field-label:contains('Game Master'))" do
