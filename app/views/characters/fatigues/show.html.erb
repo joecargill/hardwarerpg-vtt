@@ -36,11 +36,11 @@
         <%= button_to character_fatigue_path(@character, @fatigue),
               method: :delete,
               form: { class: "block w-full" },
-              title: "Delete Fatigue",
-              "aria-label": "Delete Fatigue",
+              title: "Remove Fatigue",
+              "aria-label": "Remove Fatigue",
               class: "btn btn-danger-monochrome btn-md w-full" do %>
           <%= trash_icon(classes: "h-4 w-4") %>
-          <span>Delete</span>
+          <span>Remove</span>
         <% end %>
       </footer>
     <% end %>

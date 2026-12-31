@@ -61,7 +61,7 @@ module Character::Stats
     end
 
     def roll_profile
-      roll_stats.merge(gold: roll_creds, age: roll_age, **roll_traits)
+      roll_stats.merge(gold: roll_creds, age: roll_age, background: roll_background, **roll_traits)
     end
   end
 

@@ -22,6 +22,7 @@ class FatigueAndRestFlowTest < ActionDispatch::IntegrationTest
     get character_fatigue_path(@bram, fatigue)
     assert_response :success
     assert_select "h2", "Fatigue"
+    assert_select "footer form[action='#{character_fatigue_path(@bram, fatigue)}'] button[aria-label='Remove Fatigue']", text: /Remove/
 
     assert_difference -> { @bram.pack.items.active.fatigues.count }, -1 do
       delete character_fatigue_path(@bram, fatigue)

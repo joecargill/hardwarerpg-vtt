@@ -1,9 +1,17 @@
-// Dice-rolling controls for character creation (3d6 attributes, 1d6 stamina, creds, age, traits).
+// Dice-rolling controls for character creation and editing (background, 3d6 attributes, 1d6 stamina, creds, age, traits).
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["field", "announcement"]
-  static values = { traitTables: Object }
+  static targets = ["field", "announcement", "backgroundSelect", "backgroundDescription", "backgroundDescriptionWrapper"]
+  static values = { traitTables: Object, backgrounds: Object }
+
+  connect() {
+    this.#syncBackgroundDescription()
+  }
+
+  syncBackgroundDescription() {
+    this.#syncBackgroundDescription()
+  }
 
   rollField(event) {
     event.preventDefault()
@@ -16,7 +24,14 @@ export default class extends Controller {
 
     input.value = String(value)
     input.dispatchEvent(new Event("input", { bubbles: true }))
-    this.#announce(`Rolled ${fieldLabel || fieldKey}: ${value}`)
+    if (input.tagName === "SELECT") {
+      input.dispatchEvent(new Event("change", { bubbles: true }))
+    }
+
+    const displayValue = input.tagName === "SELECT"
+      ? (input.selectedOptions?.[0]?.textContent?.trim() || value)
+      : value
+    this.#announce(`Rolled ${fieldLabel || fieldKey}: ${displayValue}`)
   }
 
   rollAll(event) {
@@ -31,9 +46,13 @@ export default class extends Controller {
 
       input.value = String(value)
       input.dispatchEvent(new Event("input", { bubbles: true }))
+      if (input.tagName === "SELECT") {
+        input.dispatchEvent(new Event("change", { bubbles: true }))
+      }
     })
 
-    this.#announce("Rolled all attributes, stamina, creds, age, and traits.")
+    this.#syncBackgroundDescription()
+    this.#announce("Rolled background, attributes, stamina, creds, age, and traits.")
   }
 
   #generateValue(fieldKey, rollKind) {
@@ -50,6 +69,11 @@ export default class extends Controller {
         const table = this.traitTablesValue?.[fieldKey]
         if (!Array.isArray(table) || table.length === 0) return null
         return table[this.#rollDie(table.length) - 1]
+      }
+      case "background": {
+        const keys = Object.keys(this.backgroundsValue || {})
+        if (keys.length === 0) return null
+        return keys[this.#rollDie(keys.length) - 1]
       }
       default:
         return null
@@ -84,5 +108,16 @@ export default class extends Controller {
     if (this.hasAnnouncementTarget) {
       this.announcementTarget.textContent = message
     }
+  }
+
+  #syncBackgroundDescription() {
+    if (!this.hasBackgroundSelectTarget || !this.hasBackgroundDescriptionTarget || !this.hasBackgroundDescriptionWrapperTarget) {
+      return
+    }
+
+    const selectedKey = this.backgroundSelectTarget.value
+    const description = this.backgroundsValue?.[selectedKey] || ""
+    this.backgroundDescriptionTarget.textContent = description
+    this.backgroundDescriptionWrapperTarget.classList.toggle("hidden", description === "")
   }
 }

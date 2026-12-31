@@ -4,8 +4,8 @@
         form_class: "h-full",
         tabindex: -1,
         data: { swipe_delete_target: "deleteButton" },
-        title: "Delete #{name}",
-        "aria-label": "Confirm delete #{name}",
+        title: "Remove #{name}",
+        "aria-label": "Confirm remove #{name}",
         class: "btn btn-danger h-full #{pill ? 'px-3.5 py-1' : 'w-16 px-3 py-2'}" do %>
     <%= trash_icon(classes: pill ? "h-5 w-5" : "h-6 w-6") %>
   <% end %>

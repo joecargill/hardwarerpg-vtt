@@ -54,7 +54,8 @@ class Party < ApplicationRecord
       control_base: nil,
       stamina_max: nil,
       gold: nil,
-      age: nil
+      age: nil,
+      background: nil
     )
   end
 

@@ -64,7 +64,11 @@ class PartiesAndRolesFlowTest < ActionDispatch::IntegrationTest
     sign_in_as(@alice)
     get characters_path
     assert_response :success
-    assert_select "section#list_row_character_#{@bram.id}.panel-module header .panel-module-bar h2.panel-module-title a[href='#{character_path(@bram)}']", text: "Bram"
+    assert_select "section#list_row_character_#{@bram.id}.panel-module header .panel-module-bar" do
+      assert_select "h2.panel-module-title a[href='#{character_path(@bram)}']", text: "Bram"
+      assert_select "[data-character-background].panel-module-meta", text: @bram.background_name
+      assert_select "a[href='#{party_path(@iron_lanterns)}'].panel-module-meta", text: @iron_lanterns.name
+    end
     assert_select "h2 a", text: "Bram"
     assert_select "h2 a", text: "Lyra", count: 0
     assert_select "h2 a", text: "Pip", count: 0
@@ -392,7 +396,7 @@ class PartiesAndRolesFlowTest < ActionDispatch::IntegrationTest
       assert_select "p", text: "Unassigned", count: 0
       assert_select "form[action='#{character_assignment_path(@pip)}']", count: 0
       assert_select "form[action='#{party_character_path(@iron_lanterns, @pip)}']" do
-        assert_select "button.btn-danger-monochrome.btn-sm[data-turbo-confirm*='This cannot be undone.']"
+        assert_select "button.btn-danger-monochrome.btn-sm[aria-label='Remove #{@pip.name}'][data-turbo-confirm*='This cannot be undone.']", text: "Remove"
       end
       assert_select "form[action='#{party_membership_path(@iron_lanterns, bob_membership)}'] button.btn-danger-monochrome.btn-sm"
       assert_select "section:has(> h3.field-label:contains('Game Master'))" do

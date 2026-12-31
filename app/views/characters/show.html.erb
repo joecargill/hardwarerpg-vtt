@@ -30,10 +30,27 @@
             <% end %>
           </div>
 
-          <div class="mt-1">
+          <div id="<%= dom_id(@character, :subtitle) %>" class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm">
+            <details data-controller="popover"
+                     data-action="toggle->popover#toggle"
+                     data-character-background
+                     class="relative">
+              <summary aria-expanded="false"
+                       class="link-subtle inline-flex cursor-pointer items-center font-medium underline decoration-dotted underline-offset-4 list-none [&::-webkit-details-marker]:hidden">
+                <%= @character.background_name %>
+              </summary>
+              <div data-popover-target="panel"
+                   class="popover-panel absolute left-0 z-20 mt-2 w-72 max-w-[calc(100vw-1rem)] space-y-1">
+                <p class="kicker"><%= @character.background_name %></p>
+                <p class="text-xs leading-relaxed text-ink"><%= @character.background_description %></p>
+              </div>
+            </details>
+
+            <span aria-hidden="true" class="text-ink-subtle">&middot;</span>
+
             <%= link_to @character.party.name,
                   party_path(@character.party),
-                  class: "link-subtle inline-block text-sm font-medium" %>
+                  class: "link-subtle inline-block font-medium" %>
           </div>
         </div>
       </div>

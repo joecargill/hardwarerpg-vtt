@@ -1,0 +1,14 @@
+- key: corpo
+  name: "Corpo"
+  description: "You worked inside the megacorp hierarchy, navigating boardroom politics, private security, and black-budget contracts before stepping into the sprawl."
+  starting_items: []
+
+- key: street_kid
+  name: "Street Kid"
+  description: "Raised in the neon-lit lower blocks, you learned early how to read a crowded alley, cut deals with fixers, and survive when the city turns hostile."
+  starting_items: []
+
+- key: nomad
+  name: "Nomad"
+  description: "You grew up moving along the highways and badlands outside the sprawl, relying on convoy solidarity, scavenged hardware, and mechanical grit."
+  starting_items: []

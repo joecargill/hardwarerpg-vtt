@@ -126,11 +126,11 @@
             method: :delete,
             form: {
               class: "block w-full",
-              data: { turbo_confirm: "Delete #{container.name}? Any items inside will be moved to Trash." }
+              data: { turbo_confirm: "Remove #{container.name}? Any items inside will be moved to Trash." }
             },
             class: "btn btn-danger-monochrome btn-md w-full" do %>
         <%= trash_icon(classes: "h-4 w-4") %>
-        <span>Delete Container</span>
+        <span>Remove Container</span>
       <% end %>
     <% end %>
   </footer>

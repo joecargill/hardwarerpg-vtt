@@ -18,14 +18,32 @@ class Character < ApplicationRecord
   scope :unassigned, -> { where(user_id: nil) }
 
   normalizes :name, with: ->(value) { value.to_s.strip }
+  normalizes :background, with: ->(value) { value.to_s.strip.downcase.presence }
 
   validates :name, presence: true, length: { maximum: 120 }
+  validates :background, presence: true, inclusion: { in: ->(_) { Background.keys }, allow_blank: true }
   validates :notes, length: { maximum: MAX_NOTES_LENGTH }, allow_nil: true
   validate :user_must_be_party_player, if: -> { user_id.present? }
 
   after_create :create_default_containers!
 
   delegate :slotted_items, :petty_items, :slots, :occupied_slot_count, :capacity, to: :pack
+
+  def self.roll_background
+    Background.keys.sample
+  end
+
+  def background_record
+    Background.find(background)
+  end
+
+  def background_name
+    background_record&.name
+  end
+
+  def background_description
+    background_record&.description
+  end
 
   def unassigned?
     user_id.nil?
