@@ -33,9 +33,9 @@ character_details = {
       "Cracks his knuckles whenever a negotiation starts going sideways."
     ],
     bonds: [
-      "Pulled Naomi Sato out of a blown data-vault raid and still watches her back when she jacks in.",
-      "Owes back-alley ripperdoc Dr. Chen 800 Creds for his Subdermal Armor maintenance.",
-      "Distrusts Elena Vance's quiet exits, though she has never left him pinned down."
+      { name: "Naomi Sato", description: "Pulled Naomi Sato out of a blown data-vault raid and still watches her back when she jacks in." },
+      { name: "Dr. Chen", description: "Owes back-alley ripperdoc Dr. Chen 800 Creds for his Subdermal Armor maintenance." },
+      { name: "Elena Vance", description: "Distrusts Elena Vance's quiet exits, though she has never left him pinned down." }
     ]
   },
   "Naomi Sato" => {
@@ -44,9 +44,9 @@ character_details = {
       "Keeps her late sister's encrypted data-locket tucked inside her collar."
     ],
     bonds: [
-      "Hunting the Kuang Systems security chief who burned her sister's neural rig.",
-      "Trusts Tomasz Kowalski to hold a doorway long enough for her to pull the payload.",
-      "Trades black-market ICE breakers with an anonymous broker known only as Vesper."
+      { name: "Kuang Security Chief", description: "Hunting the Kuang Systems security chief who burned her sister's neural rig." },
+      { name: "Tomasz Kowalski", description: "Trusts Tomasz Kowalski to hold a doorway long enough for her to pull the payload." },
+      { name: "Vesper", description: "Trades black-market ICE breakers with an anonymous broker known only as Vesper." }
     ]
   },
   "Elena Vance" => {
@@ -55,9 +55,9 @@ character_details = {
       "Carries a fresh gunshot scar from a botched extraction in Sector 4."
     ],
     bonds: [
-      "Hiding a corporate extraction dossier that could sink her former DefTech handler.",
-      "Uses Naomi Sato's scrubbed identities to stay off orbital transit watchlists.",
-      "Owes Fixer Rook one unasked-for favor for the safe house in the lower sprawl."
+      { name: "DefTech Handler", description: "Hiding a corporate extraction dossier that could sink her former DefTech handler." },
+      { name: "Naomi Sato", description: "Uses Naomi Sato's scrubbed identities to stay off orbital transit watchlists." },
+      { name: "Fixer Rook", description: "Owes Fixer Rook one unasked-for favor for the safe house in the lower sprawl." }
     ]
   },
   "Marcus Delgado" => {
@@ -66,8 +66,8 @@ character_details = {
       "Refuses to sleep with his back to a door since the Orbital Dock 9 lockout."
     ],
     bonds: [
-      "Swore to track down the syndicate lieutenant who stranded his old crew on Dock 9.",
-      "Sends a cut of every haul to his younger brother's clinic in the industrial ring."
+      { name: "Dock 9 Lieutenant", description: "Swore to track down the syndicate lieutenant who stranded his old crew on Dock 9." },
+      { name: "Younger Brother", description: "Sends a cut of every haul to his younger brother's clinic in the industrial ring." }
     ]
   }
 }
@@ -82,8 +82,8 @@ backfill_character_details = ->(character) do
   end
 
   if character.character_bonds.empty?
-    details[:bonds].each_with_index do |description, position|
-      character.character_bonds.create!(description: description, position: position)
+    details[:bonds].each_with_index do |bond, position|
+      character.character_bonds.create!(name: bond[:name], description: bond[:description], position: position)
     end
   end
 end

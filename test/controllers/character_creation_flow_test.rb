@@ -137,8 +137,8 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
           virtue: "Cautious",
           vice: "Nervous",
           character_bonds_attributes: {
-            "0" => { description: "Owes a favor to Fixer Rook." },
-            "1" => { description: "   " }
+            "0" => { name: "Fixer Rook", description: "Owes a favor to Fixer Rook." },
+            "1" => { name: "   ", description: "   " }
           }
         }
       }
@@ -163,7 +163,7 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     assert_equal "nomad", kira.background
     assert_equal "Nomad", kira.background_name
     assert_equal "Lanky", kira.physique
-    assert_equal [ "Owes a favor to Fixer Rook." ], kira.bond_list_items
+    assert_equal [ "Fixer Rook" ], kira.bond_list_items
     assert_equal 0, kira.pack.items.active.count
     assert_equal 0, kira.installed_cyberware.items.active.count
 
@@ -179,12 +179,15 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
       assert_select "p", text: "27 years old. Has a lanky physique, tattooed skin, and braided hair. Face is sharp, speech is precise. Wears frayed clothing. Cautious, but nervous."
       assert_select "p strong", count: 9
     end
+    kira_bond = kira.character_bonds.first!
     assert_select "section#bonds_character_#{kira.id}.panel-module" do
       assert_select "h2.panel-module-title", text: "Bonds"
-      assert_select "ul li", text: /Owes a favor to Fixer Rook\./ do
-        assert_select "p", text: "Owes a favor to Fixer Rook."
+      assert_select "ul li a[href='#{character_bond_path(kira, kira_bond)}'][data-turbo-frame='item_editor_frame']" do
+        assert_select "p[data-bond-name].font-bold.truncate", text: "Fixer Rook"
+        assert_select "p[data-bond-description].truncate", text: "Owes a favor to Fixer Rook."
         assert_select "[data-bond-current]", text: "11"
-        assert_select "[data-bond-max]", text: "Max 11"
+        assert_select "[data-bond-max]", count: 0
+        assert_select "button", count: 0
       end
     end
     assert_select "section#scars_character_#{kira.id}.panel-module" do
@@ -252,14 +255,15 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
           stamina_max: 4,
           gold: 100,
           character_bonds_attributes: {
-            "0" => { description: "Unsaved bond survives error." }
+            "0" => { name: "Unsaved Bond", description: "Unsaved bond survives error." }
           }
         }
       }
     end
 
     assert_response :unprocessable_entity
-    assert_select "input[value='Unsaved bond survives error.']"
+    assert_select "input[value='Unsaved Bond']"
+    assert_select "textarea", text: /Unsaved bond survives error\./
   end
 
   test "Character View shows Edit link only to character owner and GM, and renders trait summary and empty Bonds" do

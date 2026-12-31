@@ -13,25 +13,15 @@
 ActiveRecord::Schema[8.1].define(version: 2026_12_31_130000) do
   create_table "character_bonds", force: :cascade do |t|
     t.integer "character_id", null: false
-    t.string "description", null: false
+    t.string "description"
     t.integer "position", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "name", null: false
     t.integer "value", null: false
     t.integer "value_max", null: false
     t.index ["character_id", "position"], name: "index_character_bonds_on_character_id_and_position"
     t.index ["character_id"], name: "index_character_bonds_on_character_id"
-  end
-
-  create_table "character_recovery_rolls", force: :cascade do |t|
-    t.integer "character_id", null: false
-    t.string "condition_kind", null: false
-    t.integer "severity", null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.integer "character_scar_id"
-    t.index ["character_id"], name: "index_character_recovery_rolls_on_character_id"
-    t.index ["character_scar_id"], name: "index_character_recovery_rolls_on_character_scar_id"
   end
 
   create_table "character_scars", force: :cascade do |t|
@@ -216,8 +206,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_130000) do
   end
 
   add_foreign_key "character_bonds", "characters"
-  add_foreign_key "character_recovery_rolls", "character_scars", on_delete: :nullify
-  add_foreign_key "character_recovery_rolls", "characters"
   add_foreign_key "character_scars", "characters"
   add_foreign_key "character_traits", "characters"
   add_foreign_key "characters", "character_scars", column: "peak_recovered_strain_scar_id", on_delete: :nullify

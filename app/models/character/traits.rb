@@ -61,9 +61,9 @@ module Character::Traits
 
   def bond_list_items
     character_bonds.filter_map do |entry|
-      next if entry.marked_for_destruction? || entry.description.blank?
+      next if entry.marked_for_destruction? || entry.name.blank?
 
-      entry.description
+      entry.name
     end
   end
 
@@ -73,6 +73,6 @@ module Character::Traits
     end
 
     def blank_character_bond?(attributes)
-      attributes["id"].blank? && attributes["description"].blank?
+      attributes["id"].blank? && attributes["name"].blank? && attributes["description"].blank?
     end
 end

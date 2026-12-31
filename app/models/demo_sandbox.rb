@@ -125,11 +125,11 @@ class DemoSandbox
     heavy.installed_cyberware.add_catalog_item!("pain-editor")
     heavy.installed_cyberware.items.reset
     [
-      "Pulled Naomi Sato out of a blown data-vault raid and still watches her back when she jacks in.",
-      "Owes back-alley ripperdoc Dr. Chen 800 Creds for his Subdermal Armor maintenance.",
-      "Distrusts Elena Vance's quiet exits, though she has never left him pinned down."
-    ].each_with_index do |description, position|
-      heavy.character_bonds.create!(description: description, position: position)
+      { name: "Naomi Sato", description: "Pulled Naomi Sato out of a blown data-vault raid and still watches her back when she jacks in." },
+      { name: "Dr. Chen", description: "Owes back-alley ripperdoc Dr. Chen 800 Creds for his Subdermal Armor maintenance." },
+      { name: "Elena Vance", description: "Distrusts Elena Vance's quiet exits, though she has never left him pinned down." }
+    ].each_with_index do |bond, position|
+      heavy.character_bonds.create!(name: bond[:name], description: bond[:description], position: position)
     end
 
     heavy.pack.add_catalog_item!("onizuka-antibody-combat-shotgun", slot_position: 0)
@@ -151,11 +151,11 @@ class DemoSandbox
     hacker.installed_cyberware.add_catalog_item!("cybereyes")
     hacker.installed_cyberware.items.reset
     [
-      "Hunting the Kuang Systems security chief who burned her sister's neural rig.",
-      "Trusts Tomasz Kowalski to hold a doorway long enough for her to pull the payload.",
-      "Trades black-market ICE breakers with an anonymous broker known only as Vesper."
-    ].each_with_index do |description, position|
-      hacker.character_bonds.create!(description: description, position: position)
+      { name: "Kuang Security Chief", description: "Hunting the Kuang Systems security chief who burned her sister's neural rig." },
+      { name: "Tomasz Kowalski", description: "Trusts Tomasz Kowalski to hold a doorway long enough for her to pull the payload." },
+      { name: "Vesper", description: "Trades black-market ICE breakers with an anonymous broker known only as Vesper." }
+    ].each_with_index do |bond, position|
+      hacker.character_bonds.create!(name: bond[:name], description: bond[:description], position: position)
     end
 
     hacker.pack.add_catalog_item!("kuang-mk1-cyberdeck", slot_position: 0, equipped: true)
@@ -173,11 +173,11 @@ class DemoSandbox
     infiltrator.installed_cyberware.add_catalog_item!("reinforced-tendons")
     infiltrator.installed_cyberware.items.reset
     [
-      "Hiding a corporate extraction dossier that could sink her former DefTech handler.",
-      "Uses Naomi Sato's scrubbed identities to stay off orbital transit watchlists.",
-      "Owes Fixer Rook one unasked-for favor for the safe house in the lower sprawl."
-    ].each_with_index do |description, position|
-      infiltrator.character_bonds.create!(description: description, position: position)
+      { name: "DefTech Handler", description: "Hiding a corporate extraction dossier that could sink her former DefTech handler." },
+      { name: "Naomi Sato", description: "Uses Naomi Sato's scrubbed identities to stay off orbital transit watchlists." },
+      { name: "Fixer Rook", description: "Owes Fixer Rook one unasked-for favor for the safe house in the lower sprawl." }
+    ].each_with_index do |bond, position|
+      infiltrator.character_bonds.create!(name: bond[:name], description: bond[:description], position: position)
     end
 
     infiltrator.pack.add_catalog_item!("deftech-r7-intercess-sniper-rifle", slot_position: 0)

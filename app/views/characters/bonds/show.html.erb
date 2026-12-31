@@ -1,0 +1,58 @@
+<%= turbo_frame_tag "item_editor_frame" do %>
+  <% can_manage = @character.manageable_by?(Current.user) %>
+
+  <div data-item-dialog-content class="modal-dialog modal-dialog-auto">
+    <header class="modal-header">
+      <div class="min-w-0">
+        <h2 class="card-title truncate text-lg"><%= @bond.name %></h2>
+        <p class="mt-0.5 text-xs text-ink-muted"><%= @character.name %></p>
+      </div>
+
+      <button type="button"
+              data-action="click->item-dialog#close"
+              title="Close"
+              aria-label="Close"
+              class="btn btn-ghost btn-icon-lg shrink-0">
+        <%= close_icon(classes: "h-5 w-5 sm:h-4 sm:w-4") %>
+      </button>
+    </header>
+
+    <div class="modal-body space-y-5">
+      <div class="flex items-center justify-center gap-5 py-2 text-ink">
+        <% if can_manage %>
+          <%= button_to "−", character_bond_value_path(@character, @bond),
+                method: :patch,
+                params: { delta: -1 },
+                disabled: @bond.value <= 0,
+                title: "Decrease value",
+                "aria-label": "Decrease value for #{@bond.name}",
+                form: { class: "inline-flex", data: { keep_dialog_open: "true" } },
+                class: "btn btn-secondary btn-stepper-lg" %>
+        <% end %>
+
+        <div class="min-w-[3rem] select-none text-center font-mono">
+          <span data-bond-current class="text-4xl font-bold leading-none text-ink sm:text-3xl"><%= @bond.value %></span>
+          <span data-bond-max class="mt-1 block text-xs uppercase tracking-wider text-ink-muted">Max <%= @bond.value_max %></span>
+        </div>
+
+        <% if can_manage %>
+          <%= button_to "+", character_bond_value_path(@character, @bond),
+                method: :patch,
+                params: { delta: 1 },
+                disabled: @bond.value >= @bond.value_max,
+                title: "Increase value",
+                "aria-label": "Increase value for #{@bond.name}",
+                form: { class: "inline-flex", data: { keep_dialog_open: "true" } },
+                class: "btn btn-secondary btn-stepper-lg" %>
+        <% end %>
+      </div>
+
+      <% if @bond.description.present? %>
+        <div class="border-t border-line pt-4">
+          <span class="field-label">Description</span>
+          <p data-bond-description class="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-ink"><%= @bond.description %></p>
+        </div>
+      <% end %>
+    </div>
+  </div>
+<% end %>

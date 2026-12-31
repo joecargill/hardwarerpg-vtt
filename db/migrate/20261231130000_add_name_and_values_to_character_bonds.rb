@@ -1,4 +1,4 @@
-class AddValuesToCharacterBonds < ActiveRecord::Migration[8.1]
+class AddNameAndValuesToCharacterBonds < ActiveRecord::Migration[8.1]
   class MigrationCharacter < ActiveRecord::Base
     self.table_name = "characters"
   end
@@ -16,23 +16,43 @@ class AddValuesToCharacterBonds < ActiveRecord::Migration[8.1]
   end
 
   def up
+    add_column :character_bonds, :name, :string
     add_column :character_bonds, :value, :integer
     add_column :character_bonds, :value_max, :integer
+    change_column_null :character_bonds, :description, true
     MigrationCharacterBond.reset_column_information
 
     MigrationCharacterBond.select(:character_id).distinct.pluck(:character_id).each do |character_id|
       max_ctl = effective_max_control_for(character_id)
-      MigrationCharacterBond.where(character_id: character_id).update_all(
-        value: max_ctl,
-        value_max: max_ctl
-      )
+
+      MigrationCharacterBond.where(character_id: character_id).find_each do |bond|
+        updates = { value: max_ctl, value_max: max_ctl }
+        if bond.name.blank?
+          fallback_name = bond.description.to_s.strip.delete_suffix(".").truncate(120, omission: "").presence || "Bond"
+          updates[:name] = fallback_name
+          updates[:description] = nil
+        end
+        bond.update_columns(updates)
+      end
     end
 
+    change_column_null :character_bonds, :name, false
     change_column_null :character_bonds, :value, false
     change_column_null :character_bonds, :value_max, false
   end
 
   def down
+    MigrationCharacterBond.reset_column_information
+    MigrationCharacterBond.find_each do |bond|
+      next if bond.description.present?
+
+      text = bond.name.to_s.strip.presence || "Bond"
+      normalized = text.end_with?(".") ? text : "#{text}."
+      bond.update_columns(description: normalized)
+    end
+
+    change_column_null :character_bonds, :description, false
+    remove_column :character_bonds, :name
     remove_column :character_bonds, :value
     remove_column :character_bonds, :value_max
   end
