@@ -17,6 +17,7 @@ class SeedsTest < ActiveSupport::TestCase
       jackals.characters.find_by!(name: "Elena Vance") => 3,
       drifters.characters.find_by!(name: "Marcus Delgado") => 2
     }.each do |character, expected_bond_count|
+      assert_includes Background.keys, character.background
       assert_includes 12..50, character.age
       Character::Traits::TRAITS.each do |trait|
         assert_includes Character::Traits::TRAIT_TABLES.fetch(trait), character.public_send(trait)
@@ -31,6 +32,7 @@ class SeedsTest < ActiveSupport::TestCase
       seeded = jackals.characters.find_by!(name: name)
       demo = demo_party.characters.find_by!(name: name)
 
+      assert_equal demo.background, seeded.background
       assert_equal demo.age, seeded.age
       Character::Traits::TRAITS.each do |trait|
         assert_equal demo.public_send(trait), seeded.public_send(trait)

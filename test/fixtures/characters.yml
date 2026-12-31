@@ -2,6 +2,7 @@ bram:
   party: iron_lanterns
   user: alice
   name: Bram
+  background: corpo
   gold: 25
   body: 14
   body_base: 14
@@ -28,6 +29,7 @@ lyra:
   party: iron_lanterns
   user: bob
   name: Lyra
+  background: street_kid
   gold: 10
   body: 9
   body_base: 9
@@ -53,6 +55,7 @@ lyra:
 pip:
   party: iron_lanterns
   name: Pip
+  background: nomad
   gold: 5
   body: 10
   body_base: 10
@@ -79,6 +82,7 @@ vex:
   party: rust_syndicate
   user: gm
   name: Vex
+  background: corpo
   gold: 40
   body: 11
   body_base: 11

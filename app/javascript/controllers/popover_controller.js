@@ -1,5 +1,5 @@
 // Enhances <details> popovers with outside-click/Escape dismissal, aria-expanded sync, and viewport clamping.
-// Reused across parties/show.html.erb and parties/index.html.erb.
+// Reused across parties/show.html.erb, parties/index.html.erb, and characters/show.html.erb.
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {

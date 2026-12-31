@@ -9,6 +9,7 @@
 
 <div data-controller="character-form"
      data-character-form-trait-tables-value="<%= Character::Traits::TRAIT_TABLES.to_json %>"
+     data-character-form-backgrounds-value="<%= Background.descriptions_by_key.to_json %>"
      class="space-y-6">
   <p class="sr-only" role="status" aria-live="polite" data-character-form-target="announcement"></p>
 
@@ -79,6 +80,40 @@
               <span>Roll</span>
             </button>
           </div>
+        </div>
+      </div>
+
+      <div>
+        <%= f.label :background, "Background", class: "field-label" %>
+        <div class="mt-1.5 flex items-stretch gap-1.5">
+          <%= f.select :background,
+                options_for_select(Background.select_options, character.background),
+                { include_blank: "Select a background..." },
+                required: true,
+                data: {
+                  character_form_target: "field backgroundSelect",
+                  field_key: "background",
+                  roll_kind: "background",
+                  action: "change->character-form#syncBackgroundDescription input->character-form#syncBackgroundDescription"
+                },
+                class: "field-input min-w-0 flex-1" %>
+          <button type="button"
+                  data-action="click->character-form#rollField"
+                  data-field-key="background"
+                  data-roll-kind="background"
+                  data-field-label="Background"
+                  aria-label="Roll for Background"
+                  title="Roll Background"
+                  class="btn btn-secondary btn-sm shrink-0 px-2.5">
+            <%= dice_icon(classes: "h-4 w-4") %>
+            <span>Roll</span>
+          </button>
+        </div>
+
+        <div data-character-form-target="backgroundDescriptionWrapper"
+             class="<%= "hidden" if character.background_description.blank? %>">
+          <p data-character-form-target="backgroundDescription"
+             class="mt-2 text-xs leading-relaxed text-ink-muted"><%= character.background_description %></p>
         </div>
       </div>
     </section>

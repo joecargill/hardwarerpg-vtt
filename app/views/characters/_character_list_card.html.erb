@@ -14,12 +14,14 @@
         <% end %>
       </div>
 
-      <% if show_party %>
-        <div class="flex shrink-0 items-center gap-2">
+      <div class="flex shrink-0 items-center gap-2">
+        <span data-character-background class="panel-module-meta shrink-0"><%= character.background_name %></span>
+        <% if show_party %>
+          <span aria-hidden="true" class="panel-module-meta">&middot;</span>
           <%= link_to character.party.name, party_path(character.party),
                 class: "panel-module-meta max-w-36 truncate underline-offset-4 hover:underline" %>
-        </div>
-      <% end %>
+        <% end %>
+      </div>
     </div>
   </header>
 

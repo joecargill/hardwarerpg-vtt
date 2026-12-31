@@ -95,6 +95,7 @@ party.party_memberships.find_or_create_by!(user: bob) { |m| m.role = :player }
 if party.characters.empty?
   heavy = party.characters.create!(
     name: "Tomasz Kowalski",
+    background: "nomad",
     gold: 350,
     user: alice,
     body: 15, body_base: 15, body_max: 15,
@@ -108,6 +109,7 @@ if party.characters.empty?
 
   hacker = party.characters.create!(
     name: "Naomi Sato",
+    background: "street_kid",
     gold: 520,
     user: bob,
     body: 8, body_base: 8, body_max: 8,
@@ -121,6 +123,7 @@ if party.characters.empty?
 
   infiltrator = party.characters.create!(
     name: "Elena Vance",
+    background: "corpo",
     gold: 180,
     body: 9, body_base: 9, body_max: 9,
     agility: 15, agility_base: 15, agility_max: 15,
@@ -247,6 +250,7 @@ syndicate.party_memberships.find_or_create_by!(user: gm) { |m| m.role = :player 
 if syndicate.characters.empty?
   delgado = syndicate.characters.create!(
     name: "Marcus Delgado",
+    background: "nomad",
     gold: 400,
     user: gm,
     body: 12, body_base: 12, body_max: 12,

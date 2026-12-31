@@ -3,6 +3,7 @@ class CharactersController < ApplicationController
 
   IDENTITY_AND_ATTRIBUTE_FIELDS = %i[
     name
+    background
     body_base
     agility_base
     control_base

@@ -27,8 +27,8 @@ This guide captures ruleset mechanics from `../hardwarerpg` that are essential f
     3. **Paralyzed** (`Current AGL = 0`)
     4. **Encumbered** (10/10 Pack slots occupied)
     5. **Exposed** (`Current Stamina = 0` without a full Pack)
-- **Character Traits, Age & Bond:**
-  - At character creation, players can enter or roll **Age** (`2d20+10`), **Creds** (`3d6 × 20`), **Bond**, and eight `d10` **Character Traits** (`Physique`, `Skin`, `Hair`, `Face`, `Speech`, `Clothing`, `Virtue`, `Vice`). Backgrounds are currently WIP.
+- **Character Background, Traits, Age & Bond:**
+  - At character creation, players choose or roll a predefined **Background** (`Corpo`, `Street Kid`, or `Nomad`), and can enter or roll **Age** (`2d20+10`), **Creds** (`3d6 × 20`), **Bond**, and eight `d10` **Character Traits** (`Physique`, `Skin`, `Hair`, `Face`, `Speech`, `Clothing`, `Virtue`, `Vice`). Starting items per background are planned for a later phase.
 
 ---
 
