@@ -18,6 +18,7 @@ class CharacterProfileTest < ActiveSupport::TestCase
       assert_includes 60..360, creds
       assert_equal 0, creds % 20
       assert_includes 12..50, Character.roll_age
+      assert_includes Background.keys, Character.roll_background
     end
 
     profile = Character.roll_profile
@@ -25,6 +26,7 @@ class CharacterProfileTest < ActiveSupport::TestCase
     assert_includes 1..6, profile[:stamina_max]
     assert_includes 60..360, profile[:gold]
     assert_includes 12..50, profile[:age]
+    assert_includes Background.keys, profile[:background]
     Character::Traits::TRAITS.each do |trait|
       assert_includes Character::Traits::TRAIT_TABLES[trait], profile[trait.to_sym]
     end
@@ -52,7 +54,7 @@ class CharacterProfileTest < ActiveSupport::TestCase
     assert_equal 3, bram.control
   end
 
-  test "age and all 8 default traits are required" do
+  test "background, age, and all 8 default traits are required and background validates against catalog" do
     party = parties(:iron_lanterns)
     character = party.build_character_for(
       user: users(:alice),
@@ -65,10 +67,32 @@ class CharacterProfileTest < ActiveSupport::TestCase
     )
 
     assert_not character.valid?
+    assert_equal [ "can't be blank" ], character.errors[:background]
     assert_equal [ "can't be blank" ], character.errors[:age]
     Character::Traits::TRAITS.each do |trait|
       assert_includes character.errors[trait], "can't be blank"
     end
+
+    character = party.build_character_for(
+      user: users(:alice),
+      **Character.roll_traits,
+      age: 25,
+      background: "hacker_elite",
+      name: "Invalid BG",
+      body_base: 10,
+      agility_base: 10,
+      control_base: 10,
+      stamina_max: 4,
+      gold: 100
+    )
+    assert_not character.valid?
+    assert_equal [ "is not included in the list" ], character.errors[:background]
+
+    bram = characters(:bram)
+    bram.background = "  STREET_KID  "
+    assert_equal "street_kid", bram.background
+    assert_equal "Street Kid", bram.background_name
+    assert_equal Background.find!("street_kid").description, bram.background_description
   end
 
   test "custom_trait_list_items and bond_list_items strip whitespace and ensure trailing period" do
@@ -90,6 +114,7 @@ class CharacterProfileTest < ActiveSupport::TestCase
         user: users(:alice),
         **Character.roll_traits,
         age: 25,
+        background: "corpo",
         name: "Valid #{valid_value}",
         body_base: valid_value,
         agility_base: valid_value,
@@ -108,6 +133,7 @@ class CharacterProfileTest < ActiveSupport::TestCase
         user: users(:alice),
         **Character.roll_traits,
         age: 25,
+        background: "corpo",
         name: "Invalid #{invalid_value}",
         body_base: invalid_value,
         agility_base: invalid_value,

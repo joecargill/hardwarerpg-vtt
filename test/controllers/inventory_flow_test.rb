@@ -388,7 +388,10 @@ class InventoryFlowTest < ActionDispatch::IntegrationTest
       end
       assert_select "#content_container_#{@car.id}[data-section-toggle-target='content'] .grid-flow-dense"
     end
-    assert_select "[data-view-mode-target='list'] section#list_row_character_#{@bram.id}.panel-module header .panel-module-bar h3.panel-module-title a[href='#{character_path(@bram)}']", text: @bram.name
+    assert_select "[data-view-mode-target='list'] section#list_row_character_#{@bram.id}.panel-module header .panel-module-bar" do
+      assert_select "h3.panel-module-title a[href='#{character_path(@bram)}']", text: @bram.name
+      assert_select "[data-character-background].panel-module-meta", text: @bram.background_name
+    end
     assert_select "#container_#{@car.id} [data-drop-kind='petty'] a[href='#{new_container_item_path(@car, petty: true)}'][aria-label='Add petty item']", text: "+"
     assert_select "#character_#{@bram.id} [data-petty-list].flex.flex-wrap"
     assert_select "#character_#{@bram.id} .grid-cols-2"

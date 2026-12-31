@@ -2,6 +2,7 @@ require "test_helper"
 
 class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
   DEFAULT_TRAIT_PARAMS = {
+    background: "street_kid",
     age: 25,
     physique: "Towering",
     skin: "Scarred",
@@ -50,6 +51,15 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     assert_select "input[name='character[stamina_max]'][required]"
     assert_select "input[name='character[gold]'][required]"
     assert_select "input[name='character[age]'][required]"
+    assert_select "[data-controller='character-form'][data-character-form-backgrounds-value]"
+    assert_select "select[name='character[background]'][required]" do
+      assert_select "option", count: 4
+      assert_select "option[value='corpo']", text: "Corpo"
+      assert_select "option[value='street_kid']", text: "Street Kid"
+      assert_select "option[value='nomad']", text: "Nomad"
+    end
+    assert_select "button[data-action='click->character-form#rollField'][data-field-key='background']"
+    assert_select "[data-character-form-target='backgroundDescriptionWrapper'].hidden"
     assert_select "section [data-controller='nested-fields'][aria-label='Bonds']" do
       assert_select "h2", text: "Bonds"
       assert_select "button[data-action='click->nested-fields#add']", text: /Add Bond/
@@ -93,6 +103,11 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     age_val = css_select("input[name='character[age]']").first["value"].to_i
     assert_includes 12..50, age_val
 
+    selected_bg = css_select("select[name='character[background]'] option[selected]").first["value"]
+    assert_includes Background.keys, selected_bg
+    assert_select "[data-character-form-target='backgroundDescriptionWrapper']:not(.hidden) [data-character-form-target='backgroundDescription']",
+      text: Background.find!(selected_bg).description
+
     Character::Traits::TRAITS.each do |trait|
       trait_val = css_select("input[name='character[#{trait}]']").first["value"]
       assert_includes Character::Traits::TRAIT_TABLES[trait], trait_val
@@ -106,6 +121,7 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
       post party_characters_path(@party), params: {
         character: {
           name: "Kira Vance",
+          background: "nomad",
           body_base: 14,
           agility_base: 16,
           control_base: 11,
@@ -144,6 +160,8 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     assert_equal 5, kira.stamina_max
     assert_equal 240, kira.gold
     assert_equal 27, kira.age
+    assert_equal "nomad", kira.background
+    assert_equal "Nomad", kira.background_name
     assert_equal "Lanky", kira.physique
     assert_equal [ "Owes a favor to Fixer Rook." ], kira.bond_list_items
     assert_equal 0, kira.pack.items.active.count
@@ -151,6 +169,11 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
 
     follow_redirect!
     assert_response :success
+    assert_select "#subtitle_character_#{kira.id}" do
+      assert_select "details[data-controller='popover'][data-character-background] summary", text: "Nomad"
+      assert_select "details[data-controller='popover'] [data-popover-target='panel']", text: /#{Regexp.escape(Background.find!("nomad").description)}/
+      assert_select "a[href='#{party_path(@party)}']", text: @party.name
+    end
     assert_select "section#traits_character_#{kira.id}.panel-module" do
       assert_select "h2.panel-module-title", text: "Traits"
       assert_select "p", text: "27 years old. Has a lanky physique, tattooed skin, and braided hair. Face is sharp, speech is precise. Wears frayed clothing. Cautious, but nervous."
@@ -197,7 +220,8 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
           control_base: 12,
           stamina_max: 4,
           gold: 100,
-          age: 29
+          age: 29,
+          background: "corpo"
         }
       }
     end
@@ -208,6 +232,7 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     assert_select "[role='alert']", text: /Body max/, count: 0
     assert_select "input[name='character[agility_base]'][value='15']"
     assert_select "input[name='character[age]'][value='29']"
+    assert_select "select[name='character[background]'] option[value='corpo'][selected]"
   end
 
   test "invalid character creation preserves unsaved bond rows" do
@@ -288,6 +313,9 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     assert_select "input[name='character[body_base]'][required][min='3'][max='18']"
     assert_select "input[name='character[agility_base]'][required][min='3'][max='18']"
     assert_select "input[name='character[control_base]'][required][min='3'][max='18']"
+    assert_select "select[name='character[background]'][required] option[value='#{@bram.background}'][selected]"
+    assert_select "[data-character-form-target='backgroundDescriptionWrapper']:not(.hidden) [data-character-form-target='backgroundDescription']",
+      text: @bram.background_description
     assert_select "button[data-action='click->character-form#rollAll']", count: 0
     assert_select "input[name='character[gold]']", count: 0
     assert_select "input[name='character[physique]']", count: 0
@@ -296,6 +324,7 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     patch character_path(@bram), params: {
       character: {
         name: "Bramwell",
+        background: "nomad",
         body_base: 16,
         agility_base: 14,
         control_base: 11,
@@ -315,6 +344,7 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     assert_redirected_to character_path(@bram)
     @bram.reload
     assert_equal "Bramwell", @bram.name
+    assert_equal "nomad", @bram.background
     assert_equal 16, @bram.body_base
     assert_equal 16, @bram.body_max
     assert_equal 10, @bram.body
@@ -337,6 +367,7 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     patch character_path(@bram), params: {
       character: {
         name: "Bramwell",
+        background: "unknown_bg",
         body_base: "",
         agility_base: 14,
         control_base: 11,
@@ -346,7 +377,9 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
     }
     assert_response :unprocessable_entity
     assert_select "[role='alert']", text: /Base BOD is not a number/
+    assert_select "[role='alert']", text: /Background is not included in the list/
     assert_equal 16, @bram.reload.body_max
+    assert_equal "nomad", @bram.background
 
     # Another player cannot edit Bram or unassigned Pip
     sign_in_as(@bob)
@@ -488,6 +521,7 @@ class CharacterCreationFlowTest < ActionDispatch::IntegrationTest
 
     assert_response :unprocessable_entity
     assert_select "[role='alert']", text: /Age can't be blank/
+    assert_select "[role='alert']", text: /Background can't be blank/
     assert_select "[role='alert']", text: /Physique can't be blank/
   end
 

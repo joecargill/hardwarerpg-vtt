@@ -70,6 +70,7 @@ class DemoSandbox
   def self.populate_party!(party, demo_player:, demo_teammate:)
     heavy = party.characters.create!(
       name: "Tomasz Kowalski",
+      background: "nomad",
       gold: 350,
       user: demo_player,
       body: 15, body_base: 15, body_max: 15,
@@ -92,6 +93,7 @@ class DemoSandbox
 
     hacker = party.characters.create!(
       name: "Naomi Sato",
+      background: "street_kid",
       gold: 520,
       user: demo_teammate,
       body: 8, body_base: 8, body_max: 8,
@@ -114,6 +116,7 @@ class DemoSandbox
 
     infiltrator = party.characters.create!(
       name: "Elena Vance",
+      background: "corpo",
       gold: 180,
       body: 9, body_base: 9, body_max: 9,
       agility: 15, agility_base: 15, agility_max: 15,

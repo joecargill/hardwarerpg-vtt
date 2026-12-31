@@ -39,15 +39,16 @@ class DemoSandboxTest < ActiveSupport::TestCase
     assert tomasz.petty_items.any? { |item| item.name == "Magnesium Strips" && item.uses == 2 }
   end
 
-  test "reset! populates age, traits, custom traits, and bonds for all demo characters" do
+  test "reset! populates background, age, traits, custom traits, and bonds for all demo characters" do
     _, party = DemoSandbox.reset!
 
     {
-      "Tomasz Kowalski" => 34,
-      "Naomi Sato" => 25,
-      "Elena Vance" => 29
-    }.each do |name, expected_age|
+      "Tomasz Kowalski" => [ 34, "nomad" ],
+      "Naomi Sato" => [ 25, "street_kid" ],
+      "Elena Vance" => [ 29, "corpo" ]
+    }.each do |name, (expected_age, expected_background)|
       character = party.characters.find_by!(name: name)
+      assert_equal expected_background, character.background
       assert_includes 12..50, character.age
       assert_equal expected_age, character.age
 
