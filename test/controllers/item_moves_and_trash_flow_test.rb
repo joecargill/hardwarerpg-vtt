@@ -18,7 +18,9 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
     assert_select "footer.modal-footer" do
       assert_select "a[href='#{edit_item_move_path(rope)}'][data-turbo-frame='item_editor_frame'][aria-label='Move #{rope.name}'].w-full svg"
       assert_select ".modal-footer-row" do
-        assert_select "form[action='#{item_trashing_path(rope)}'] button.btn-danger-monochrome[aria-label='Delete #{rope.name}'] svg"
+        assert_select "form[action='#{item_trashing_path(rope)}'] button.btn-danger-monochrome[aria-label='Remove #{rope.name}']", text: /Remove/ do
+          assert_select "svg"
+        end
         assert_select "a[href='#{edit_item_path(rope)}'][aria-label='Edit #{rope.name}'] svg"
       end
     end
@@ -404,7 +406,7 @@ class ItemMovesAndTrashFlowTest < ActionDispatch::IntegrationTest
       assert_select "> a[href='#{edit_item_move_path(@vial)}'][data-turbo-frame='item_editor_frame']", text: "Take"
     end
     assert_select "a[href='#{edit_item_path(@vial)}']", count: 0
-    assert_select "button[aria-label='Delete #{@vial.name}']", count: 0
+    assert_select "button[aria-label='Remove #{@vial.name}']", count: 0
 
     rope = @bram.pack.add_item!(name: "Hempen Rope", slot_position: 0)
     get item_path(rope), headers: { "Turbo-Frame" => "item_editor_frame" }
